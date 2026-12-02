@@ -25,7 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Images, models and other example assets are stored with Git LFS.
       - uses: actions/checkout@v5
+        with:
+          lfs: true
 
       - uses: actions/setup-java@v5
         with:
@@ -60,6 +63,14 @@ jobs:
         run: |
           cp -r site/. _site/
           cp -r build/dokka/html _site/api
+
+      # Fails if an LFS pointer instead of its file would be published.
+      - name: Check for unresolved LFS pointers
+        run: |
+          if grep -rlI '^version https://git-lfs.github.com/spec/v1' _site; then
+            echo "::error::These files are Git LFS pointers, not their contents."
+            exit 1
+          fi
 
       - uses: actions/upload-pages-artifact@v5
         with:
