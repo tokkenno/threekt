@@ -451,7 +451,7 @@ class Matrix4() {
 
     /**
      * Creates a perspective projection matrix. This is used internally by
-     * [PerspectiveCamera.updateProjectionMatrix]. Returns this instance.
+     * [com.aitorgf.threekt.cameras.PerspectiveCamera.updateProjectionMatrix]. Returns this instance.
      */
     fun makePerspective(
         left: Double, right: Double, top: Double, bottom: Double, near: Double, far: Double,
@@ -479,7 +479,7 @@ class Matrix4() {
 
     /**
      * Creates an orthographic projection matrix. This is used internally by
-     * [OrthographicCamera.updateProjectionMatrix]. Returns this instance.
+     * [com.aitorgf.threekt.cameras.OrthographicCamera.updateProjectionMatrix]. Returns this instance.
      */
     fun makeOrthographic(
         left: Double, right: Double, top: Double, bottom: Double, near: Double, far: Double,

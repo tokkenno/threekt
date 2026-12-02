@@ -291,7 +291,7 @@ open class Object3D : EventDispatcher() {
     internal open val looksAlongNegativeZ: Boolean get() = false
 
     /**
-     * Attaches [object] to this node, removing it from its previous parent. The child dispatches an `added`
+     * Attaches [obj] to this node, removing it from its previous parent. The child dispatches an `added`
      * event and this node dispatches a `childadded` [ChildEvent]. Throws [IllegalArgumentException] if this
      * would create a cycle. Returns this node.
      */
@@ -320,7 +320,7 @@ open class Object3D : EventDispatcher() {
     }
 
     /**
-     * Detaches [object] if it belongs to this node and clears its parent. The removed child dispatches a
+     * Detaches [obj] if it belongs to this node and clears its parent. The removed child dispatches a
      * `removed` event and this node dispatches a `childremoved` [ChildEvent]. Returns this node.
      */
     fun remove(obj: Object3D): Object3D {
@@ -350,7 +350,7 @@ open class Object3D : EventDispatcher() {
     fun clear(): Object3D = remove(*childNodes.toTypedArray())
 
     /**
-     * Adds [object] as a child while keeping its world transform, by folding the change of parent into its
+     * Adds [obj] as a child while keeping its world transform, by folding the change of parent into its
      * local transform. Dispatches the same events as [add]. Returns this node.
      */
     fun attach(obj: Object3D): Object3D {

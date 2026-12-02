@@ -56,7 +56,7 @@ internal class WebGLRenderList {
         lights.clear()
     }
 
-    /** Adds [object] with clip-space depth [z] to the list that matches [material]. */
+    /** Adds [obj] with clip-space depth [z] to the list that matches [material]. */
     fun push(obj: Object3D, geometry: BufferGeometry, material: Material, z: Double, group: BufferGeometry.Group? = null) {
         val item = RenderItem(obj, geometry, material, z, group)
         when {
