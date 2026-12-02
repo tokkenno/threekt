@@ -8,7 +8,7 @@ import kotlin.math.PI
 /**
  * Light emitted from its world position in every direction, as Three.js `PointLight`. Its intensity is
  * in candela and falls off with the distance raised to [decay]; a positive [distance] also fades it to
- * zero at that range. Shadows are not supported yet. The color is copied.
+ * zero at that range. The color is copied.
  */
 @JsExport
 class PointLight(
@@ -19,6 +19,9 @@ class PointLight(
     /** Exponent of the distance falloff. 2 is physically correct. */
     var decay: Double = 2.0,
 ) : Light(color, intensity) {
+    /** Shadow camera and sampling settings. */
+    val shadow = PointLightShadow()
+
     /** Luminous power in lumens, equal to `intensity * 4π`. */
     var power: Double
         get() = intensity * 4 * PI
@@ -30,6 +33,7 @@ class PointLight(
     override fun copy(source: Object3D, recursive: Boolean): PointLight {
         super.copy(source, recursive)
         if (source is PointLight) {
+            shadow.copy(source.shadow)
             distance = source.distance
             decay = source.decay
         }

@@ -1,11 +1,12 @@
 package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
 /**
  * Metallic-roughness material with configurable dielectric Fresnel reflectance. Threekt takes
- * a base [Color] and currently exposes the index of refraction and dielectric specular and clearcoat controls.
+ * a base [Color] as a constructor argument. Transmission samples the GL renderer’s opaque pass.
  */
 @JsExport
 class MeshPhysicalMaterial(color: Color = Color(1.0, 1.0, 1.0)) : MeshStandardMaterial(color) {
@@ -23,6 +24,51 @@ class MeshPhysicalMaterial(color: Color = Color(1.0, 1.0, 1.0)) : MeshStandardMa
 
     /** Surface roughness of the clearcoat layer, from zero to one. */
     var clearcoatRoughness = 0.0
+
+    /** Fraction of light transmitted through the material. */
+    var transmission = 0.0
+
+    /** Red channel multiplies [transmission]. */
+    var transmissionMap: Texture? = null
+
+    /** Volume thickness in local units. Zero models a thin surface. */
+    var thickness = 0.0
+
+    /** Green channel multiplies [thickness]. */
+    var thicknessMap: Texture? = null
+
+    /** Distance at which transmitted white light reaches [attenuationColor]. */
+    var attenuationDistance = Double.POSITIVE_INFINITY
+
+    /** Transmitted color after traveling [attenuationDistance]. */
+    val attenuationColor = Color(1.0, 1.0, 1.0)
+
+    /** Strength of the thin-film interference effect. */
+    var iridescence = 0.0
+
+    /** Red channel multiplies [iridescence]. */
+    var iridescenceMap: Texture? = null
+
+    /** Index of refraction of the thin film. */
+    var iridescenceIOR = 1.3
+
+    /** Thin-film thickness in nanometers where the thickness map is green zero. */
+    var iridescenceThicknessMinimum = 100.0
+
+    /** Maximum thickness in nanometers, also used without a thickness map. */
+    var iridescenceThicknessMaximum = 400.0
+
+    /** Green channel interpolates the minimum and maximum film thickness. */
+    var iridescenceThicknessMap: Texture? = null
+
+    /** Strength of the directional roughness, from zero to one. */
+    var anisotropy = 0.0
+
+    /** Rotation of the anisotropy direction in the tangent plane, in radians. */
+    var anisotropyRotation = 0.0
+
+    /** Red and green encode the tangent direction, and blue multiplies its strength. */
+    var anisotropyMap: Texture? = null
 
     /** Reflectivity of the dielectric, expressed on Three.js's zero-to-one scale. */
     var reflectivity: Double

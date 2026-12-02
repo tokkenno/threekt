@@ -25,6 +25,12 @@ abstract class Material : EventDispatcher() {
     /** Faces to render. Defaults to [Side.Front]. */
     var side = Side.Front
 
+    /** Face side used to cast shadows. Null uses the opposite of [side] for depth shadow maps. */
+    var shadowSide: Side? = null
+
+    /** Whether local clipping planes also clip this material's shadow. */
+    var clipShadows = false
+
     /**
      * Whether the material is blended with what is behind it. Transparent meshes are drawn after opaque
      * ones, from back to front.

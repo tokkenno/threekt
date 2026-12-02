@@ -1,6 +1,7 @@
 package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.math.Euler
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -27,6 +28,18 @@ open class MeshStandardMaterial(color: Color = Color(1.0, 1.0, 1.0)) : Material(
 
     /** Base-color texture multiplied by [color]. */
     var map: Texture? = null
+
+    /**
+     * Environment texture, overriding the scene environment when present. The GL renderer accepts
+     * an equirectangular panorama, a cube texture, or an already prefiltered environment.
+     */
+    var envMap: Texture? = null
+
+    /** Multiplier for [envMap]. The scene's intensity applies when the material has no map. */
+    var envMapIntensity = 1.0
+
+    /** Rotation in radians of [envMap]. */
+    val envMapRotation = Euler()
 
     /** Color emitted independently of lighting. */
     val emissive = Color(0.0, 0.0, 0.0)

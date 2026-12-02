@@ -11,14 +11,14 @@ internal object RectAreaLightTexturesLib {
     val ltc1 by lazy { decode(table1) }
     val ltc2 by lazy { decode(table2) }
 
-    private fun decode(table: String): RectAreaLightTexture {
+    private fun decode(table: String): HalfFloatDataTexture {
         val bytes = Base64.Mime.decode(table)
         val data = ShortArray(bytes.size / 2) { index ->
             val low = bytes[index * 2].toInt() and 0xff
             val high = bytes[index * 2 + 1].toInt() and 0xff
             ((high shl 8) or low).toShort()
         }
-        return RectAreaLightTexture(data)
+        return HalfFloatDataTexture(64, 64, data)
     }
 
     private const val table1 = """

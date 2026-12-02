@@ -5,6 +5,7 @@ import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.lights.Light
 import com.aitorgf.threekt.materials.Material
+import com.aitorgf.threekt.materials.MeshPhysicalMaterial
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector3
@@ -20,7 +21,7 @@ import com.aitorgf.threekt.objects.Sprite
  * what is behind them. Remaining ties keep creation order through [Object3D.id].
  *
  * It holds no platform state, so it lives in common code even though Three.js keeps it in the WebGL
- * renderer. Transmissive objects, groups, and material variants are not supported yet.
+ * renderer. Transmissive objects are sorted back to front and drawn before ordinary transparent objects.
  */
 internal class WebGLRenderList {
     /** An object with its geometry, material, and the clip-space depth of its origin. */
@@ -35,6 +36,8 @@ internal class WebGLRenderList {
     /** Opaque objects in drawing order. */
     val opaque = mutableListOf<RenderItem>()
     /** Transparent objects in drawing order. */
+    val transmissive = mutableListOf<RenderItem>()
+
     val transparent = mutableListOf<RenderItem>()
 
     /**
@@ -49,18 +52,24 @@ internal class WebGLRenderList {
     fun init() {
         opaque.clear()
         transparent.clear()
+        transmissive.clear()
         lights.clear()
     }
 
     /** Adds [object] with clip-space depth [z] to the list that matches [material]. */
     fun push(obj: Object3D, geometry: BufferGeometry, material: Material, z: Double, group: BufferGeometry.Group? = null) {
         val item = RenderItem(obj, geometry, material, z, group)
-        if (material.transparent) transparent.add(item) else opaque.add(item)
+        when {
+            material is MeshPhysicalMaterial && material.transmission > 0.0 -> transmissive.add(item)
+            material.transparent -> transparent.add(item)
+            else -> opaque.add(item)
+        }
     }
 
     /** Sorts both lists into drawing order. */
     fun sort() {
         opaque.sortWith(PAINTER_SORT_STABLE)
+        transmissive.sortWith(REVERSE_PAINTER_SORT_STABLE)
         transparent.sortWith(REVERSE_PAINTER_SORT_STABLE)
     }
 

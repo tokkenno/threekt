@@ -35,6 +35,8 @@ interface GLContext {
     fun viewport(x: Int, y: Int, width: Int, height: Int)
     fun scissor(x: Int, y: Int, width: Int, height: Int)
     fun clearColor(red: Double, green: Double, blue: Double, alpha: Double)
+    /** Copies matching color and depth attachments between the read and draw framebuffers. */
+    fun blitFramebuffer(width: Int, height: Int, mask: Int)
     fun clearDepth(depth: Double)
     fun clear(mask: Int)
     fun depthFunc(func: Int)

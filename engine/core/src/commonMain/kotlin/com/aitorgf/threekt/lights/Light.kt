@@ -8,7 +8,7 @@ import kotlin.js.JsExport
 @JsExport
 abstract class Light(color: Color, var intensity: Double) : Object3D() {
     /** Light color in the working color space. A copy of the color passed to the constructor. */
-    val color = Color(color.r, color.g, color.b)
+    var color = Color(color.r, color.g, color.b)
 
     /** Lights, like cameras, aim their local negative Z axis at the target of [lookAt]. */
     override val looksAlongNegativeZ: Boolean get() = true
@@ -17,7 +17,7 @@ abstract class Light(color: Color, var intensity: Double) : Object3D() {
     override fun copy(source: Object3D, recursive: Boolean): Light {
         super.copy(source, recursive)
         if (source is Light) {
-            color.copy(source.color)
+            color = source.color.copy()
             intensity = source.intensity
         }
         return this

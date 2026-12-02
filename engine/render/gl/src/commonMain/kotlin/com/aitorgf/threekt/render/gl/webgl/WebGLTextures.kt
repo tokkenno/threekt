@@ -3,7 +3,7 @@ package com.aitorgf.threekt.render.gl.webgl
 import com.aitorgf.threekt.core.DispatchedEvent
 import com.aitorgf.threekt.math.color.ColorSpace
 import com.aitorgf.threekt.render.gl.RenderTargetTexture
-import com.aitorgf.threekt.render.gl.textures.RectAreaLightTexture
+import com.aitorgf.threekt.render.gl.textures.HalfFloatDataTexture
 import com.aitorgf.threekt.textures.DataTexture
 import com.aitorgf.threekt.textures.Texture
 import com.aitorgf.threekt.textures.TextureFilter
@@ -85,8 +85,8 @@ internal class WebGLTextures(
     }
 
     private fun upload(texture: Texture) {
-        if (texture is RectAreaLightTexture) {
-            gl.texImage2DHalfFloats(64, 64, texture.data)
+        if (texture is HalfFloatDataTexture) {
+            gl.texImage2DHalfFloats(texture.width, texture.height, texture.data)
             return
         }
         val internalFormat = if (texture.colorSpace == ColorSpace.SRGB) GL.SRGB8_ALPHA8 else GL.RGBA8

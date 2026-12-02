@@ -5,17 +5,23 @@ import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.lights.AmbientLight
 import com.aitorgf.threekt.lights.DirectionalLight
+import com.aitorgf.threekt.geometries.BoxGeometry
+import com.aitorgf.threekt.lights.PointLight
 import com.aitorgf.threekt.lights.RectAreaLight
 import com.aitorgf.threekt.lights.SpotLight
+import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.materials.MeshPhongMaterial
 import com.aitorgf.threekt.materials.MeshPhysicalMaterial
 import com.aitorgf.threekt.materials.MeshStandardMaterial
+import com.aitorgf.threekt.materials.ShadowMaterial
 import com.aitorgf.threekt.materials.Side
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.Mesh
+import com.aitorgf.threekt.render.gl.webgl.ShadowMapType
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
+import com.aitorgf.threekt.textures.CubeTexture
 import com.aitorgf.threekt.textures.DataTexture
 import kotlin.math.PI
 import kotlin.math.abs
@@ -46,9 +52,9 @@ class PhongRenderingTest {
         }
     }
 
-    private fun read(gl: dynamic): List<Int> {
+    private fun read(gl: dynamic, x: Int = 16, y: Int = 16): List<Int> {
         val pixels: dynamic = js("new Uint8Array(4)")
-        gl.readPixels(16, 16, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+        gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
         return List(4) { pixels[it].unsafeCast<Int>() }
     }
 
@@ -157,6 +163,316 @@ class PhongRenderingTest {
         light.rotation.y = PI
         renderer.render(scene, camera)
         assertGray(0, read(gl))
+    }
+
+    @Test
+    fun directionalSpotAndPointLightsCastShadows() = withScene { renderer, gl, scene, _, camera ->
+        val receiver = scene.children.first()
+        receiver.receiveShadow = true
+        camera.position.set(3.0, 0.0, 3.0)
+        camera.lookAt(Vector3())
+        val box = Mesh(BoxGeometry(0.4, 0.4, 0.4), MeshBasicMaterial()).apply {
+            position.z = 0.65
+            castShadow = true
+        }
+        scene.add(box)
+        val directional = DirectionalLight(intensity = PI)
+        val spot = SpotLight(intensity = PI, decay = 0.0)
+        val point = PointLight(intensity = PI, decay = 0.0)
+        for (shadow in listOf(directional.shadow, spot.shadow, point.shadow)) {
+            shadow.mapSize.set(128.0, 128.0)
+            shadow.radius = 0.0
+        }
+
+        for (light in listOf(directional, spot, point)) {
+            light.position.set(0.0, 0.0, 3.0)
+            light.castShadow = true
+            scene.add(light)
+            renderer.shadowMap.enabled = false
+            renderer.render(scene, camera)
+            assertTrue(read(gl)[0] > 220)
+            renderer.shadowMap.enabled = true
+            renderer.render(scene, camera)
+            assertGray(0, read(gl))
+            receiver.receiveShadow = false
+            renderer.render(scene, camera)
+            assertTrue(read(gl)[0] > 220)
+            receiver.receiveShadow = true
+            scene.remove(light)
+        }
+    }
+
+    @Test
+    fun shadowMaterialOverlaysOnlyTheShadowAndSupportsManualUpdates() = withScene { renderer, gl, scene, _, camera ->
+        scene.background = Color(1.0, 1.0, 1.0)
+        val receiver = scene.children.first() as Mesh
+        receiver.material = ShadowMaterial()
+        receiver.receiveShadow = true
+        camera.position.set(3.0, 0.0, 3.0)
+        camera.lookAt(Vector3())
+        val box = Mesh(BoxGeometry(0.4, 0.4, 0.4), MeshBasicMaterial()).apply {
+            position.z = 0.65
+            castShadow = true
+        }
+        scene.add(box)
+        val light = DirectionalLight().apply {
+            position.z = 3.0
+            castShadow = true
+            shadow.mapSize.set(128.0, 128.0)
+        }
+        scene.add(light)
+        renderer.shadowMap.enabled = true
+        renderer.shadowMap.type = ShadowMapType.Basic
+        renderer.shadowMap.autoUpdate = false
+        renderer.shadowMap.needsUpdate = true
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+
+        box.position.x = 2.0
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+        renderer.shadowMap.needsUpdate = true
+        renderer.render(scene, camera)
+        assertGray(255, read(gl))
+    }
+
+    @Test
+    fun vsmFiltersDepthMomentsAndSkipsPointLights() = withScene { renderer, gl, scene, _, camera ->
+        scene.children.first().receiveShadow = true
+        camera.position.set(3.0, 0.0, 3.0)
+        camera.lookAt(Vector3())
+        scene.add(Mesh(BoxGeometry(0.4, 0.4, 0.4), MeshBasicMaterial()).apply {
+            position.z = 0.65
+            castShadow = true
+        })
+        val directional = DirectionalLight(intensity = PI).apply {
+            position.set(0.0, 0.0, 3.0)
+            castShadow = true
+            shadow.mapSize.set(128.0, 128.0)
+            shadow.bias = -0.00005
+            shadow.radius = 0.0
+            shadow.blurSamples = 1
+        }
+        scene.add(directional)
+        renderer.shadowMap.type = ShadowMapType.VSM
+        renderer.shadowMap.enabled = true
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+        assertTrue(read(gl, 22)[0] > 240)
+
+        directional.shadow.radius = 4.0
+        directional.shadow.blurSamples = 8
+        renderer.render(scene, camera)
+        val penumbra = (13..21).map { read(gl, it)[0] }
+        assertTrue(penumbra.any { it in 20..220 }, "Expected fractional VSM coverage, got $penumbra")
+
+        scene.remove(directional)
+        val spot = SpotLight(intensity = PI, decay = 0.0).apply {
+            position.set(0.0, 0.0, 3.0)
+            castShadow = true
+            shadow.mapSize.set(128.0, 128.0)
+            shadow.radius = 0.0
+        }
+        scene.add(spot)
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+        scene.remove(spot)
+        scene.add(PointLight(intensity = PI, decay = 0.0).apply {
+            position.set(0.0, 0.0, 3.0)
+            castShadow = true
+        })
+        renderer.render(scene, camera)
+        assertTrue(read(gl)[0] > 240)
+    }
+
+    @Test
+    fun pmremPanoramaUsesSceneIntensityAndMaterialOverride() = withScene { renderer, gl, scene, _, camera ->
+        val material = MeshStandardMaterial()
+        (scene.children.first() as Mesh).material = material
+        val source = DataTexture(byteArrayOf(-1, 0, 0, -1, -1, 0, 0, -1), 2, 1)
+        val generator = PMREMGenerator(renderer)
+        val environment = generator.fromEquirectangular(source, 32)
+        try {
+            scene.environment = environment.texture
+            renderer.render(scene, camera)
+            val lit = read(gl)
+            assertTrue(lit[0] > 240 && lit[1] == 0 && lit[2] == 0, "Expected red environment light, got $lit")
+
+            scene.environmentIntensity = 0.0
+            renderer.render(scene, camera)
+            assertGray(0, read(gl))
+            material.envMap = environment.texture
+            material.envMapIntensity = 0.25
+            renderer.render(scene, camera)
+            val overridden = read(gl)
+            assertTrue(overridden[0] in 130..140 && overridden[1] == 0, "Expected reduced red environment light, got $overridden")
+        } finally {
+            environment.dispose()
+            generator.dispose()
+        }
+    }
+
+    @Test
+    fun cubemapEnvironmentIsRegeneratedWhenItsSourceIsMarkedUpdated() = withScene { renderer, gl, scene, _, camera ->
+        val metal = MeshStandardMaterial().apply {
+            roughness = 0.0
+            metalness = 1.0
+        }
+        (scene.children.first() as Mesh).material = metal
+        val dark = DataTexture(byteArrayOf(0, 0, 0, -1), 1, 1)
+        val front = DataTexture(byteArrayOf(-1, 0, 0, -1), 1, 1)
+        val cube = CubeTexture(arrayOf(dark, dark, dark, dark, front, dark))
+        scene.environment = cube
+        renderer.render(scene, camera)
+        val red = read(gl)
+        assertTrue(red[0] > 170 && red[1] == 0, "Expected the positive Z face, got $red")
+
+        front.data[0] = 0
+        front.data[1] = -1
+        front.markUpdated()
+        cube.markUpdated()
+        renderer.render(scene, camera)
+        val green = read(gl)
+        assertTrue(green[1] > 170 && green[0] == 0, "Expected the updated positive Z face, got $green")
+        cube.dispose()
+    }
+
+    @Test
+    fun pmremSceneCapturePrefiltersReflectionsAndRotatesEnvironment() = withScene { renderer, gl, scene, _, camera ->
+        val source = Scene()
+        source.add(Mesh(BoxGeometry(0.5, 0.5, 0.5), MeshBasicMaterial(0xff0000)).apply { position.z = 2.0 })
+        val generator = PMREMGenerator(renderer)
+        val environment = generator.fromScene(source, 32)
+        try {
+            val metal = MeshStandardMaterial().apply {
+                roughness = 0.0
+                metalness = 1.0
+            }
+            (scene.children.first() as Mesh).material = metal
+            scene.environment = environment.texture
+            renderer.render(scene, camera)
+            val sharp = read(gl)
+            assertTrue(sharp[0] > 150 && sharp[1] == 0, "Expected a red mirror reflection, got $sharp")
+            metal.roughness = 1.0
+            renderer.render(scene, camera)
+            val rough = read(gl)
+            assertTrue(rough[0] < sharp[0] / 2 && rough[1] == 0, "Expected a filtered reflection, got $rough")
+            metal.roughness = 0.0
+            scene.environmentRotation.y = PI
+            renderer.render(scene, camera)
+            assertGray(0, read(gl))
+        } finally {
+            environment.dispose()
+            generator.dispose()
+        }
+    }
+
+    @Test
+    fun pmremSceneGaussianBlurSpreadsBrightFeaturesAtMipZero() = withScene { renderer, gl, scene, _, camera ->
+        val source = Scene()
+        source.add(Mesh(BoxGeometry(0.5, 0.5, 0.5), MeshBasicMaterial(0xff0000)).apply { position.z = 2.0 })
+        val generator = PMREMGenerator(renderer)
+        val sharp = generator.fromScene(source, 64)
+        val blurred = generator.fromScene(source, 64, sigma = 0.3)
+        try {
+            (scene.children.first() as Mesh).material = MeshStandardMaterial().apply {
+                roughness = 0.0
+                metalness = 1.0
+            }
+            scene.environment = sharp.texture
+            renderer.render(scene, camera)
+            val sharpPeak = read(gl)[0]
+            scene.environment = blurred.texture
+            renderer.render(scene, camera)
+            val blurredPeak = read(gl)[0]
+            assertTrue(blurredPeak in 40 until sharpPeak - 20, "Expected the peak to spread, got $sharpPeak and $blurredPeak")
+
+            scene.environmentRotation.y = 0.35
+            renderer.render(scene, camera)
+            val blurredOffAxis = read(gl)[0]
+            scene.environment = sharp.texture
+            renderer.render(scene, camera)
+            assertTrue(blurredOffAxis > read(gl)[0] + 20, "Expected radiance outside the original highlight")
+        } finally {
+            sharp.dispose()
+            blurred.dispose()
+            generator.dispose()
+        }
+    }
+
+    @Test
+    fun transmissionReadsOpaqueGeometryAndAttenuatesThroughThickness() = withScene { renderer, gl, scene, _, camera ->
+        val glass = scene.children.first() as Mesh
+        val material = MeshPhysicalMaterial().apply {
+            transmission = 1.0
+            roughness = 0.1
+            ior = 1.0
+            thickness = 1.0
+            attenuationDistance = 1.0
+            attenuationColor.set(0.25, 1.0, 0.25)
+        }
+        glass.material = material
+        val background = Mesh(glass.geometry, MeshBasicMaterial()).apply { position.z = -0.5 }
+        scene.add(background)
+        renderer.render(scene, camera)
+        val transmitted = read(gl)
+        assertTrue(transmitted[0] in 130..142 && transmitted[1] > 245, "Expected attenuated light, got $transmitted")
+
+        glass.geometry.setAttribute("uv", Float32BufferAttribute(FloatArray(6), 2))
+        material.side = Side.Double
+        material.thicknessMap = DataTexture(byteArrayOf(-1, 0, -1, -1), 1, 1)
+        renderer.render(scene, camera)
+        assertGray(255, read(gl))
+        material.transmissionMap = DataTexture(byteArrayOf(0, -1, -1, -1), 1, 1)
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+    }
+
+    @Test
+    fun iridescenceUsesFilmThicknessAndStrengthMaps() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        mesh.geometry.setAttribute("uv", Float32BufferAttribute(FloatArray(6), 2))
+        val material = MeshPhysicalMaterial(Color(0.0, 0.0, 0.0)).apply {
+            roughness = 0.7
+            iridescence = 1.0
+        }
+        mesh.material = material
+        scene.add(DirectionalLight(intensity = 4 * PI).apply { position.set(0.0, 0.0, 1.0) })
+        renderer.render(scene, camera)
+        val film = read(gl)
+        assertTrue(film.take(3).distinct().size > 1, "Expected colored interference, got $film")
+
+        material.iridescenceThicknessMap = DataTexture(byteArrayOf(-1, 0, -1, -1), 1, 1)
+        renderer.render(scene, camera)
+        assertTrue(read(gl) != film)
+        material.iridescenceMap = DataTexture(byteArrayOf(0, -1, -1, -1), 1, 1)
+        renderer.render(scene, camera)
+        val withoutFilm = read(gl)
+        assertGray(withoutFilm[0], withoutFilm)
+    }
+
+    @Test
+    fun anisotropyRotatesTheHighlightAndReadsTheDirectionMap() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        mesh.geometry.setAttribute("uv", Float32BufferAttribute(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), 2))
+        val material = MeshPhysicalMaterial().apply {
+            metalness = 1.0
+            roughness = 0.35
+            anisotropy = 0.9
+        }
+        mesh.material = material
+        scene.add(DirectionalLight(intensity = PI).apply { position.set(0.7, 0.0, 1.0) })
+        renderer.render(scene, camera)
+        val alongX = read(gl)[0]
+        material.anisotropyRotation = PI / 2
+        renderer.render(scene, camera)
+        val alongY = read(gl)[0]
+        assertTrue(alongX > alongY + 10, "Expected directional GGX response, got $alongX and $alongY")
+
+        material.anisotropyRotation = 0.0
+        material.anisotropyMap = DataTexture(byteArrayOf(-128, -1, -1, -1), 1, 1)
+        renderer.render(scene, camera)
+        assertTrue(abs(read(gl)[0] - alongY) <= 2)
     }
 
     @Test

@@ -32,6 +32,7 @@ import com.aitorgf.threekt.materials.MeshStandardMaterial
 import com.aitorgf.threekt.materials.PointsMaterial
 import com.aitorgf.threekt.render.gl.materials.RawShaderMaterial
 import com.aitorgf.threekt.render.gl.materials.ShaderMaterial
+import com.aitorgf.threekt.materials.ShadowMaterial
 import com.aitorgf.threekt.materials.Side
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Plane
@@ -47,21 +48,27 @@ import com.aitorgf.threekt.objects.LineSegments
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.objects.Points
 import com.aitorgf.threekt.render.gl.shaders.ShaderLib
+import com.aitorgf.threekt.render.gl.textures.DFGLUTData
+import com.aitorgf.threekt.render.gl.textures.PMREMTexture
 import com.aitorgf.threekt.render.gl.textures.RectAreaLightTexturesLib
 import com.aitorgf.threekt.render.gl.webgl.GL
 import com.aitorgf.threekt.render.gl.webgl.GLContext
+import com.aitorgf.threekt.render.gl.webgl.ShadowMapType
 import com.aitorgf.threekt.render.gl.webgl.WebGLRenderTargets
 import com.aitorgf.threekt.textures.DataTexture
 import com.aitorgf.threekt.render.gl.textures.FramebufferTexture
 import com.aitorgf.threekt.render.gl.webgl.WebGLAttributes
 import com.aitorgf.threekt.render.gl.webgl.WebGLClipping
 import com.aitorgf.threekt.render.gl.webgl.WebGLCapabilities
+import com.aitorgf.threekt.render.gl.webgl.WebGLEnvironments
 import com.aitorgf.threekt.render.gl.webgl.WebGLGeometries
 import com.aitorgf.threekt.render.gl.webgl.WebGLLights
 import com.aitorgf.threekt.render.gl.webgl.WebGLMorphtargets
 import com.aitorgf.threekt.render.gl.webgl.WebGLProgram
 import com.aitorgf.threekt.render.gl.webgl.WebGLRenderList
+import com.aitorgf.threekt.render.gl.webgl.WebGLShadowMap
 import com.aitorgf.threekt.render.gl.webgl.WebGLTextures
+import com.aitorgf.threekt.render.gl.webgl.WebGLVSM
 import com.aitorgf.threekt.render.gl.webgl.WebGLUniforms
 import com.aitorgf.threekt.render.gl.webgl.WebGLUtils
 import com.aitorgf.threekt.scenes.Fog
@@ -69,6 +76,9 @@ import com.aitorgf.threekt.scenes.FogExp2
 import com.aitorgf.threekt.scenes.Scene
 import com.aitorgf.threekt.scenes.SceneFog
 import com.aitorgf.threekt.textures.Texture
+import com.aitorgf.threekt.textures.TextureFilter
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.js.JsExport
 import kotlin.math.roundToInt
 
@@ -78,14 +88,20 @@ import kotlin.math.roundToInt
  * with a canvas instead. [MeshBasicMaterial] and [LineBasicMaterial] are unlit and support a color
  * texture, vertex colors, and position morph targets, [PointsMaterial] draws sized points,
  * [SpriteMaterial] draws camera-facing sprites, [MeshNormalMaterial] shows normals, and
- * [MeshPhongMaterial] and [MeshLambertMaterial] are lit by ambient, hemisphere, directional and point
- * lights. Built-in materials apply the scene's fog. [RawShaderMaterial] uses its own shaders.
+ * [MeshPhongMaterial] and [MeshLambertMaterial] are lit by ambient, hemisphere, directional, spot and
+ * point lights. [MeshStandardMaterial] also supports rectangular lights and prefiltered environments.
+ * Built-in lit materials can receive shadows. [RawShaderMaterial] uses its own shaders.
  * [InstancedMesh]es and [InstancedBufferGeometry] are drawn with instanced draw calls. Opaque objects are
  * drawn before transparent ones, which are blended back to front.
  */
 @JsExport
 class WebGLRenderer(context: GLContext) : Renderer {
-    private val gl = context
+    internal val gl = context
+    private val environments = WebGLEnvironments(this)
+    private val environmentRotationMatrix = Matrix4()
+    private val environmentRotation = Matrix3()
+    private var cubeLinearOutput: Boolean? = null
+    private val linearOutput get() = cubeLinearOutput ?: (renderTarget != null)
 
     /** Limits and optional features of this renderer's WebGL2 context. */
     val capabilities = WebGLCapabilities(gl)
@@ -104,6 +120,14 @@ class WebGLRenderer(context: GLContext) : Renderer {
 
     /** Enables the additional clipping planes assigned to individual built-in materials. */
     var localClippingEnabled: Boolean = false
+    /** Controls shadow rendering for directional, spot and point lights. */
+    val shadowMap = WebGLShadowMap()
+    private val vsm = WebGLVSM(gl, textures, renderTargets)
+    private val shadowMaterial = MeshBasicMaterial()
+    private val shadowMatrix = Matrix4()
+    private val shadowViewWorld = Matrix4()
+    private var shadowPass = false
+
     private val programs = mutableMapOf<Pair<String, String>, WebGLProgram>()
     private val programUsers = mutableMapOf<Pair<String, String>, Int>()
     private val materialPrograms = mutableMapOf<Material, MutableSet<Pair<String, String>>>()
@@ -161,6 +185,27 @@ class WebGLRenderer(context: GLContext) : Renderer {
         if (destination.generateMipmaps) gl.generateMipmap(GL.TEXTURE_2D)
     }
     private val enabledAttributes = mutableSetOf<Int>()
+    /** Resolution multiplier of the opaque refraction pass. */
+    var transmissionResolutionScale = 1.0
+        set(value) {
+            require(value.isFinite() && value > 0.0)
+            field = value
+        }
+
+    private val transmissionTarget by lazy {
+        val format = if (gl.hasExtension("EXT_color_buffer_float") || gl.hasExtension("EXT_color_buffer_half_float")) {
+            RenderTargetType.HalfFloat
+        } else RenderTargetType.UnsignedByte
+        createTransmissionTarget(format)
+    }
+    private val transmissionBackfacesTarget by lazy { createTransmissionTarget(transmissionTarget.type) }
+    private var transmissionSource: WebGLRenderTarget? = null
+
+    private fun createTransmissionTarget(format: RenderTargetType) = WebGLRenderTarget(type = format).apply {
+        mipmapped = true
+        texture.minFilter = TextureFilter.LinearMipmapLinear
+    }
+
     private val renderList = WebGLRenderList()
 
     /**
@@ -306,15 +351,19 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val viewport = gl.getParameterInts(GL.VIEWPORT, IntArray(4))
         if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld()
         camera.coordinateSystem = CoordinateSystem.WebGL
-        if (scissorTest) gl.disable(GL.SCISSOR_TEST)
+        val scissorEnabled = gl.getParameterInt(GL.SCISSOR_TEST) != 0
+        if (scissorEnabled) gl.disable(GL.SCISSOR_TEST)
+        val previousOutput = cubeLinearOutput
+        cubeLinearOutput = target.halfFloat
         try {
             camera.update { face, faceCamera ->
                 target.bindFace(face)
-                renderView(scene, faceCamera, 0, 0, target.size, target.size)
+                renderView(scene, faceCamera, 0, 0, target.size, target.size, scissorActive = false)
             }
         } finally {
             gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, framebuffer)
-            if (scissorTest) gl.enable(GL.SCISSOR_TEST)
+            cubeLinearOutput = previousOutput
+            if (scissorEnabled) gl.enable(GL.SCISSOR_TEST)
             gl.viewport(viewport[0], viewport[1], viewport[2], viewport[3])
         }
     }
@@ -335,7 +384,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 } else {
                     gl.scissor(x, y, width, height)
                 }
-                renderView(scene, subcamera, x, y, width, height)
+                renderView(scene, subcamera, x, y, width, height, scissorActive = true)
             }
         } finally {
             setScissorTest(scissorTest)
@@ -353,7 +402,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         }
         var mask = 0
         if (color) {
-            if (renderTarget == null) outputColor.copyLinearToSRGB(clearColor) else outputColor.copy(clearColor)
+            if (!linearOutput) outputColor.copyLinearToSRGB(clearColor) else outputColor.copy(clearColor)
             gl.clearColor(outputColor.r, outputColor.g, outputColor.b, clearAlpha)
             mask = mask or GL.COLOR_BUFFER_BIT
         }
@@ -373,10 +422,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val background = scene.background
         // Colors are stored in linear working space, while the drawing buffer holds sRGB values.
         if (background != null) {
-            if (renderTarget == null) outputColor.copyLinearToSRGB(background) else outputColor.copy(background)
+            if (!linearOutput) outputColor.copyLinearToSRGB(background) else outputColor.copy(background)
             gl.clearColor(outputColor.r, outputColor.g, outputColor.b, 1.0)
         } else {
-            if (renderTarget == null) outputColor.copyLinearToSRGB(clearColor) else outputColor.copy(clearColor)
+            if (!linearOutput) outputColor.copyLinearToSRGB(clearColor) else outputColor.copy(clearColor)
             gl.clearColor(outputColor.r, outputColor.g, outputColor.b, clearAlpha)
         }
         if (colorOnly) {
@@ -388,7 +437,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
         }
     }
 
-    private fun renderView(scene: Scene, camera: Camera, x: Int, y: Int, width: Int, height: Int) {
+    private fun renderView(
+        scene: Scene, camera: Camera, x: Int, y: Int, width: Int, height: Int,
+        scissorActive: Boolean = scissorTest,
+    ) {
         // WebGL clips depth to [-1, 1]; remap projections that target [0, 1] or reversed depth.
         projection.copy(camera.projectionMatrix)
         if (camera.coordinateSystem == CoordinateSystem.WebGPU || camera.reversedDepth) {
@@ -400,8 +452,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
         viewProjection.multiplyMatrices(projection, camera.matrixWorldInverse)
         projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
         frustum.setFromProjectionMatrix(projScreenMatrix, camera.coordinateSystem, camera.reversedDepth)
+        renderList.build(scene, camera, viewProjection, frustum)
+        if (shadowMap.enabled || shadowMap.views.isNotEmpty()) renderShadows(scene, camera, scissorActive)
         cameraPosition.setFromMatrixPosition(camera.matrixWorld)
-
         gl.viewport(x, y, width, height)
         if (autoClear) {
             clear(scene, reversedDepth = camera.reversedDepth)
@@ -410,14 +463,142 @@ class WebGLRenderer(context: GLContext) : Renderer {
         }
         gl.depthFunc(if (camera.reversedDepth) GL.GEQUAL else GL.LEQUAL)
 
-        renderList.build(scene, camera, viewProjection, frustum)
-        lights.setup(renderList.lights)
+        lights.setup(renderList.lights, shadowMap)
         lights.setupView(renderList.lights, camera.matrixWorldInverse)
+        if (renderList.transmissive.isNotEmpty() && width > 0 && height > 0) {
+            renderTransmission(scene, camera, width, height)
+        }
         for (item in renderList.opaque) renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
+        for (item in renderList.transmissive) renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
         for (item in renderList.transparent) renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
         gl.disable(GL.BLEND)
         gl.disable(GL.SAMPLE_ALPHA_TO_COVERAGE)
         gl.depthMask(true)
+    }
+
+    private fun renderTransmission(scene: Scene, camera: Camera, width: Int, height: Int) {
+        val target = transmissionTarget
+        val limit = gl.getParameterInt(GL.MAX_TEXTURE_SIZE)
+        target.setSize(
+            (width * transmissionResolutionScale).toInt().coerceIn(1, limit),
+            (height * transmissionResolutionScale).toInt().coerceIn(1, limit),
+        )
+        val binding = renderTargets.get(target)
+        val previousOutput = cubeLinearOutput
+        withEnvironmentPass {
+            cubeLinearOutput = true
+            try {
+                gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, binding.framebuffer)
+                gl.disable(GL.SCISSOR_TEST)
+                gl.viewport(0, 0, target.width, target.height)
+                clear(scene, reversedDepth = camera.reversedDepth)
+                if (scene.background == null && clearAlpha < 1.0) {
+                    gl.clearColor(1.0, 1.0, 1.0, 0.5)
+                    gl.clear(GL.COLOR_BUFFER_BIT)
+                }
+                for (item in renderList.opaque) {
+                    renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
+                }
+                updateTransmissionMips(target)
+                transmissionSource = target
+                val doubleSided = renderList.transmissive.filter { it.material.side == Side.Double }
+                if (doubleSided.isNotEmpty()) renderTransmissionBackfaces(scene, camera, target, doubleSided)
+            } finally {
+                cubeLinearOutput = previousOutput
+            }
+        }
+    }
+
+    private fun updateTransmissionMips(target: WebGLRenderTarget) {
+        textures.bind(target.texture, 0)
+        gl.generateMipmap(GL.TEXTURE_2D)
+    }
+
+    private fun renderTransmissionBackfaces(
+        scene: Scene, camera: Camera, opaque: WebGLRenderTarget, items: List<WebGLRenderList.RenderItem>,
+    ) {
+        // Three.js resolves a multisampled target between passes. A second target provides the
+        // same separation between the sampled texture and the framebuffer without multisampling.
+        val target = transmissionBackfacesTarget
+        target.setSize(opaque.width, opaque.height)
+        val readFramebuffer = gl.getParameterHandle(GL.READ_FRAMEBUFFER_BINDING)
+        gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(target).framebuffer)
+        try {
+            gl.bindFramebuffer(GL.READ_FRAMEBUFFER, renderTargets.get(opaque).framebuffer)
+            gl.blitFramebuffer(target.width, target.height, GL.COLOR_BUFFER_BIT or GL.DEPTH_BUFFER_BIT)
+        } finally {
+            gl.bindFramebuffer(GL.READ_FRAMEBUFFER, readFramebuffer)
+        }
+        for (item in items) {
+            item.material.side = Side.Back
+            try {
+                renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
+            } finally {
+                item.material.side = Side.Double
+            }
+        }
+        updateTransmissionMips(target)
+        transmissionSource = target
+    }
+
+    private fun renderShadows(scene: Scene, camera: Camera, scissorActive: Boolean) {
+        val framebuffer = gl.getParameterHandle(GL.DRAW_FRAMEBUFFER_BINDING)
+        shadowPass = true
+        try {
+            shadowMap.render(scene, camera, renderList.lights, gl.getParameterInt(GL.MAX_TEXTURE_SIZE), begin = { target ->
+                gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(target).framebuffer)
+                if (scissorActive) gl.disable(GL.SCISSOR_TEST)
+                gl.depthMask(true)
+                gl.clearDepth(1.0)
+                gl.clear(GL.DEPTH_BUFFER_BIT)
+                gl.depthFunc(GL.LEQUAL)
+            }, finish = { target, views ->
+                if (shadowMap.type == ShadowMapType.VSM) vsm.render(target, views)
+            }) { view, shadowCamera, casters ->
+                gl.viewport(view.x, view.y, view.width, view.height)
+                for (item in casters.opaque) renderShadowObject(item, scene, shadowCamera)
+                for (item in casters.transmissive) renderShadowObject(item, scene, shadowCamera)
+                for (item in casters.transparent) renderShadowObject(item, scene, shadowCamera)
+            }
+        } finally {
+            shadowPass = false
+            shadowMaterial.map = null
+            shadowMaterial.clippingPlanes = null
+            gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, framebuffer)
+            if (scissorActive) gl.enable(GL.SCISSOR_TEST)
+        }
+        shadowViewWorld.copy(camera.matrixWorldInverse).invert()
+    }
+
+    private fun renderShadowObject(item: WebGLRenderList.RenderItem, scene: Scene, camera: Camera) {
+        val obj = item.obj
+        val variance = shadowMap.type == ShadowMapType.VSM
+        if (!obj.castShadow && !(variance && obj.receiveShadow)) return
+        val source = item.material
+        shadowMaterial.side = source.shadowSide ?: if (variance) source.side else when (source.side) {
+            Side.Front -> Side.Back
+            Side.Back -> Side.Front
+            Side.Double -> Side.Double
+        }
+        shadowMaterial.wireframe = source.wireframe
+        shadowMaterial.alphaTest = source.alphaTest
+        shadowMaterial.opacity = source.opacity
+        shadowMaterial.vertexColors = source.vertexColors && source.alphaTest > 0
+        shadowMaterial.clippingPlanes = source.clippingPlanes.takeIf { source.clipShadows }
+        shadowMaterial.clipIntersection = source.clipIntersection
+        shadowMaterial.map = if (source.alphaTest <= 0) null else when (source) {
+            is MeshBasicMaterial -> source.map
+            is MeshLambertMaterial -> source.map
+            is MeshPhongMaterial -> source.map
+            is MeshStandardMaterial -> source.map
+            is LineBasicMaterial -> source.map
+            is PointsMaterial -> source.map
+            else -> null
+        }
+        // Camera uniforms read this object's matrices directly, so instancing and morph targets
+        // follow the same depth geometry as the color pass.
+        obj.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, obj.matrixWorld)
+        renderBufferDirect(obj, item.geometry, shadowMaterial, scene, camera, item.group)
     }
 
     /**
@@ -479,8 +660,11 @@ class WebGLRenderer(context: GLContext) : Renderer {
             else -> null
         }
         val morphTargetsCount = if (morphTargetInfluences != null) geometry.morphAttributes["position"]?.size ?: 0 else 0
-        val fog = scene.fog
-        val program = getProgram(material, obj, geometry, morphTargetsCount, fog)
+        val fog = scene.fog.takeUnless { shadowPass }
+        val environment = if (material is MeshStandardMaterial) {
+            (material.envMap ?: scene.environment)?.let(environments::get)
+        } else null
+        val program = getProgram(material, obj, geometry, morphTargetsCount, fog, environment != null)
         gl.useProgram(program.handle)
         setMaterialState(material, obj.matrixWorld.determinantAffine() < 0.0)
 
@@ -488,16 +672,20 @@ class WebGLRenderer(context: GLContext) : Renderer {
         setBuiltInUniforms(program, obj, camera)
         if (material !is ShaderMaterial) {
             program.uniforms["clippingPlanes"]?.let {
-                clipping.setState(it.location, clippingPlanes, material.clippingPlanes.takeIf { localClippingEnabled }, camera)
+                clipping.setState(it.location, if (shadowPass) emptyArray() else clippingPlanes, material.clippingPlanes.takeIf { localClippingEnabled }, camera)
             }
         }
         when (material) {
             is MeshBasicMaterial -> setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
             is LineBasicMaterial -> setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
             is PointsMaterial -> setPointsUniforms(program, material)
-            is MeshStandardMaterial -> setStandardUniforms(program, geometry, material)
+            is MeshStandardMaterial -> setStandardUniforms(program, geometry, material, scene, environment)
             is MeshPhongMaterial -> setPhongUniforms(program, geometry, material)
             is MeshLambertMaterial -> setLambertUniforms(program, geometry, material)
+            is ShadowMaterial -> {
+                setBasicUniforms(program, geometry, material.color, material.opacity, null)
+                setLightUniforms(program)
+            }
             is MeshNormalMaterial -> program.uniforms["opacity"]?.let { gl.uniform1f(it.location, material.opacity) }
             is SpriteMaterial -> setSpriteUniforms(program, geometry, obj as Sprite, material)
             is ShaderMaterial -> for (name in material.uniforms.names) {
@@ -505,6 +693,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 uniforms.set(info, material.uniforms.get(name)!!.value)
             }
         }
+        if (!shadowPass) setShadowUniforms(program)
         if (material is LineDashedMaterial) {
             program.uniforms["scale"]?.let { gl.uniform1f(it.location, material.scale) }
             program.uniforms["dashSize"]?.let { gl.uniform1f(it.location, material.dashSize) }
@@ -513,7 +702,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         if (material !is ShaderMaterial) program.uniforms["alphaTest"]?.let { gl.uniform1f(it.location, material.alphaTest) }
         if (fog != null) {
             program.uniforms["fogColor"]?.let {
-                if (renderTarget == null) outputColor.copyLinearToSRGB(fog.color) else outputColor.copy(fog.color)
+                if (!linearOutput) outputColor.copyLinearToSRGB(fog.color) else outputColor.copy(fog.color)
                 gl.uniform3f(it.location, outputColor.r, outputColor.g, outputColor.b)
             }
             when (fog) {
@@ -577,6 +766,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
      */
     private fun getProgram(
         material: Material, obj: Object3D, geometry: BufferGeometry, morphTargetsCount: Int, fog: SceneFog?,
+        useEnvironment: Boolean,
     ): WebGLProgram {
         val instancing = obj is InstancedMesh
         val instancingColor = obj is InstancedMesh && obj.instanceColor != null
@@ -584,12 +774,21 @@ class WebGLRenderer(context: GLContext) : Renderer {
             if (instancing) add("#define USE_INSTANCING")
             if (instancingColor) add("#define USE_INSTANCING_COLOR")
         }
-        val lightDefines = listOf(
-            "#define NUM_DIR_LIGHTS ${lights.directional.size}",
-            "#define NUM_POINT_LIGHTS ${lights.point.size}",
-            "#define NUM_SPOT_LIGHTS ${lights.spot.size}",
-            "#define NUM_HEMI_LIGHTS ${lights.hemisphere.size}",
-        )
+        val shadowViews = if (obj.receiveShadow) shadowMap.views.size else 0
+        val lightDefines = buildList {
+            add("#define NUM_DIR_LIGHTS ${lights.directional.size}")
+            add("#define NUM_POINT_LIGHTS ${lights.point.size}")
+            add("#define NUM_SPOT_LIGHTS ${lights.spot.size}")
+            add("#define NUM_HEMI_LIGHTS ${lights.hemisphere.size}")
+            add("#define NUM_SHADOW_VIEWS $shadowViews")
+            if (shadowViews > 0) {
+                when (shadowMap.renderedType) {
+                    ShadowMapType.Basic -> Unit
+                    ShadowMapType.PCF -> add("#define SHADOWMAP_TYPE_PCF")
+                    ShadowMapType.VSM -> add("#define SHADOWMAP_TYPE_VSM")
+                }
+            }
+        }
         fun sideDefines(flatShading: Boolean) = buildList {
             if (flatShading) add("#define FLAT_SHADED")
             if (material.side == Side.Double) add("#define DOUBLE_SIDED")
@@ -614,8 +813,26 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 fog.takeIf { material.fog },
                 instancingDefines + lightDefines + sideDefines(material.flatShading) + buildList {
                     add("#define STANDARD")
+                    if (useEnvironment) add("#define ENVMAP_TYPE_PMREM")
                     add("#define NUM_RECT_AREA_LIGHTS ${lights.rectArea.size}")
                     if (material is MeshPhysicalMaterial && material.clearcoat > 0) add("#define USE_CLEARCOAT")
+                    if (material is MeshPhysicalMaterial) {
+                        if (material.transmission > 0.0) {
+                            add("#define USE_TRANSMISSION")
+                            if (material.transmissionMap != null) add("#define USE_TRANSMISSIONMAP")
+                            if (material.thicknessMap != null) add("#define USE_THICKNESSMAP")
+                        }
+                        if (material.iridescence > 0.0) {
+                            add("#define USE_IRIDESCENCE")
+                            if (material.iridescenceMap != null) add("#define USE_IRIDESCENCEMAP")
+                            if (material.iridescenceThicknessMap != null) add("#define USE_IRIDESCENCE_THICKNESSMAP")
+                        }
+                        if (material.anisotropy > 0.0) {
+                            add("#define USE_ANISOTROPY")
+                            if (geometry.hasAttribute("tangent")) add("#define USE_TANGENT")
+                            if (material.anisotropyMap != null) add("#define USE_ANISOTROPYMAP")
+                        }
+                    }
                     if (material.roughnessMap != null) add("#define USE_ROUGHNESSMAP")
                     if (material.metalnessMap != null) add("#define USE_METALNESSMAP")
                 },
@@ -628,6 +845,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
             is MeshLambertMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog }, instancingDefines + lightDefines + sideDefines(material.flatShading),
+            )
+            is ShadowMaterial -> builtInSource(
+                ShaderLib.phongVertex, ShaderLib.shadowFragment, material, null, geometry, morphTargetsCount,
+                fog.takeIf { material.fog }, instancingDefines + lightDefines + sideDefines(false),
             )
             is MeshNormalMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.normalFragment, material, null, geometry, morphTargetsCount,
@@ -675,10 +896,11 @@ class WebGLRenderer(context: GLContext) : Renderer {
     ): Pair<String, String> {
         val defines = buildList {
             addAll(extraDefines)
-            if (renderTarget != null) add("#define LINEAR_OUTPUT")
+            if (linearOutput) add("#define LINEAR_OUTPUT")
             val localCount = if (localClippingEnabled) material.clippingPlanes?.size ?: 0 else 0
-            val planeCount = clippingPlanes.size + localCount
-            val unionCount = if (material.clipIntersection) clippingPlanes.size else planeCount
+            val globalCount = if (shadowPass) 0 else clippingPlanes.size
+            val planeCount = globalCount + localCount
+            val unionCount = if (material.clipIntersection) globalCount else planeCount
             if (planeCount > 0) {
                 add("#define USE_CLIPPING")
                 add("#define NUM_CLIPPING_PLANES $planeCount")
@@ -760,7 +982,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val programUniforms = program.uniforms
         uniforms.setMatrix4(programUniforms["modelMatrix"], obj.matrixWorld)
         uniforms.setMatrix4(programUniforms["modelViewMatrix"], obj.modelViewMatrix)
-        uniforms.setMatrix4(programUniforms["projectionMatrix"], projection)
+        uniforms.setMatrix4(programUniforms["projectionMatrix"], if (shadowPass) camera.projectionMatrix else projection)
         uniforms.setMatrix4(programUniforms["viewMatrix"], camera.matrixWorldInverse)
         programUniforms["normalMatrix"]?.let { uniforms.setMatrix3(it, obj.normalMatrix) }
         programUniforms["isOrthographic"]?.let { gl.uniform1i(it.location, if (camera is OrthographicCamera) 1 else 0) }
@@ -768,7 +990,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
     }
 
     /** Sets the metallic-roughness parameters and dielectric Fresnel reflectance. */
-    private fun setStandardUniforms(program: WebGLProgram, geometry: BufferGeometry, material: MeshStandardMaterial) {
+    private fun setStandardUniforms(
+        program: WebGLProgram, geometry: BufferGeometry, material: MeshStandardMaterial, scene: Scene, environment: PMREMTexture?,
+    ) {
         setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
         val programUniforms = program.uniforms
         programUniforms["roughness"]?.let { gl.uniform1f(it.location, material.roughness) }
@@ -780,6 +1004,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         programUniforms["emissive"]?.let { gl.uniform3f(it.location, emissive.r * intensity, emissive.g * intensity, emissive.b * intensity) }
         val physical = material as? MeshPhysicalMaterial
         if (physical != null) {
+            setPhysicalUniforms(program, geometry, physical)
             programUniforms["clearcoat"]?.let { gl.uniform1f(it.location, physical.clearcoat) }
             programUniforms["clearcoatRoughness"]?.let { gl.uniform1f(it.location, physical.clearcoatRoughness) }
         }
@@ -797,6 +1022,21 @@ class WebGLRenderer(context: GLContext) : Renderer {
             )
         }
         programUniforms["specularIntensity"]?.let { gl.uniform1f(it.location, specularIntensity) }
+        if (environment != null) {
+            val location = programUniforms.getValue("envMap").location
+            val unit = uniforms.allocateTextureUnit()
+            check(environment.target.gl === gl) { "The environment belongs to a different WebGL context." }
+            gl.activeTexture(GL.TEXTURE0 + unit)
+            environment.target.bind()
+            gl.uniform1i(location, unit)
+            val rotation = if (material.envMap == null) scene.environmentRotation else material.envMapRotation
+            val envIntensity = if (material.envMap == null) scene.environmentIntensity else material.envMapIntensity
+            environmentRotation.setFromMatrix4(environmentRotationMatrix.makeRotationFromEuler(rotation)).invert()
+            uniforms.setMatrix3(programUniforms["envMapRotation"], environmentRotation)
+            programUniforms["envMapIntensity"]?.let { gl.uniform1f(it.location, envIntensity) }
+            programUniforms["envMapMaxLod"]?.let { gl.uniform1f(it.location, environment.maxLod.toDouble()) }
+        }
+        programUniforms["dfgLUT"]?.let { uniforms.set(it, DFGLUTData.texture) }
         programUniforms["ltc_1"]?.let { uniforms.set(it, RectAreaLightTexturesLib.ltc1) }
         programUniforms["ltc_2"]?.let { uniforms.set(it, RectAreaLightTexturesLib.ltc2) }
         for ((index, light) in lights.rectArea.withIndex()) {
@@ -807,6 +1047,35 @@ class WebGLRenderer(context: GLContext) : Renderer {
             programUniforms["$prefix.halfHeight"]?.let { uniforms.set(it, light.halfHeight) }
         }
         setLightUniforms(program)
+    }
+
+    private fun setPhysicalUniforms(program: WebGLProgram, geometry: BufferGeometry, material: MeshPhysicalMaterial) {
+        val parameters = program.uniforms
+        fun scalar(name: String, value: Double) {
+            parameters[name]?.let { gl.uniform1f(it.location, value) }
+        }
+        scalar("transmission", material.transmission)
+        scalar("thickness", material.thickness)
+        scalar("ior", material.ior)
+        scalar("attenuationDistance", material.attenuationDistance)
+        parameters["attenuationColor"]?.let { uniforms.set(it, material.attenuationColor) }
+        parameters["transmissionSamplerMap"]?.let { uniforms.set(it, (transmissionSource ?: transmissionTarget).texture) }
+        scalar("iridescence", material.iridescence)
+        scalar("iridescenceIOR", material.iridescenceIOR)
+        scalar("iridescenceThicknessMinimum", material.iridescenceThicknessMinimum)
+        scalar("iridescenceThicknessMaximum", material.iridescenceThicknessMaximum)
+        parameters["anisotropyVector"]?.let {
+            gl.uniform2f(
+                it.location,
+                material.anisotropy * cos(material.anisotropyRotation),
+                material.anisotropy * sin(material.anisotropyRotation),
+            )
+        }
+        setMaterialMap(program, geometry, "transmissionMap", material.transmissionMap.takeIf { material.transmission > 0 })
+        setMaterialMap(program, geometry, "thicknessMap", material.thicknessMap.takeIf { material.transmission > 0 })
+        setMaterialMap(program, geometry, "iridescenceMap", material.iridescenceMap.takeIf { material.iridescence > 0 })
+        setMaterialMap(program, geometry, "iridescenceThicknessMap", material.iridescenceThicknessMap.takeIf { material.iridescence > 0 })
+        setMaterialMap(program, geometry, "anisotropyMap", material.anisotropyMap.takeIf { material.anisotropy > 0 })
     }
 
     /**
@@ -842,6 +1111,22 @@ class WebGLRenderer(context: GLContext) : Renderer {
         program.uniforms["center"]?.let { gl.uniform2f(it.location, sprite.center.x, sprite.center.y) }
     }
 
+    private fun setShadowUniforms(program: WebGLProgram) {
+        val atlas = program.uniforms["shadowAtlas"] ?: return
+        val target = shadowMap.target
+        uniforms.set(atlas, if (shadowMap.renderedType == ShadowMapType.VSM) target.texture else checkNotNull(target.depthTexture))
+        for ((index, view) in shadowMap.views.withIndex()) {
+            val prefix = "shadowViews[$index]"
+            uniforms.setMatrix4(program.uniforms["$prefix.matrix"], shadowMatrix.multiplyMatrices(view.matrix, shadowViewWorld))
+            program.uniforms["$prefix.viewport"]?.let {
+                gl.uniform4f(it.location, view.x.toDouble(), view.y.toDouble(), view.width.toDouble(), view.height.toDouble())
+            }
+            program.uniforms["$prefix.params"]?.let {
+                gl.uniform4f(it.location, view.shadow.bias, view.shadow.normalBias, view.shadow.radius, view.shadow.intensity)
+            }
+        }
+    }
+
     /** Sets the ambient, directional, point and hemisphere light uniforms of the current view. */
     private fun setLightUniforms(program: WebGLProgram) {
         val programUniforms = program.uniforms
@@ -854,6 +1139,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
             programUniforms["pointLights[$index].color"]?.let { gl.uniform3f(it.location, light.color.r, light.color.g, light.color.b) }
             programUniforms["pointLights[$index].distance"]?.let { gl.uniform1f(it.location, light.distance) }
             programUniforms["pointLights[$index].decay"]?.let { gl.uniform1f(it.location, light.decay) }
+            programUniforms["pointLights[$index].shadowIndex"]?.let { gl.uniform1i(it.location, light.shadowIndex) }
         }
         for ((index, light) in lights.spot.withIndex()) {
             val prefix = "spotLights[$index]"
@@ -866,10 +1152,12 @@ class WebGLRenderer(context: GLContext) : Renderer {
             programUniforms["$prefix.color"]?.let { gl.uniform3f(it.location, light.color.r, light.color.g, light.color.b) }
             programUniforms["$prefix.distance"]?.let { gl.uniform1f(it.location, light.distance) }
             programUniforms["$prefix.decay"]?.let { gl.uniform1f(it.location, light.decay) }
+            programUniforms["$prefix.shadowIndex"]?.let { gl.uniform1i(it.location, light.shadowIndex) }
             programUniforms["$prefix.coneCos"]?.let { gl.uniform1f(it.location, light.coneCos) }
             programUniforms["$prefix.penumbraCos"]?.let { gl.uniform1f(it.location, light.penumbraCos) }
         }
         for ((index, light) in lights.directional.withIndex()) {
+            programUniforms["directionalLights[$index].shadowIndex"]?.let { gl.uniform1i(it.location, light.shadowIndex) }
             programUniforms["directionalLights[$index].direction"]?.let {
                 gl.uniform3f(it.location, light.direction.x, light.direction.y, light.direction.z)
             }
@@ -987,17 +1275,38 @@ class WebGLRenderer(context: GLContext) : Renderer {
         enabledAttributes.addAll(used)
     }
 
+    internal fun bindEnvironmentSource(texture: Texture) = textures.bind(texture, 0)
+
+    /** Runs an offscreen convolution without changing the caller's framebuffer or viewport. */
+    internal fun withEnvironmentPass(block: () -> Unit) {
+        val framebuffer = gl.getParameterHandle(GL.DRAW_FRAMEBUFFER_BINDING)
+        val bounds = gl.getParameterInts(GL.VIEWPORT, IntArray(4))
+        val capabilities = intArrayOf(GL.SCISSOR_TEST, GL.CULL_FACE, GL.DEPTH_TEST, GL.BLEND, GL.SAMPLE_ALPHA_TO_COVERAGE)
+        val enabled = capabilities.map { gl.getParameterInt(it) != 0 }
+        try {
+            block()
+        } finally {
+            gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, framebuffer)
+            gl.viewport(bounds[0], bounds[1], bounds[2], bounds[3])
+            for ((index, capability) in capabilities.withIndex()) {
+                if (enabled[index]) gl.enable(capability) else gl.disable(capability)
+            }
+        }
+    }
+
     /** Releases the shader programs, buffers, and textures owned by this renderer. */
     override fun dispose() {
         for (location in enabledAttributes) gl.disableVertexAttribArray(location)
         enabledAttributes.clear()
         gl.useProgram(null)
+        environments.dispose()
         textures.dispose()
         geometries.dispose()
         attributes.dispose()
         morphtargets.dispose()
         materialPrograms.keys.toList().forEach(::releaseMaterial)
         setRenderTarget(null)
+        vsm.dispose()
         renderTargets.dispose()
     }
 }

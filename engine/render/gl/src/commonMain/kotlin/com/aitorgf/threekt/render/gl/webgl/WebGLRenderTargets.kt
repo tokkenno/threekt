@@ -22,6 +22,11 @@ internal class WebGLRenderTargets(private val gl: GLContext) {
         if (target.type == RenderTargetType.Float) {
             check(gl.hasExtension("EXT_color_buffer_float")) { "Float render targets require EXT_color_buffer_float." }
         }
+        if (target.type == RenderTargetType.HalfFloat) {
+            check(gl.hasExtension("EXT_color_buffer_float") || gl.hasExtension("EXT_color_buffer_half_float")) {
+                "Half-float render targets require a renderable half-float format."
+            }
+        }
         val previousFramebuffer = gl.getParameterHandle(GL.DRAW_FRAMEBUFFER_BINDING)
         val previousTexture = gl.getParameterHandle(GL.TEXTURE_BINDING_2D)
         val previousRenderbuffer = gl.getParameterHandle(GL.RENDERBUFFER_BINDING)
@@ -33,7 +38,11 @@ internal class WebGLRenderTargets(private val gl: GLContext) {
         )
         try {
             gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, binding.framebuffer)
-            val format = if (target.type == RenderTargetType.Float) GL.RGBA32F else GL.RGBA8
+            val format = when (target.type) {
+                RenderTargetType.UnsignedByte -> GL.RGBA8
+                RenderTargetType.Float -> GL.RGBA32F
+                RenderTargetType.HalfFloat -> GL.RGBA16F
+            }
             attach(target, binding.color, format, GL.COLOR_ATTACHMENT0)
             binding.depthTexture?.let { attach(target, it, GL.DEPTH_COMPONENT24, GL.DEPTH_ATTACHMENT) }
             binding.depthBuffer?.let {
@@ -58,8 +67,11 @@ internal class WebGLRenderTargets(private val gl: GLContext) {
 
     private fun attach(target: WebGLRenderTarget, handle: Any, format: Int, point: Int) {
         gl.bindTexture(GL.TEXTURE_2D, handle)
-        gl.texStorage2D(GL.TEXTURE_2D, 1, format, target.width, target.height)
-        gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAX_LEVEL, 0)
+        val levels = if (target.mipmapped && point == GL.COLOR_ATTACHMENT0) {
+            32 - maxOf(target.width, target.height).countLeadingZeroBits()
+        } else 1
+        gl.texStorage2D(GL.TEXTURE_2D, levels, format, target.width, target.height)
+        gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAX_LEVEL, levels - 1)
         gl.framebufferTexture2D(GL.DRAW_FRAMEBUFFER, point, GL.TEXTURE_2D, handle, 0)
     }
 

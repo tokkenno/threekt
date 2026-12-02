@@ -206,6 +206,9 @@ internal object ShaderLib {
         #ifdef OPAQUE
         diffuseColor.a = 1.0;
         #endif
+        #ifdef USE_TRANSMISSION
+        diffuseColor.a *= transmissionAlpha;
+        #endif
 
         #ifdef LINEAR_OUTPUT
             pc_fragColor = vec4( outgoingLight, diffuseColor.a );
@@ -296,6 +299,9 @@ internal object ShaderLib {
             return RECIPROCAL_PI * a2 / pow2( denom );
         }
 
+        ${PhysicalMaterialShader.iridescenceParsFragment}
+        ${PhysicalMaterialShader.anisotropyParsFragment}
+
         void RE_Direct_Physical(
             vec3 irradiance, vec3 lightDir, vec3 viewDir, vec3 normal, vec3 baseColor,
             float perceptualRoughness, float metalnessFactor,
@@ -310,7 +316,20 @@ internal object ShaderLib {
             float f90 = mix( specularIntensity, 1.0, metalnessFactor );
             vec3 f0 = mix( specularColor, baseColor, metalnessFactor );
             vec3 F = F_Schlick( f0, f90, dotVH );
-            directSpecular += irradiance * F * ( V_GGX_SmithCorrelated( alpha, dotNL, dotNV ) * D_GGX( alpha, dotNH ) );
+            #ifdef USE_IRIDESCENCE
+            F = mix( F, filmFresnel, filmStrength );
+            #endif
+            #ifdef USE_ANISOTROPY
+            vec3 V = vec3( dot( anisotropyT, viewDir ), dot( anisotropyB, viewDir ), dotNV );
+            vec3 L = vec3( dot( anisotropyT, lightDir ), dot( anisotropyB, lightDir ), dotNL );
+            vec3 H = vec3( dot( anisotropyT, halfDir ), dot( anisotropyB, halfDir ), dotNH );
+            float visibility = V_GGX_SmithCorrelated_Anisotropic( anisotropyAlphaT, alpha, V, L );
+            float distribution = D_GGX_Anisotropic( anisotropyAlphaT, alpha, H );
+            #else
+            float visibility = V_GGX_SmithCorrelated( alpha, dotNL, dotNV );
+            float distribution = D_GGX( alpha, dotNH );
+            #endif
+            directSpecular += irradiance * F * ( visibility * distribution );
             #ifdef USE_CLEARCOAT
             vec3 clearcoatFresnel = F_Schlick( vec3( 0.04 ), 1.0, dotVH );
             vec3 coatDxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
@@ -452,12 +471,130 @@ internal object ShaderLib {
         #endif
     """.trimIndent()
 
+    /** Prefiltered diffuse and specular environment terms used by the physical materials. */
+    private val envmapPhysicalParsFragment = """
+        #ifdef ENVMAP_TYPE_PMREM
+        uniform highp samplerCube envMap;
+        uniform mat3 envMapRotation;
+        uniform float envMapIntensity;
+        uniform float envMapMaxLod;
+
+        vec3 getIBLIrradiance( vec3 normal ) {
+            vec3 worldNormal = normalize( normal * mat3( viewMatrix ) );
+            return textureLod( envMap, envMapRotation * worldNormal, envMapMaxLod ).rgb * envMapIntensity;
+        }
+
+        vec3 getIBLRadiance( vec3 viewDir, vec3 normal, float roughness ) {
+            vec3 reflectVec = reflect( -viewDir, normal );
+            reflectVec = normalize( mix( reflectVec, normal, pow4( roughness ) ) );
+            reflectVec = normalize( reflectVec * mat3( viewMatrix ) );
+            float mip = ( 1.0 - pow2( 1.0 - roughness ) ) * envMapMaxLod;
+            return textureLod( envMap, envMapRotation * reflectVec, mip ).rgb * envMapIntensity;
+        }
+
+        void computeMultiscattering( vec2 fab, vec3 f0, float f90, out vec3 singleScatter, out vec3 multiScatter ) {
+            singleScatter = f0 * fab.x + f90 * fab.y;
+            float Ems = 1.0 - ( fab.x + fab.y );
+            vec3 Favg = f0 + ( 1.0 - f0 ) * 0.047619;
+            multiScatter = singleScatter * Favg / ( 1.0 - Ems * Favg ) * Ems;
+        }
+
+        void RE_IndirectSpecular_Physical(
+            vec3 normal, vec3 viewDir, vec3 baseColor, float roughness, float metalnessFactor,
+            inout vec3 indirectDiffuse, inout vec3 indirectSpecular
+        ) {
+            vec3 irradiance = getIBLIrradiance( normal );
+            vec3 reflectionNormal = normal;
+            #ifdef USE_ANISOTROPY
+            vec3 bentNormal = cross( cross( anisotropyB, viewDir ), anisotropyB );
+            if ( dot( bentNormal, bentNormal ) > 1e-10 ) {
+                reflectionNormal = normalize( mix( normalize( bentNormal ), normal,
+                    pow4( 1.0 - anisotropyStrength * ( 1.0 - roughness ) ) ) );
+            }
+            #endif
+            vec3 radiance = getIBLRadiance( viewDir, reflectionNormal, roughness );
+            float dotNV = saturate( dot( normal, viewDir ) );
+            vec2 fab = texture( dfgLUT, vec2( roughness, dotNV ) ).rg;
+            float f90 = mix( specularIntensity, 1.0, metalnessFactor );
+            vec3 singleDielectric, multiDielectric, singleMetallic, multiMetallic;
+            computeMultiscattering( fab, specularColor, f90, singleDielectric, multiDielectric );
+            computeMultiscattering( fab, baseColor, f90, singleMetallic, multiMetallic );
+            #ifdef USE_IRIDESCENCE
+            vec3 filmSingle, filmMulti;
+            computeMultiscattering( fab, filmF0Dielectric, f90, filmSingle, filmMulti );
+            singleDielectric = mix( singleDielectric, filmSingle, filmStrength );
+            multiDielectric = mix( multiDielectric, filmMulti, filmStrength );
+            computeMultiscattering( fab, filmF0Metallic, f90, filmSingle, filmMulti );
+            singleMetallic = mix( singleMetallic, filmSingle, filmStrength );
+            multiMetallic = mix( multiMetallic, filmMulti, filmStrength );
+            #endif
+            vec3 singleScatter = mix( singleDielectric, singleMetallic, metalnessFactor );
+            vec3 multiScatter = mix( multiDielectric, multiMetallic, metalnessFactor );
+            vec3 diffuse = baseColor * ( 1.0 - metalnessFactor ) * ( 1.0 - singleDielectric - multiDielectric );
+            indirectSpecular += radiance * singleScatter + irradiance * multiScatter;
+            indirectDiffuse += irradiance * diffuse;
+        }
+        #endif
+    """.trimIndent()
+
+    /** Projects receivers into the packed depth views and filters within each tile. */
+    private val shadowMapParsFragment = """
+        #if NUM_SHADOW_VIEWS > 0
+        struct ShadowView {
+            mat4 matrix;
+            vec4 viewport;
+            vec4 params;
+        };
+        uniform ShadowView shadowViews[ NUM_SHADOW_VIEWS ];
+        uniform highp sampler2D shadowAtlas;
+
+        float getShadow( int firstView, int viewCount, vec3 position, vec3 normal ) {
+            if ( firstView < 0 ) return 1.0;
+            vec2 atlasSize = vec2( textureSize( shadowAtlas, 0 ) );
+            for ( int face = 0; face < viewCount; ++face ) {
+                ShadowView shadow = shadowViews[ firstView + face ];
+                vec4 projected = shadow.matrix * vec4( position + normal * shadow.params.y, 1.0 );
+                if ( projected.w <= 0.0 ) continue;
+                vec3 coord = projected.xyz / projected.w * 0.5 + 0.5;
+                if ( any( lessThan( coord, vec3( 0.0 ) ) ) || any( greaterThan( coord, vec3( 1.0 ) ) ) ) continue;
+                vec2 pixel = shadow.viewport.xy + coord.xy * shadow.viewport.zw;
+                vec2 low = shadow.viewport.xy + 0.5;
+                vec2 high = shadow.viewport.xy + shadow.viewport.zw - 0.5;
+                float depth = coord.z + shadow.params.x;
+                #if defined( SHADOWMAP_TYPE_VSM )
+                vec2 distribution = texture( shadowAtlas, clamp( pixel, low, high ) / atlasSize ).rg;
+                float distanceFromMean = depth - distribution.x;
+                float variance = max( pow2( distribution.y ), 0.0000001 );
+                float probability = variance / ( variance + distanceFromMean * distanceFromMean );
+                float lit = distanceFromMean <= 0.0 ? 1.0 : saturate( ( probability - 0.3 ) / 0.65 );
+                #elif defined( SHADOWMAP_TYPE_PCF )
+                float lit = 0.0;
+                for ( int y = -1; y <= 1; ++y ) {
+                    for ( int x = -1; x <= 1; ++x ) {
+                        vec2 tap = clamp( pixel + vec2( x, y ) * shadow.params.z, low, high );
+                        lit += step( depth, texture( shadowAtlas, tap / atlasSize ).r );
+                    }
+                }
+                lit /= 9.0;
+                #else
+                float lit = step( depth, texture( shadowAtlas, clamp( pixel, low, high ) / atlasSize ).r );
+                #endif
+                return mix( 1.0, lit, shadow.params.w );
+            }
+            return 1.0;
+        }
+        #endif
+    """.trimIndent()
+
     private val lightsParsBegin = """
         uniform bool isOrthographic;
         uniform vec3 ambientLightColor;
 
         #if NUM_DIR_LIGHTS > 0
         struct DirectionalLight {
+        #if NUM_SHADOW_VIEWS > 0
+            int shadowIndex;
+        #endif
             vec3 direction;
             vec3 color;
         };
@@ -466,6 +603,9 @@ internal object ShaderLib {
 
         #if NUM_POINT_LIGHTS > 0
         struct PointLight {
+        #if NUM_SHADOW_VIEWS > 0
+            int shadowIndex;
+        #endif
             vec3 position;
             vec3 color;
             float distance;
@@ -476,6 +616,9 @@ internal object ShaderLib {
 
         #if NUM_SPOT_LIGHTS > 0
         struct SpotLight {
+        #if NUM_SHADOW_VIEWS > 0
+            int shadowIndex;
+        #endif
             vec3 position;
             vec3 direction;
             vec3 color;
@@ -669,7 +812,7 @@ internal object ShaderLib {
         |out vec3 vNormal;
         |#endif
         |
-        |#if defined( USE_MAP ) || defined( USE_ROUGHNESSMAP ) || defined( USE_METALNESSMAP )
+        |#if defined( USE_MAP ) || defined( USE_ROUGHNESSMAP ) || defined( USE_METALNESSMAP ) || defined( USE_ANISOTROPY ) || ${PhysicalMaterialShader.uvDefines}
         |in vec2 uv;
         |#endif
         |#ifdef USE_MAP
@@ -684,6 +827,20 @@ internal object ShaderLib {
         |#ifdef USE_METALNESSMAP
         |uniform mat3 metalnessMapTransform;
         |out vec2 vMetalnessMapUv;
+        |#endif
+        |
+        |${PhysicalMaterialShader.mapParsVertex}
+        |#ifdef USE_ANISOTROPY
+        |#ifdef USE_TANGENT
+        |in vec4 tangent;
+        |out vec4 vTangent;
+        |#else
+        |out vec2 vAnisotropyUv;
+        |#endif
+        |#endif
+        |#ifdef USE_TRANSMISSION
+        |uniform mat4 modelMatrix;
+        |out vec3 vTransmissionScale;
         |#endif
         |
         |$colorParsVertex
@@ -703,6 +860,25 @@ internal object ShaderLib {
         |    vMetalnessMapUv = ( metalnessMapTransform * vec3( uv, 1 ) ).xy;
         |    #endif
         |
+        |    ${PhysicalMaterialShader.mapVertex}
+        |    #ifdef USE_ANISOTROPY
+        |    #ifdef USE_TANGENT
+        |    vec3 objectTangent = tangent.xyz;
+        |    #ifdef USE_INSTANCING
+        |    objectTangent = mat3( instanceMatrix ) * objectTangent;
+        |    #endif
+        |    vTangent = vec4( ( modelViewMatrix * vec4( objectTangent, 0.0 ) ).xyz, tangent.w );
+        |    #else
+        |    vAnisotropyUv = uv;
+        |    #endif
+        |    #endif
+        |    #ifdef USE_TRANSMISSION
+        |    mat4 volumeMatrix = modelMatrix;
+        |    #ifdef USE_INSTANCING
+        |    volumeMatrix *= instanceMatrix;
+        |    #endif
+        |    vTransmissionScale = vec3( length( volumeMatrix[0].xyz ), length( volumeMatrix[1].xyz ), length( volumeMatrix[2].xyz ) );
+        |    #endif
         |    $colorVertex
         |
         |    $defaultnormalVertex
@@ -741,6 +917,8 @@ internal object ShaderLib {
         float perceptualRoughness = min( max( roughnessFactor, 0.045 ) + geometryRoughness, 1.0 );
         #endif
         vec3 geometryViewDir = ( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition );
+        ${PhysicalMaterialShader.iridescenceFragment}
+        ${PhysicalMaterialShader.anisotropyFragment}
 
         vec3 directDiffuse = vec3( 0.0 );
         vec3 directSpecular = vec3( 0.0 );
@@ -753,6 +931,9 @@ internal object ShaderLib {
             vec3 lightColor = pointLights[ i ].color * getDistanceAttenuation( length( lVector ), pointLights[ i ].distance, pointLights[ i ].decay );
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             vec3 irradiance = dotNL * lightColor;
+            #if NUM_SHADOW_VIEWS > 0
+            irradiance *= getShadow( pointLights[ i ].shadowIndex, 6, geometryPosition, geometryNormal );
+            #endif
             #ifdef STANDARD
             RE_Direct_Physical( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
             #else
@@ -774,6 +955,9 @@ internal object ShaderLib {
             vec3 lightColor = light.color * spotAttenuation * getDistanceAttenuation( length( lVector ), light.distance, light.decay );
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             vec3 irradiance = dotNL * lightColor;
+            #if NUM_SHADOW_VIEWS > 0
+            irradiance *= getShadow( light.shadowIndex, 1, geometryPosition, geometryNormal );
+            #endif
             #ifdef STANDARD
             RE_Direct_Physical( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
             #else
@@ -790,6 +974,9 @@ internal object ShaderLib {
             vec3 lightDirection = directionalLights[ i ].direction;
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             vec3 irradiance = dotNL * directionalLights[ i ].color;
+            #if NUM_SHADOW_VIEWS > 0
+            irradiance *= getShadow( directionalLights[ i ].shadowIndex, 1, geometryPosition, geometryNormal );
+            #endif
             #ifdef STANDARD
             RE_Direct_Physical( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
             #else
@@ -884,7 +1071,11 @@ internal object ShaderLib {
         |#endif
         |$bsdfs
         |$lightsParsBegin
+        |$shadowMapParsFragment
         |$lightsPhysicalParsFragment
+        |${PhysicalMaterialShader.mapParsFragment}
+        |${PhysicalMaterialShader.transmissionParsFragment}
+        |$envmapPhysicalParsFragment
         |#ifndef NUM_RECT_AREA_LIGHTS
         |#define NUM_RECT_AREA_LIGHTS 0
         |#endif
@@ -907,13 +1098,69 @@ internal object ShaderLib {
         |    $normalFragmentBegin
         |    $lightsFragment
         |
-        |    vec3 outgoingLight = directDiffuse + indirectDiffuse + directSpecular + totalEmissiveRadiance;
+        |    vec3 indirectSpecular = vec3( 0.0 );
+        |    #ifdef ENVMAP_TYPE_PMREM
+        |    RE_IndirectSpecular_Physical(
+        |        geometryNormal, geometryViewDir, diffuseColor.rgb, perceptualRoughness, metalnessFactor,
+        |        indirectDiffuse, indirectSpecular
+        |    );
+        |    #endif
+        |    vec3 totalDiffuse = directDiffuse + indirectDiffuse;
+        |    ${PhysicalMaterialShader.transmissionFragment}
+        |    vec3 outgoingLight = totalDiffuse + directSpecular + indirectSpecular + totalEmissiveRadiance;
         |    #ifdef USE_CLEARCOAT
         |    float dotNVcc = saturate( dot( geometryNormal, geometryViewDir ) );
         |    vec3 Fcc = F_Schlick( vec3( 0.04 ), 1.0, dotNVcc );
         |    float coat = saturate( clearcoat );
-        |    outgoingLight = outgoingLight * ( 1.0 - coat * Fcc ) + clearcoatSpecularDirect * coat;
+        |    vec3 clearcoatSpecular = clearcoatSpecularDirect;
+        |    #ifdef ENVMAP_TYPE_PMREM
+        |    float coatRoughness = clamp( clearcoatRoughness + geometryRoughness, 0.045, 1.0 );
+        |    vec2 coatDfg = texture( dfgLUT, vec2( coatRoughness, dotNVcc ) ).rg;
+        |    clearcoatSpecular += getIBLRadiance( geometryViewDir, geometryNormal, coatRoughness ) * ( 0.04 * coatDfg.x + coatDfg.y );
         |    #endif
+        |    outgoingLight = outgoingLight * ( 1.0 - coat * Fcc ) + clearcoatSpecular * coat;
+        |    #endif
+        |    $outputFragment
+        |}
+    """.trimMargin()
+
+    /** An overlay whose opacity is scaled by the shadow mask. */
+    val shadowFragment = """
+        |$commonFragment
+        |in vec3 vViewPosition;
+        |in vec3 vNormal;
+        |$bsdfs
+        |$lightsParsBegin
+        |$shadowMapParsFragment
+        |$fogParsFragment
+        |#ifdef USE_ALPHATEST
+        |uniform float alphaTest;
+        |#endif
+        |$clippingPlanesParsFragment
+        |void main() {
+        |    $clippingPlanesFragment
+        |    $normalFragmentBegin
+        |    vec3 position = -vViewPosition;
+        |    float shadow = 1.0;
+        |    #if NUM_SHADOW_VIEWS > 0
+        |    #if NUM_DIR_LIGHTS > 0
+        |    for ( int i = 0; i < NUM_DIR_LIGHTS; ++i ) {
+        |        shadow *= getShadow( directionalLights[ i ].shadowIndex, 1, position, normal );
+        |    }
+        |    #endif
+        |    #if NUM_SPOT_LIGHTS > 0
+        |    for ( int i = 0; i < NUM_SPOT_LIGHTS; ++i ) {
+        |        shadow *= getShadow( spotLights[ i ].shadowIndex, 1, position, normal );
+        |    }
+        |    #endif
+        |    #if NUM_POINT_LIGHTS > 0
+        |    for ( int i = 0; i < NUM_POINT_LIGHTS; ++i ) {
+        |        shadow *= getShadow( pointLights[ i ].shadowIndex, 6, position, normal );
+        |    }
+        |    #endif
+        |    #endif
+        |    vec4 diffuseColor = vec4( diffuse, opacity * ( 1.0 - shadow ) );
+        |    vec3 outgoingLight = diffuse;
         |    $outputFragment
         |}
     """.trimMargin()

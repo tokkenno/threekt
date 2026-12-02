@@ -43,6 +43,9 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true) : GLCont
     override fun viewport(x: Int, y: Int, width: Int, height: Int) { gl.viewport(x, y, width, height) }
     override fun scissor(x: Int, y: Int, width: Int, height: Int) { gl.scissor(x, y, width, height) }
     override fun clearColor(red: Double, green: Double, blue: Double, alpha: Double) { gl.clearColor(red, green, blue, alpha) }
+    override fun blitFramebuffer(width: Int, height: Int, mask: Int) {
+        gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, mask, GL.NEAREST)
+    }
     override fun clearDepth(depth: Double) { gl.clearDepth(depth) }
     override fun clear(mask: Int) { gl.clear(mask) }
     override fun depthFunc(func: Int) { gl.depthFunc(func) }

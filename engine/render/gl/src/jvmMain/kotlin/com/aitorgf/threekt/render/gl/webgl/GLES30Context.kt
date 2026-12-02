@@ -76,6 +76,9 @@ class GLES30Context(width: Int, height: Int) : GLContext {
     override fun scissor(x: Int, y: Int, width: Int, height: Int) = GLES20.glScissor(x, y, width, height)
     override fun clearColor(red: Double, green: Double, blue: Double, alpha: Double) =
         GLES20.glClearColor(red.toFloat(), green.toFloat(), blue.toFloat(), alpha.toFloat())
+    override fun blitFramebuffer(width: Int, height: Int, mask: Int) {
+        GLES30.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, mask, GL.NEAREST)
+    }
     override fun clearDepth(depth: Double) = GLES20.glClearDepthf(depth.toFloat())
     override fun clear(mask: Int) = GLES20.glClear(mask)
     override fun depthFunc(func: Int) = GLES20.glDepthFunc(func)

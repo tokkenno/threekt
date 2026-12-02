@@ -20,7 +20,11 @@ import kotlin.math.cos
  */
 internal class WebGLLights {
     /** Direction toward the light in view space, and its color times intensity. */
-    class DirectionalUniforms(val direction: Vector3 = Vector3(), val color: Color = Color(0.0, 0.0, 0.0))
+    class DirectionalUniforms(
+        val direction: Vector3 = Vector3(),
+        val color: Color = Color(0.0, 0.0, 0.0),
+        var shadowIndex: Int = -1,
+    )
 
     class HemisphereUniforms(
         val direction: Vector3 = Vector3(),
@@ -36,6 +40,7 @@ internal class WebGLLights {
         val color: Color = Color(0.0, 0.0, 0.0),
         var distance: Double = 0.0,
         var decay: Double = 0.0,
+        var shadowIndex: Int = -1,
     )
 
     /** One entry per point light, in the order of the lights passed to [setup]. */
@@ -47,6 +52,7 @@ internal class WebGLLights {
         val color: Color = Color(),
         var distance: Double = 0.0,
         var decay: Double = 0.0,
+        var shadowIndex: Int = -1,
         var coneCos: Double = 0.0,
         var penumbraCos: Double = 0.0,
     )
@@ -72,7 +78,7 @@ internal class WebGLLights {
     private val matrix = Matrix4()
     private val rotation = Matrix4()
 
-    fun setup(lights: List<Light>) {
+    fun setup(lights: List<Light>, shadowMap: WebGLShadowMap) {
         ambient.set(0.0, 0.0, 0.0)
         var directionalLength = 0
         var hemisphereLength = 0
@@ -91,7 +97,7 @@ internal class WebGLLights {
                 is DirectionalLight -> {
                     if (directional.size == directionalLength) directional.add(DirectionalUniforms())
                     directional[directionalLength].color.copy(color).multiplyScalar(intensity)
-                    directionalLength++
+                    directional[directionalLength++].shadowIndex = shadowMap.indexOf(light)
                 }
                 is PointLight -> {
                     if (point.size == pointLength) point.add(PointUniforms())
@@ -99,6 +105,7 @@ internal class WebGLLights {
                     uniforms.color.copy(color).multiplyScalar(intensity)
                     uniforms.distance = light.distance
                     uniforms.decay = light.decay
+                    uniforms.shadowIndex = shadowMap.indexOf(light)
                 }
                 is RectAreaLight -> {
                     if (rectArea.size == rectAreaLength) rectArea.add(RectAreaUniforms())
@@ -110,6 +117,7 @@ internal class WebGLLights {
                     uniforms.color.copy(color).multiplyScalar(intensity)
                     uniforms.distance = light.distance
                     uniforms.decay = light.decay
+                    uniforms.shadowIndex = shadowMap.indexOf(light)
                     uniforms.coneCos = cos(light.angle)
                     uniforms.penumbraCos = cos(light.angle * (1 - light.penumbra))
                 }

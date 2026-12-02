@@ -7,7 +7,7 @@ import kotlin.math.PI
 
 /**
  * Light emitted in a cone from its world position toward [target]. Intensity is measured in candela.
- * Threekt takes a [Color] and currently renders direct illumination from the cone.
+ * Threekt takes a [Color] and supports direct illumination and shadow maps from the cone.
  */
 @JsExport
 class SpotLight(
@@ -22,6 +22,9 @@ class SpotLight(
     /** Exponent of the distance falloff. */
     var decay: Double = 2.0,
 ) : Light(color, intensity) {
+    /** Shadow camera and sampling settings. */
+    val shadow = SpotLightShadow()
+
     /** Object the light points at. Add it to the scene to update its world position with the scene. */
     var target = Object3D()
 
@@ -41,6 +44,7 @@ class SpotLight(
     override fun copy(source: Object3D, recursive: Boolean): SpotLight {
         super.copy(source, recursive)
         if (source is SpotLight) {
+            shadow.copy(source.shadow)
             distance = source.distance
             angle = source.angle
             penumbra = source.penumbra

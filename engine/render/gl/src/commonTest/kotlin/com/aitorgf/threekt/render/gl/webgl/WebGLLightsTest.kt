@@ -23,7 +23,8 @@ class WebGLLightsTest {
         val lights = listOf<Light>(ambient, second, directional)
 
         val uniforms = WebGLLights()
-        uniforms.setup(lights)
+        val shadowMap = WebGLShadowMap()
+        uniforms.setup(lights, shadowMap)
         assertEquals(Color(1.0, 0.75, 0.5), uniforms.ambient)
         assertEquals(Color(3.0, 1.5, 0.0), uniforms.directional.single().color)
 
@@ -35,7 +36,7 @@ class WebGLLightsTest {
         assertEquals(0.0, direction.y, 1e-12)
         assertEquals(1.0, direction.length(), 1e-12)
 
-        uniforms.setup(listOf(ambient))
+        uniforms.setup(listOf(ambient), shadowMap)
         assertEquals(0, uniforms.directional.size)
     }
 }

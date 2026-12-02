@@ -13,6 +13,8 @@ class WebGLRenderTarget(
     val depthBuffer: Boolean = true,
     sampleDepth: Boolean = false,
 ) : EventDispatcher() {
+    internal var mipmapped = false
+
     var width: Int = width
         private set
     var height: Int = height
