@@ -241,6 +241,15 @@ class GLES30Context(width: Int, height: Int) : GLContext {
             MemoryUtil.memFree(pixels)
         }
     }
+    override fun texImage2DHalfFloats(width: Int, height: Int, data: ShortArray) {
+        val pixels = MemoryUtil.memAllocShort(data.size)
+        try {
+            pixels.put(data).flip()
+            GLES20.glTexImage2D(GL.TEXTURE_2D, 0, GL.RGBA16F, width, height, 0, GL.RGBA, GL.HALF_FLOAT, pixels)
+        } finally {
+            MemoryUtil.memFree(pixels)
+        }
+    }
     override fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, data: ByteArray) {
         val pixels = MemoryUtil.memAlloc(data.size)
         try {

@@ -262,6 +262,196 @@ internal object ShaderLib {
         }
     """.trimIndent()
 
+    /** Isotropic GGX terms from Three.js lights_physical_pars_fragment. */
+    private val lightsPhysicalParsFragment = """
+        #ifdef STANDARD
+        uniform float roughness;
+        uniform float metalness;
+        uniform vec3 specularColor;
+        uniform float specularIntensity;
+        #ifdef USE_CLEARCOAT
+        uniform float clearcoat;
+        uniform float clearcoatRoughness;
+        vec3 clearcoatSpecularDirect = vec3( 0.0 );
+        #endif
+        #ifdef USE_ROUGHNESSMAP
+        uniform sampler2D roughnessMap;
+        in vec2 vRoughnessMapUv;
+        #endif
+        #ifdef USE_METALNESSMAP
+        uniform sampler2D metalnessMap;
+        in vec2 vMetalnessMapUv;
+        #endif
+
+        float V_GGX_SmithCorrelated( float alpha, float dotNL, float dotNV ) {
+            float a2 = pow2( alpha );
+            float gv = dotNL * sqrt( a2 + ( 1.0 - a2 ) * pow2( dotNV ) );
+            float gl = dotNV * sqrt( a2 + ( 1.0 - a2 ) * pow2( dotNL ) );
+            return 0.5 / max( gv + gl, 1e-6 );
+        }
+
+        float D_GGX( float alpha, float dotNH ) {
+            float a2 = pow2( alpha );
+            float denom = pow2( dotNH ) * ( a2 - 1.0 ) + 1.0;
+            return RECIPROCAL_PI * a2 / pow2( denom );
+        }
+
+        void RE_Direct_Physical(
+            vec3 irradiance, vec3 lightDir, vec3 viewDir, vec3 normal, vec3 baseColor,
+            float perceptualRoughness, float metalnessFactor,
+            inout vec3 directDiffuse, inout vec3 directSpecular
+        ) {
+            vec3 halfDir = normalize( lightDir + viewDir );
+            float dotNL = saturate( dot( normal, lightDir ) );
+            float dotNV = saturate( dot( normal, viewDir ) );
+            float dotNH = saturate( dot( normal, halfDir ) );
+            float dotVH = saturate( dot( viewDir, halfDir ) );
+            float alpha = pow2( perceptualRoughness );
+            float f90 = mix( specularIntensity, 1.0, metalnessFactor );
+            vec3 f0 = mix( specularColor, baseColor, metalnessFactor );
+            vec3 F = F_Schlick( f0, f90, dotVH );
+            directSpecular += irradiance * F * ( V_GGX_SmithCorrelated( alpha, dotNL, dotNV ) * D_GGX( alpha, dotNH ) );
+            #ifdef USE_CLEARCOAT
+            vec3 clearcoatFresnel = F_Schlick( vec3( 0.04 ), 1.0, dotVH );
+            vec3 coatDxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
+            float geometryRoughness = max( max( coatDxy.x, coatDxy.y ), coatDxy.z );
+            float coatRoughness = min( max( clearcoatRoughness, 0.045 ) + geometryRoughness, 1.0 );
+            float coatAlpha = pow2( coatRoughness );
+            clearcoatSpecularDirect += irradiance * clearcoatFresnel *
+                ( V_GGX_SmithCorrelated( coatAlpha, dotNL, dotNV ) * D_GGX( coatAlpha, dotNH ) );
+            #endif
+            vec3 diffuseFresnel = F_Schlick( specularColor, f90, dotVH );
+            directDiffuse += irradiance * BRDF_Lambert( baseColor * ( 1.0 - metalnessFactor ) ) * ( 1.0 - diffuseFresnel );
+        }
+        #endif
+    """.trimIndent()
+
+    /** Linearly transformed cosines for rectangular emitters, as in Three.js. */
+    private val lightsRectAreaParsFragment = """
+        #if NUM_RECT_AREA_LIGHTS > 0
+        struct RectAreaLight {
+            vec3 color;
+            vec3 position;
+            vec3 halfWidth;
+            vec3 halfHeight;
+        };
+        uniform RectAreaLight rectAreaLights[ NUM_RECT_AREA_LIGHTS ];
+        uniform sampler2D ltc_1;
+        uniform sampler2D ltc_2;
+
+        vec2 LTC_Uv( const in vec3 N, const in vec3 V, const in float roughness ) {
+
+            const float LUT_SIZE = 64.0;
+            const float LUT_SCALE = ( LUT_SIZE - 1.0 ) / LUT_SIZE;
+            const float LUT_BIAS = 0.5 / LUT_SIZE;
+
+            float dotNV = saturate( dot( N, V ) );
+
+            // texture parameterized by sqrt( GGX alpha ) and sqrt( 1 - cos( theta ) )
+            vec2 uv = vec2( roughness, sqrt( 1.0 - dotNV ) );
+
+            uv = uv * LUT_SCALE + LUT_BIAS;
+
+            return uv;
+
+        }
+
+        float LTC_ClippedSphereFormFactor( const in vec3 f ) {
+
+            // Real-Time Area Lighting: a Journey from Research to Production (p.102)
+            // An approximation of the form factor of a horizon-clipped rectangle.
+
+            float l = length( f );
+
+            return max( ( l * l + f.z ) / ( l + 1.0 ), 0.0 );
+
+        }
+
+        vec3 LTC_EdgeVectorFormFactor( const in vec3 v1, const in vec3 v2 ) {
+
+            float x = dot( v1, v2 );
+
+            float y = abs( x );
+
+            // rational polynomial approximation to theta / sin( theta ) / 2PI
+            float a = 0.8543985 + ( 0.4965155 + 0.0145206 * y ) * y;
+            float b = 3.4175940 + ( 4.1616724 + y ) * y;
+            float v = a / b;
+
+            float theta_sintheta = ( x > 0.0 ) ? v : 0.5 * inversesqrt( max( 1.0 - x * x, 1e-7 ) ) - v;
+
+            return cross( v1, v2 ) * theta_sintheta;
+
+        }
+
+        vec3 LTC_Evaluate( const in vec3 N, const in vec3 V, const in vec3 P, const in mat3 mInv, const in vec3 rectCoords[ 4 ] ) {
+
+            // bail if point is on back side of plane of light
+            // assumes ccw winding order of light vertices
+            vec3 v1 = rectCoords[ 1 ] - rectCoords[ 0 ];
+            vec3 v2 = rectCoords[ 3 ] - rectCoords[ 0 ];
+            vec3 lightNormal = cross( v1, v2 );
+
+            if( dot( lightNormal, P - rectCoords[ 0 ] ) < 0.0 ) return vec3( 0.0 );
+
+            // construct orthonormal basis around N
+            vec3 T1, T2;
+            T1 = V - N * dot( V, N );
+            if ( dot( T1, T1 ) < 1e-8 ) {
+                T1 = cross( abs( N.z ) > 0.9 ? vec3( 0, 1, 0 ) : vec3( 0, 0, 1 ), N );
+            }
+            T1 = normalize( T1 );
+            T2 = - cross( N, T1 ); // negated from paper; possibly due to a different handedness of world coordinate system
+
+            // compute transform
+            mat3 mat = mInv * transpose( mat3( T1, T2, N ) );
+
+            // transform rect
+            vec3 coords[ 4 ];
+            coords[ 0 ] = mat * ( rectCoords[ 0 ] - P );
+            coords[ 1 ] = mat * ( rectCoords[ 1 ] - P );
+            coords[ 2 ] = mat * ( rectCoords[ 2 ] - P );
+            coords[ 3 ] = mat * ( rectCoords[ 3 ] - P );
+
+            // project rect onto sphere
+            coords[ 0 ] = normalize( coords[ 0 ] );
+            coords[ 1 ] = normalize( coords[ 1 ] );
+            coords[ 2 ] = normalize( coords[ 2 ] );
+            coords[ 3 ] = normalize( coords[ 3 ] );
+
+            // calculate vector form factor
+            vec3 vectorFormFactor = vec3( 0.0 );
+            vectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 0 ], coords[ 1 ] );
+            vectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 1 ], coords[ 2 ] );
+            vectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 2 ], coords[ 3 ] );
+            vectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 3 ], coords[ 0 ] );
+
+            // adjust for horizon clipping
+            float result = LTC_ClippedSphereFormFactor( vectorFormFactor );
+
+
+
+            return vec3( result );
+
+        }
+
+        vec3 LTC_Specular(
+            vec3 normal, vec3 viewDir, vec3 position, vec3 rectCoords[ 4 ], float roughness, vec3 f0, float f90
+        ) {
+            vec2 uv = LTC_Uv( normal, viewDir, roughness );
+            vec4 t1 = texture( ltc_1, uv );
+            vec4 t2 = texture( ltc_2, uv );
+            mat3 mInv = mat3(
+                vec3( t1.x, 0, t1.y ),
+                vec3( 0, 1, 0 ),
+                vec3( t1.z, 0, t1.w )
+            );
+            vec3 fresnel = f0 * t2.x + ( f90 - f0 ) * t2.y;
+            return fresnel * LTC_Evaluate( normal, viewDir, position, mInv, rectCoords );
+        }
+        #endif
+    """.trimIndent()
+
     private val lightsParsBegin = """
         uniform bool isOrthographic;
         uniform vec3 ambientLightColor;
@@ -282,6 +472,23 @@ internal object ShaderLib {
             float decay;
         };
         uniform PointLight pointLights[ NUM_POINT_LIGHTS ];
+        #endif
+
+        #if NUM_SPOT_LIGHTS > 0
+        struct SpotLight {
+            vec3 position;
+            vec3 direction;
+            vec3 color;
+            float distance;
+            float decay;
+            float coneCos;
+            float penumbraCos;
+        };
+        uniform SpotLight spotLights[ NUM_SPOT_LIGHTS ];
+
+        float getSpotAttenuation( float coneCos, float penumbraCos, float angleCos ) {
+            return coneCos == penumbraCos ? step( coneCos, angleCos ) : smoothstep( coneCos, penumbraCos, angleCos );
+        }
         #endif
 
         float getDistanceAttenuation( const in float lightDistance, const in float cutoffDistance, const in float decayExponent ) {
@@ -462,10 +669,21 @@ internal object ShaderLib {
         |out vec3 vNormal;
         |#endif
         |
-        |#ifdef USE_MAP
+        |#if defined( USE_MAP ) || defined( USE_ROUGHNESSMAP ) || defined( USE_METALNESSMAP )
         |in vec2 uv;
+        |#endif
+        |#ifdef USE_MAP
         |uniform mat3 mapTransform;
         |out vec2 vMapUv;
+        |#endif
+        |
+        |#ifdef USE_ROUGHNESSMAP
+        |uniform mat3 roughnessMapTransform;
+        |out vec2 vRoughnessMapUv;
+        |#endif
+        |#ifdef USE_METALNESSMAP
+        |uniform mat3 metalnessMapTransform;
+        |out vec2 vMetalnessMapUv;
         |#endif
         |
         |$colorParsVertex
@@ -476,6 +694,13 @@ internal object ShaderLib {
         |void main() {
         |    #ifdef USE_MAP
         |    vMapUv = ( mapTransform * vec3( uv, 1 ) ).xy;
+        |    #endif
+        |
+        |    #ifdef USE_ROUGHNESSMAP
+        |    vRoughnessMapUv = ( roughnessMapTransform * vec3( uv, 1 ) ).xy;
+        |    #endif
+        |    #ifdef USE_METALNESSMAP
+        |    vMetalnessMapUv = ( metalnessMapTransform * vec3( uv, 1 ) ).xy;
         |    #endif
         |
         |    $colorVertex
@@ -502,6 +727,19 @@ internal object ShaderLib {
     private val lightsFragment = """
         vec3 geometryPosition = - vViewPosition;
         vec3 geometryNormal = normal;
+        #ifdef STANDARD
+        vec3 dxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
+        float geometryRoughness = max( max( dxy.x, dxy.y ), dxy.z );
+        float roughnessFactor = roughness;
+        float metalnessFactor = metalness;
+        #ifdef USE_ROUGHNESSMAP
+        roughnessFactor *= texture( roughnessMap, vRoughnessMapUv ).g;
+        #endif
+        #ifdef USE_METALNESSMAP
+        metalnessFactor *= texture( metalnessMap, vMetalnessMapUv ).b;
+        #endif
+        float perceptualRoughness = min( max( roughnessFactor, 0.045 ) + geometryRoughness, 1.0 );
+        #endif
         vec3 geometryViewDir = ( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition );
 
         vec3 directDiffuse = vec3( 0.0 );
@@ -515,9 +753,34 @@ internal object ShaderLib {
             vec3 lightColor = pointLights[ i ].color * getDistanceAttenuation( length( lVector ), pointLights[ i ].distance, pointLights[ i ].decay );
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             vec3 irradiance = dotNL * lightColor;
+            #ifdef STANDARD
+            RE_Direct_Physical( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
+            #else
             directDiffuse += irradiance * BRDF_Lambert( diffuseColor.rgb );
             #ifdef USE_SPECULAR
             directSpecular += irradiance * BRDF_BlinnPhong( lightDirection, geometryViewDir, geometryNormal, specular, shininess ) * specularStrength;
+            #endif
+            #endif
+        }
+        #endif
+
+        #if NUM_SPOT_LIGHTS > 0
+        for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
+            SpotLight light = spotLights[ i ];
+            vec3 lVector = light.position - geometryPosition;
+            vec3 lightDirection = normalize( lVector );
+            float angleCos = dot( lightDirection, light.direction );
+            float spotAttenuation = getSpotAttenuation( light.coneCos, light.penumbraCos, angleCos );
+            vec3 lightColor = light.color * spotAttenuation * getDistanceAttenuation( length( lVector ), light.distance, light.decay );
+            float dotNL = saturate( dot( geometryNormal, lightDirection ) );
+            vec3 irradiance = dotNL * lightColor;
+            #ifdef STANDARD
+            RE_Direct_Physical( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
+            #else
+            directDiffuse += irradiance * BRDF_Lambert( diffuseColor.rgb );
+            #ifdef USE_SPECULAR
+            directSpecular += irradiance * BRDF_BlinnPhong( lightDirection, geometryViewDir, geometryNormal, specular, shininess ) * specularStrength;
+            #endif
             #endif
         }
         #endif
@@ -527,9 +790,37 @@ internal object ShaderLib {
             vec3 lightDirection = directionalLights[ i ].direction;
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             vec3 irradiance = dotNL * directionalLights[ i ].color;
+            #ifdef STANDARD
+            RE_Direct_Physical( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
+            #else
             directDiffuse += irradiance * BRDF_Lambert( diffuseColor.rgb );
             #ifdef USE_SPECULAR
             directSpecular += irradiance * BRDF_BlinnPhong( lightDirection, geometryViewDir, geometryNormal, specular, shininess ) * specularStrength;
+            #endif
+            #endif
+        }
+        #endif
+
+        #if NUM_RECT_AREA_LIGHTS > 0
+        for ( int i = 0; i < NUM_RECT_AREA_LIGHTS; i ++ ) {
+            RectAreaLight light = rectAreaLights[ i ];
+            vec3 rectCoords[ 4 ];
+            rectCoords[ 0 ] = light.position + light.halfWidth - light.halfHeight;
+            rectCoords[ 1 ] = light.position - light.halfWidth - light.halfHeight;
+            rectCoords[ 2 ] = light.position - light.halfWidth + light.halfHeight;
+            rectCoords[ 3 ] = light.position + light.halfWidth + light.halfHeight;
+            vec3 f0 = mix( specularColor, diffuseColor.rgb, metalnessFactor );
+            float f90 = mix( specularIntensity, 1.0, metalnessFactor );
+            directSpecular += light.color * LTC_Specular(
+                geometryNormal, geometryViewDir, geometryPosition, rectCoords, perceptualRoughness, f0, f90
+            );
+            directDiffuse += light.color * diffuseColor.rgb * ( 1.0 - metalnessFactor ) *
+                LTC_Evaluate( geometryNormal, geometryViewDir, geometryPosition, mat3( 1.0 ), rectCoords );
+            #ifdef USE_CLEARCOAT
+            float coatRoughness = min( clearcoatRoughness + geometryRoughness, 1.0 );
+            clearcoatSpecularDirect += light.color * LTC_Specular(
+                geometryNormal, geometryViewDir, geometryPosition, rectCoords, coatRoughness, vec3( 0.04 ), 1.0
+            );
             #endif
         }
         #endif
@@ -540,7 +831,11 @@ internal object ShaderLib {
             irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );
         }
         #endif
+        #ifdef STANDARD
+        indirectDiffuse += irradiance * BRDF_Lambert( diffuseColor.rgb * ( 1.0 - metalnessFactor ) ) * ( 1.0 - specularColor );
+        #else
         indirectDiffuse += irradiance * BRDF_Lambert( diffuseColor.rgb );
+        #endif
     """.trimIndent()
 
     /** Normal in view space, from flat-shading derivatives or the interpolated vertex normal. */
@@ -589,6 +884,11 @@ internal object ShaderLib {
         |#endif
         |$bsdfs
         |$lightsParsBegin
+        |$lightsPhysicalParsFragment
+        |#ifndef NUM_RECT_AREA_LIGHTS
+        |#define NUM_RECT_AREA_LIGHTS 0
+        |#endif
+        |$lightsRectAreaParsFragment
         |
         |$clippingPlanesParsFragment
         |void main() {
@@ -608,6 +908,12 @@ internal object ShaderLib {
         |    $lightsFragment
         |
         |    vec3 outgoingLight = directDiffuse + indirectDiffuse + directSpecular + totalEmissiveRadiance;
+        |    #ifdef USE_CLEARCOAT
+        |    float dotNVcc = saturate( dot( geometryNormal, geometryViewDir ) );
+        |    vec3 Fcc = F_Schlick( vec3( 0.04 ), 1.0, dotNVcc );
+        |    float coat = saturate( clearcoat );
+        |    outgoingLight = outgoingLight * ( 1.0 - coat * Fcc ) + clearcoatSpecularDirect * coat;
+        |    #endif
         |    $outputFragment
         |}
     """.trimMargin()

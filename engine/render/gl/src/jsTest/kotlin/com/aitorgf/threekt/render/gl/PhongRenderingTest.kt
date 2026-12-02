@@ -5,13 +5,18 @@ import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.lights.AmbientLight
 import com.aitorgf.threekt.lights.DirectionalLight
+import com.aitorgf.threekt.lights.RectAreaLight
+import com.aitorgf.threekt.lights.SpotLight
 import com.aitorgf.threekt.materials.MeshPhongMaterial
+import com.aitorgf.threekt.materials.MeshPhysicalMaterial
+import com.aitorgf.threekt.materials.MeshStandardMaterial
 import com.aitorgf.threekt.materials.Side
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
+import com.aitorgf.threekt.textures.DataTexture
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
@@ -76,6 +81,80 @@ class PhongRenderingTest {
         renderer.render(scene, camera)
         assertGray(219, read(gl))
         light.position.set(0.0, 0.0, -1.0)
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+    }
+
+    @Test
+    fun spotLightUsesTargetAndRange() = withScene { renderer, gl, scene, _, camera ->
+        val light = SpotLight(intensity = PI, decay = 0.0).apply {
+            position.set(0.0, 0.0, 1.0)
+        }
+        scene.add(light)
+        scene.add(light.target)
+        renderer.render(scene, camera)
+        assertGray(255, read(gl))
+
+        light.distance = 0.5
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+
+        light.distance = 0.0
+        light.target.position.set(1.0, 0.0, 1.0)
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+    }
+
+    @Test
+    fun standardAndPhysicalMaterialsUseGgxForDirectLight() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        val material = MeshStandardMaterial().apply { metalness = 1.0 }
+        mesh.material = material
+        scene.add(DirectionalLight(intensity = PI).apply { position.set(0.0, 0.0, 1.0) })
+        // A white metal at normal incidence and roughness 1 has V = 0.25 and D = 1 / PI.
+        renderer.render(scene, camera)
+        assertGray(137, read(gl))
+
+        val physical = MeshPhysicalMaterial(Color(0.0, 0.0, 0.0))
+        mesh.material = physical
+        // Default dielectric F0 = 0.04, so the linear reflection is 0.01.
+        renderer.render(scene, camera)
+        assertGray(25, read(gl))
+        physical.specularIntensity = 0.0
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+
+        physical.clearcoat = 1.0
+        physical.clearcoatRoughness = 1.0
+        renderer.render(scene, camera)
+        assertGray(25, read(gl))
+    }
+
+    @Test
+    fun standardMaterialSamplesRoughnessAndMetalnessChannels() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        mesh.geometry.setAttribute("uv", Float32BufferAttribute(FloatArray(6), 2))
+        mesh.material = MeshStandardMaterial().apply {
+            metalness = 1.0
+            roughnessMap = DataTexture(byteArrayOf(0, -1, 0, -1), 1, 1)
+            metalnessMap = DataTexture(byteArrayOf(0, 0, -1, -1), 1, 1)
+        }
+        scene.add(DirectionalLight(intensity = PI).apply { position.set(0.0, 0.0, 1.0) })
+        renderer.render(scene, camera)
+        assertGray(137, read(gl))
+    }
+
+    @Test
+    fun rectAreaLightUsesLtcAndEmitsFromItsFront() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        mesh.material = MeshStandardMaterial().apply { metalness = 1.0 }
+        val light = RectAreaLight(width = 2.0, height = 2.0).apply { position.z = 1.0 }
+        scene.add(light)
+        renderer.render(scene, camera)
+        val lit = read(gl)
+        assertTrue(lit[0] > 30 && lit[0] == lit[1] && lit[1] == lit[2], "Expected LTC specular response, got $lit")
+
+        light.rotation.y = PI
         renderer.render(scene, camera)
         assertGray(0, read(gl))
     }

@@ -27,6 +27,8 @@ import com.aitorgf.threekt.materials.MeshLambertMaterial
 import com.aitorgf.threekt.materials.MeshNormalMaterial
 import com.aitorgf.threekt.materials.SpriteMaterial
 import com.aitorgf.threekt.materials.MeshPhongMaterial
+import com.aitorgf.threekt.materials.MeshPhysicalMaterial
+import com.aitorgf.threekt.materials.MeshStandardMaterial
 import com.aitorgf.threekt.materials.PointsMaterial
 import com.aitorgf.threekt.render.gl.materials.RawShaderMaterial
 import com.aitorgf.threekt.render.gl.materials.ShaderMaterial
@@ -45,6 +47,7 @@ import com.aitorgf.threekt.objects.LineSegments
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.objects.Points
 import com.aitorgf.threekt.render.gl.shaders.ShaderLib
+import com.aitorgf.threekt.render.gl.textures.RectAreaLightTexturesLib
 import com.aitorgf.threekt.render.gl.webgl.GL
 import com.aitorgf.threekt.render.gl.webgl.GLContext
 import com.aitorgf.threekt.render.gl.webgl.WebGLRenderTargets
@@ -492,6 +495,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
             is MeshBasicMaterial -> setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
             is LineBasicMaterial -> setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
             is PointsMaterial -> setPointsUniforms(program, material)
+            is MeshStandardMaterial -> setStandardUniforms(program, geometry, material)
             is MeshPhongMaterial -> setPhongUniforms(program, geometry, material)
             is MeshLambertMaterial -> setLambertUniforms(program, geometry, material)
             is MeshNormalMaterial -> program.uniforms["opacity"]?.let { gl.uniform1f(it.location, material.opacity) }
@@ -583,6 +587,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val lightDefines = listOf(
             "#define NUM_DIR_LIGHTS ${lights.directional.size}",
             "#define NUM_POINT_LIGHTS ${lights.point.size}",
+            "#define NUM_SPOT_LIGHTS ${lights.spot.size}",
             "#define NUM_HEMI_LIGHTS ${lights.hemisphere.size}",
         )
         fun sideDefines(flatShading: Boolean) = buildList {
@@ -603,6 +608,17 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 ShaderLib.pointsVertex, ShaderLib.pointsFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog },
                 if (material.sizeAttenuation) listOf("#define USE_SIZEATTENUATION") else emptyList(),
+            )
+            is MeshStandardMaterial -> builtInSource(
+                ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
+                fog.takeIf { material.fog },
+                instancingDefines + lightDefines + sideDefines(material.flatShading) + buildList {
+                    add("#define STANDARD")
+                    add("#define NUM_RECT_AREA_LIGHTS ${lights.rectArea.size}")
+                    if (material is MeshPhysicalMaterial && material.clearcoat > 0) add("#define USE_CLEARCOAT")
+                    if (material.roughnessMap != null) add("#define USE_ROUGHNESSMAP")
+                    if (material.metalnessMap != null) add("#define USE_METALNESSMAP")
+                },
             )
             is MeshPhongMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
@@ -751,6 +767,48 @@ class WebGLRenderer(context: GLContext) : Renderer {
         programUniforms["cameraPosition"]?.let { gl.uniform3f(it.location, cameraPosition.x, cameraPosition.y, cameraPosition.z) }
     }
 
+    /** Sets the metallic-roughness parameters and dielectric Fresnel reflectance. */
+    private fun setStandardUniforms(program: WebGLProgram, geometry: BufferGeometry, material: MeshStandardMaterial) {
+        setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
+        val programUniforms = program.uniforms
+        programUniforms["roughness"]?.let { gl.uniform1f(it.location, material.roughness) }
+        programUniforms["metalness"]?.let { gl.uniform1f(it.location, material.metalness) }
+        setMaterialMap(program, geometry, "roughnessMap", material.roughnessMap)
+        setMaterialMap(program, geometry, "metalnessMap", material.metalnessMap)
+        val emissive = material.emissive
+        val intensity = material.emissiveIntensity
+        programUniforms["emissive"]?.let { gl.uniform3f(it.location, emissive.r * intensity, emissive.g * intensity, emissive.b * intensity) }
+        val physical = material as? MeshPhysicalMaterial
+        if (physical != null) {
+            programUniforms["clearcoat"]?.let { gl.uniform1f(it.location, physical.clearcoat) }
+            programUniforms["clearcoatRoughness"]?.let { gl.uniform1f(it.location, physical.clearcoatRoughness) }
+        }
+        val ior = physical?.ior ?: 1.5
+        val specularIntensity = physical?.specularIntensity ?: 1.0
+        val reflectance = (ior - 1) / (ior + 1)
+        val f0 = reflectance * reflectance
+        val color = physical?.specularColor
+        programUniforms["specularColor"]?.let {
+            gl.uniform3f(
+                it.location,
+                minOf(f0 * (color?.r ?: 1.0), 1.0) * specularIntensity,
+                minOf(f0 * (color?.g ?: 1.0), 1.0) * specularIntensity,
+                minOf(f0 * (color?.b ?: 1.0), 1.0) * specularIntensity,
+            )
+        }
+        programUniforms["specularIntensity"]?.let { gl.uniform1f(it.location, specularIntensity) }
+        programUniforms["ltc_1"]?.let { uniforms.set(it, RectAreaLightTexturesLib.ltc1) }
+        programUniforms["ltc_2"]?.let { uniforms.set(it, RectAreaLightTexturesLib.ltc2) }
+        for ((index, light) in lights.rectArea.withIndex()) {
+            val prefix = "rectAreaLights[$index]"
+            programUniforms["$prefix.position"]?.let { uniforms.set(it, light.position) }
+            programUniforms["$prefix.color"]?.let { uniforms.set(it, light.color) }
+            programUniforms["$prefix.halfWidth"]?.let { uniforms.set(it, light.halfWidth) }
+            programUniforms["$prefix.halfHeight"]?.let { uniforms.set(it, light.halfHeight) }
+        }
+        setLightUniforms(program)
+    }
+
     /**
      * Sets the uniforms of the Phong shaders, as Three.js `refreshUniformsPhong` does, and the light
      * uniforms of the current view.
@@ -796,6 +854,20 @@ class WebGLRenderer(context: GLContext) : Renderer {
             programUniforms["pointLights[$index].color"]?.let { gl.uniform3f(it.location, light.color.r, light.color.g, light.color.b) }
             programUniforms["pointLights[$index].distance"]?.let { gl.uniform1f(it.location, light.distance) }
             programUniforms["pointLights[$index].decay"]?.let { gl.uniform1f(it.location, light.decay) }
+        }
+        for ((index, light) in lights.spot.withIndex()) {
+            val prefix = "spotLights[$index]"
+            programUniforms["$prefix.position"]?.let {
+                gl.uniform3f(it.location, light.position.x, light.position.y, light.position.z)
+            }
+            programUniforms["$prefix.direction"]?.let {
+                gl.uniform3f(it.location, light.direction.x, light.direction.y, light.direction.z)
+            }
+            programUniforms["$prefix.color"]?.let { gl.uniform3f(it.location, light.color.r, light.color.g, light.color.b) }
+            programUniforms["$prefix.distance"]?.let { gl.uniform1f(it.location, light.distance) }
+            programUniforms["$prefix.decay"]?.let { gl.uniform1f(it.location, light.decay) }
+            programUniforms["$prefix.coneCos"]?.let { gl.uniform1f(it.location, light.coneCos) }
+            programUniforms["$prefix.penumbraCos"]?.let { gl.uniform1f(it.location, light.penumbraCos) }
         }
         for ((index, light) in lights.directional.withIndex()) {
             programUniforms["directionalLights[$index].direction"]?.let {
@@ -843,14 +915,18 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val programUniforms = program.uniforms
         programUniforms["diffuse"]?.let { gl.uniform3f(it.location, color.r, color.g, color.b) }
         programUniforms["opacity"]?.let { gl.uniform1f(it.location, opacity) }
+        setMaterialMap(program, geometry, "map", map)
+    }
+
+    private fun setMaterialMap(program: WebGLProgram, geometry: BufferGeometry, name: String, map: Texture?) {
         if (map == null) return
-        val uv = requireNotNull(geometry.getAttribute("uv")) { "A color texture requires UV coordinates." }
+        val uv = requireNotNull(geometry.getAttribute("uv")) { "The $name texture requires UV coordinates." }
         require(uv.itemSize == 2 && uv.count == geometry.getAttribute("position")?.count) {
             "Each vertex must have two UV components."
         }
         if (map.matrixAutoUpdate) map.updateMatrix()
-        uniforms.setMatrix3(programUniforms["mapTransform"], map.matrix)
-        programUniforms["map"]?.let { uniforms.set(it, map) }
+        uniforms.setMatrix3(program.uniforms["${name}Transform"], map.matrix)
+        program.uniforms[name]?.let { uniforms.set(it, map) }
     }
 
     /**

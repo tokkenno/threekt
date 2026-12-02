@@ -133,6 +133,8 @@ interface GLContext {
     )
     /** Uploads or replaces tightly packed RGBA8 pixels. */
     fun texImage2DBytes(internalformat: Int, width: Int, height: Int, data: ByteArray)
+    /** Uploads RGBA half-float texels with their binary16 bits preserved. */
+    fun texImage2DHalfFloats(width: Int, height: Int, data: ShortArray)
     fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, data: ByteArray)
     fun copyTexSubImage2D(x: Int, y: Int, width: Int, height: Int)
     fun readPixelsFloat(x: Int, y: Int, width: Int, height: Int, target: FloatArray)

@@ -70,6 +70,7 @@ object GL {
     const val TEXTURE_BINDING_CUBE_MAP = 0x8514
     const val TEXTURE_CUBE_MAP_POSITIVE_X = 0x8515
     const val MAX_CUBE_MAP_TEXTURE_SIZE = 0x851C
+    const val RGBA16F = 0x881A
     const val RGBA32F = 0x8814
     const val ARRAY_BUFFER = 0x8892
     const val ELEMENT_ARRAY_BUFFER = 0x8893

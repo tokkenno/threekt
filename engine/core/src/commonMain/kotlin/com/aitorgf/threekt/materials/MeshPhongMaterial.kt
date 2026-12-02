@@ -6,9 +6,8 @@ import kotlin.js.JsExport
 
 /**
  * Material lit with the Blinn-Phong reflectance model, with a diffuse [color] and shiny [specular]
- * highlights. It responds to ambient and directional lights. Three.js takes a parameters object; Threekt
- * takes the color as a constructor argument. Texture maps other than [map], and point, spot, and
- * hemisphere lights, are not supported yet.
+ * highlights. It responds to ambient, hemisphere, directional, point and spot lights. Three.js takes
+ * a parameters object; Threekt takes the color as a constructor argument and exposes the diffuse map.
  */
 @JsExport
 class MeshPhongMaterial(color: Color = Color(1.0, 1.0, 1.0)) : Material() {

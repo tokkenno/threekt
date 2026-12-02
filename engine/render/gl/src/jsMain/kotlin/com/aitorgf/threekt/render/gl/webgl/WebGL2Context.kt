@@ -157,6 +157,11 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true) : GLCont
     override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, data: ByteArray) {
         gl.texImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, GL.RGBA, GL.UNSIGNED_BYTE, unsignedBytes(data))
     }
+    override fun texImage2DHalfFloats(width: Int, height: Int, data: ShortArray) {
+        val signed = data.asDynamic()
+        val pixels: dynamic = js("new Uint16Array(signed.buffer, signed.byteOffset, signed.length)")
+        gl.texImage2D(GL.TEXTURE_2D, 0, GL.RGBA16F, width, height, 0, GL.RGBA, GL.HALF_FLOAT, pixels)
+    }
     override fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, data: ByteArray) {
         gl.texSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, GL.RGBA, GL.UNSIGNED_BYTE, unsignedBytes(data))
     }

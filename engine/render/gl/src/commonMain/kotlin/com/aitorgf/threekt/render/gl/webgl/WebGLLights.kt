@@ -5,9 +5,12 @@ import com.aitorgf.threekt.lights.DirectionalLight
 import com.aitorgf.threekt.lights.HemisphereLight
 import com.aitorgf.threekt.lights.Light
 import com.aitorgf.threekt.lights.PointLight
+import com.aitorgf.threekt.lights.RectAreaLight
+import com.aitorgf.threekt.lights.SpotLight
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector3
+import kotlin.math.cos
 
 /**
  * Light uniforms of a view, as Three.js `WebGLLights`. [setup] sums ambient lights and collects the
@@ -38,6 +41,27 @@ internal class WebGLLights {
     /** One entry per point light, in the order of the lights passed to [setup]. */
     val point = mutableListOf<PointUniforms>()
 
+    class SpotUniforms(
+        val position: Vector3 = Vector3(),
+        val direction: Vector3 = Vector3(),
+        val color: Color = Color(),
+        var distance: Double = 0.0,
+        var decay: Double = 0.0,
+        var coneCos: Double = 0.0,
+        var penumbraCos: Double = 0.0,
+    )
+
+    val spot = mutableListOf<SpotUniforms>()
+
+    class RectAreaUniforms(
+        val position: Vector3 = Vector3(),
+        val color: Color = Color(),
+        val halfWidth: Vector3 = Vector3(),
+        val halfHeight: Vector3 = Vector3(),
+    )
+
+    val rectArea = mutableListOf<RectAreaUniforms>()
+
     /** Sum of the ambient lights. */
     val ambient = Color(0.0, 0.0, 0.0)
 
@@ -45,12 +69,16 @@ internal class WebGLLights {
     val directional = mutableListOf<DirectionalUniforms>()
 
     private val vector = Vector3()
+    private val matrix = Matrix4()
+    private val rotation = Matrix4()
 
     fun setup(lights: List<Light>) {
         ambient.set(0.0, 0.0, 0.0)
         var directionalLength = 0
         var hemisphereLength = 0
         var pointLength = 0
+        var spotLength = 0
+        var rectAreaLength = 0
         for (light in lights) {
             val color = light.color
             val intensity = light.intensity
@@ -72,6 +100,19 @@ internal class WebGLLights {
                     uniforms.distance = light.distance
                     uniforms.decay = light.decay
                 }
+                is RectAreaLight -> {
+                    if (rectArea.size == rectAreaLength) rectArea.add(RectAreaUniforms())
+                    rectArea[rectAreaLength++].color.copy(color).multiplyScalar(intensity)
+                }
+                is SpotLight -> {
+                    if (spot.size == spotLength) spot.add(SpotUniforms())
+                    val uniforms = spot[spotLength++]
+                    uniforms.color.copy(color).multiplyScalar(intensity)
+                    uniforms.distance = light.distance
+                    uniforms.decay = light.decay
+                    uniforms.coneCos = cos(light.angle)
+                    uniforms.penumbraCos = cos(light.angle * (1 - light.penumbra))
+                }
                 is HemisphereLight -> {
                     if (hemisphere.size == hemisphereLength) hemisphere.add(HemisphereUniforms())
                     val uniforms = hemisphere[hemisphereLength++]
@@ -82,6 +123,8 @@ internal class WebGLLights {
         }
         while (directional.size > directionalLength) directional.removeAt(directional.lastIndex)
         while (hemisphere.size > hemisphereLength) hemisphere.removeAt(hemisphere.lastIndex)
+        while (rectArea.size > rectAreaLength) rectArea.removeAt(rectArea.lastIndex)
+        while (spot.size > spotLength) spot.removeAt(spot.lastIndex)
         while (point.size > pointLength) point.removeAt(point.lastIndex)
     }
 
@@ -89,6 +132,8 @@ internal class WebGLLights {
         var directionalLength = 0
         var hemisphereLength = 0
         var pointLength = 0
+        var spotLength = 0
+        var rectAreaLength = 0
         for (light in lights) {
             when (light) {
                 is PointLight -> point[pointLength++].position.setFromMatrixPosition(light.matrixWorld).applyMatrix4(viewMatrix)
@@ -97,6 +142,20 @@ internal class WebGLLights {
                     uniforms.direction.setFromMatrixPosition(light.matrixWorld)
                     vector.setFromMatrixPosition(light.target.matrixWorld)
                     uniforms.direction.sub(vector).transformDirection(viewMatrix)
+                }
+                is RectAreaLight -> {
+                    val uniforms = rectArea[rectAreaLength++]
+                    uniforms.position.setFromMatrixPosition(light.matrixWorld).applyMatrix4(viewMatrix)
+                    rotation.extractRotation(matrix.multiplyMatrices(viewMatrix, light.matrixWorld))
+                    uniforms.halfWidth.set(light.width * 0.5, 0.0, 0.0).applyMatrix4(rotation)
+                    uniforms.halfHeight.set(0.0, light.height * 0.5, 0.0).applyMatrix4(rotation)
+                }
+                is SpotLight -> {
+                    val uniforms = spot[spotLength++]
+                    uniforms.position.setFromMatrixPosition(light.matrixWorld)
+                    vector.setFromMatrixPosition(light.target.matrixWorld)
+                    uniforms.direction.copy(uniforms.position).sub(vector).transformDirection(viewMatrix)
+                    uniforms.position.applyMatrix4(viewMatrix)
                 }
                 is HemisphereLight -> hemisphere[hemisphereLength++].direction
                     .setFromMatrixPosition(light.matrixWorld).transformDirection(viewMatrix)
