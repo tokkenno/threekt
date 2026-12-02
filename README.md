@@ -58,15 +58,15 @@ const renderer = new WebGLRenderer(new WebGL2Context(canvas));
 renderer.render(new Scene(), new PerspectiveCamera());
 ```
 
-For JavaScript, `engine/dist/npm` (`:engine:dist:npm`) links every engine module in a single Kotlin/JS compilation with
+For JavaScript, `engine/.dist/npm` (`:engine:dist:npm`) links every engine module in a single Kotlin/JS compilation with
 per-module granularity. That way the modules share one copy of the Kotlin runtime instead of each bundling
 their own. The `threekt` npm package contains one ES module per Kotlin runtime library
 (`kotlin-kotlin-stdlib.mjs`, …) and one per engine module (`threekt-core.mjs`, …), each with its own `.d.mts`
 TypeScript declarations.
 
-- `./gradlew :engine:dist:npm:npmDevelopmentPackage` writes the package to `engine/dist/npm/build/packages/development`
+- `./gradlew :engine:dist:npm:npmDevelopmentPackage` writes the package to `engine/.dist/npm/build/packages/development`
   (this is what `npm run build:engine` runs and what the workspace links).
-- `./gradlew :engine:dist:npm:npmProductionPackage` writes the minified package to `engine/dist/npm/build/packages/production`.
+- `./gradlew :engine:dist:npm:npmProductionPackage` writes the minified package to `engine/.dist/npm/build/packages/production`.
 
 ## Run the JVM examples
 

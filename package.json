@@ -4,7 +4,7 @@
   "private": true,
   "workspaces": [
     "webExamples",
-    "engine/dist/npm/build/packages/development"
+    "engine/.dist/npm/build/packages/development"
   ],
   "scripts": {
     "build:engine": "./gradlew :engine:dist:npm:npmDevelopmentPackage",
