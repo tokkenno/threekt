@@ -2,6 +2,8 @@
 // provides WebGL through SwiftShader when it is explicitly allowed, so the tests always use that software
 // renderer. This also keeps the pixels the same locally and in CI.
 config.set({
+    // The PMREM cache test builds two cubemaps on SwiftShader.
+    client: { mocha: { timeout: 10000 } },
     browsers: ['ChromeHeadlessWebGL'],
     customLaunchers: {
         ChromeHeadlessWebGL: {
