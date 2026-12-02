@@ -38,8 +38,7 @@ jobs:
         with:
           node-version: '22'
 
-      - id: pages
-        uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v5
 
       # The npm workspace links the engine package, so it must exist before `npm ci`.
       - name: Build the engine package and the API reference
@@ -48,11 +47,13 @@ jobs:
       - name: Install the npm workspace
         run: npm ci
 
+      # A relative base keeps the build independent of where it is served: the Pages project path, the root of a
+      # custom domain or any folder of a local server.
       - name: Build the examples
         working-directory: webExamples
         run: |
           npx tsc
-          npx vite build --base="${{ steps.pages.outputs.base_path }}/examples/" --outDir ../_site/examples --emptyOutDir
+          npx vite build --base=./ --outDir ../_site/examples --emptyOutDir
 
       - name: Assemble the site
         run: |
