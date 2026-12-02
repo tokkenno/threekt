@@ -1,6 +1,10 @@
 package com.aitorgf.threekt.math
 
+import kotlin.js.JsExport
+import kotlin.js.JsName
+
 /** An axis-aligned bounding rectangle. The default bounds represent an empty box. */
+@JsExport
 class Box2(
     val min: Vector2 = Vector2().setScalar(Double.POSITIVE_INFINITY),
     val max: Vector2 = Vector2().setScalar(Double.NEGATIVE_INFINITY),
@@ -16,6 +20,7 @@ class Box2(
     }
 
     /** Copies the supplied values into this instance and returns it. */
+    @JsName("copyFromBox2")
     fun copy(box: Box2): Box2 = set(box.min, box.max)
 
     /** Returns a new instance with the same values. */
@@ -47,6 +52,7 @@ class Box2(
     fun setFromPoints(points: Array<out Vector2>): Box2 = setFromPoints(points.asIterable())
 
     /** Replaces the bounds with a box enclosing all [points]. An empty input empties the box. */
+    @JsExport.Ignore
     fun setFromPoints(points: Iterable<Vector2>): Box2 {
         makeEmpty()
         for (point in points) expandByPoint(point)
