@@ -16,6 +16,7 @@ class CubeTexture(images: Array<Texture>) : Texture() {
 
     init {
         require(faces.size == 6) { "A cube texture requires six faces." }
+        mapping = TextureMapping.CubeReflection
         flipY = false
     }
 }

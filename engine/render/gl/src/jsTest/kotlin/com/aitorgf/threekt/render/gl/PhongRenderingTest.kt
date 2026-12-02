@@ -10,6 +10,11 @@ import com.aitorgf.threekt.lights.PointLight
 import com.aitorgf.threekt.lights.RectAreaLight
 import com.aitorgf.threekt.lights.SpotLight
 import com.aitorgf.threekt.materials.MeshBasicMaterial
+import com.aitorgf.threekt.materials.DepthPacking
+import com.aitorgf.threekt.materials.MeshToonMaterial
+import com.aitorgf.threekt.materials.MeshMatcapMaterial
+import com.aitorgf.threekt.materials.MeshDistanceMaterial
+import com.aitorgf.threekt.materials.MeshDepthMaterial
 import com.aitorgf.threekt.materials.MeshPhongMaterial
 import com.aitorgf.threekt.materials.MeshPhysicalMaterial
 import com.aitorgf.threekt.materials.MeshStandardMaterial
@@ -25,6 +30,7 @@ import com.aitorgf.threekt.textures.CubeTexture
 import com.aitorgf.threekt.textures.DataTexture
 import kotlin.math.PI
 import kotlin.math.abs
+import com.aitorgf.threekt.materials.MeshNormalMaterial
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -473,6 +479,121 @@ class PhongRenderingTest {
         material.anisotropyMap = DataTexture(byteArrayOf(-128, -1, -1, -1), 1, 1)
         renderer.render(scene, camera)
         assertTrue(abs(read(gl)[0] - alongY) <= 2)
+    }
+
+    @Test
+    fun depthAndDistanceWriteUnencodedChannels() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        camera.near = 0.1
+        camera.far = 2.0
+        camera.updateProjectionMatrix()
+        val depth = MeshDepthMaterial()
+        mesh.material = depth
+        renderer.render(scene, camera)
+        assertGray(134, read(gl))
+        depth.depthPacking = DepthPacking.RGBA
+        renderer.render(scene, camera)
+        val rgba = read(gl)
+        val decoded = rgba[0] / 256.0 + rgba[1] / 65536.0 + rgba[2] / 16777216.0 + rgba[3] / 4278190080.0
+        assertTrue(abs(decoded - 0.9 / 1.9) < 1e-4, "Unexpected packed depth: $rgba")
+
+        mesh.material = MeshDistanceMaterial().apply {
+            referencePosition.z = 1.0
+            nearDistance = 0.0
+            farDistance = 2.0
+        }
+        renderer.render(scene, camera)
+        val distance = read(gl)
+        assertTrue(distance[0] in 127..129 && distance[1] == 0 && distance[2] == 0)
+    }
+
+    @Test
+    fun surfaceMapsChangeTheShadedResult() = withScene { renderer, gl, scene, material, camera ->
+        val mesh = scene.children.first() as Mesh
+        mesh.geometry.setAttribute("uv", Float32BufferAttribute(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), 2))
+        fun gray(value: Int) = value.toByte().let { DataTexture(byteArrayOf(it, it, it, -1), 1, 1) }
+
+        // Without lights, only the emissive color, scaled by its map, reaches the output. Data textures have no
+        // color space, so the texel is the linear value 0.5, which encodes to sRGB 188.
+        material.color.set(0.0, 0.0, 0.0)
+        material.emissive.set(1.0, 1.0, 1.0)
+        material.emissiveMap = gray(128)
+        renderer.render(scene, camera)
+        assertGray(188, read(gl))
+
+        // Basic: lightMap × intensity / π, then half-strength occlusion of a black AO texel.
+        val basic = MeshBasicMaterial().apply {
+            lightMap = gray(255)
+            lightMapIntensity = PI
+            aoMap = gray(0)
+            aoMapIntensity = 0.5
+        }
+        mesh.material = basic
+        renderer.render(scene, camera)
+        assertGray(188, read(gl))
+
+        basic.transparent = true
+        basic.alphaMap = gray(0)
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+
+        // Displacing the triangle behind the camera leaves only the cleared background.
+        basic.alphaMap = null
+        basic.transparent = false
+        mesh.material = MeshNormalMaterial().apply { displacementMap = gray(255); displacementScale = 5.0 }
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+    }
+
+    @Test
+    fun matcapAndToonSampleTheirOwnLightingTextures() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        mesh.geometry.setAttribute("uv", Float32BufferAttribute(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), 2))
+        mesh.material = MeshMatcapMaterial().apply {
+            matcap = DataTexture(byteArrayOf(0, -1, 0, -1), 1, 1)
+            normalMap = DataTexture(byteArrayOf(-128, -128, -1, -1), 1, 1)
+        }
+        renderer.render(scene, camera)
+        assertEquals(listOf(0, 255, 0, 255), read(gl))
+
+        mesh.material = MeshToonMaterial().apply {
+            gradientMap = DataTexture(byteArrayOf(-128, 0, 0, -1), 1, 1)
+        }
+        scene.add(DirectionalLight(intensity = PI).apply { position.set(1.0, 0.0, 1.0) })
+        renderer.render(scene, camera)
+        assertGray(188, read(gl))
+    }
+
+    @Test
+    fun physicalLayerMapsAndDispersionComposeWithDirectLight() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        mesh.geometry.setAttribute("uv", Float32BufferAttribute(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), 2))
+        val white = DataTexture(byteArrayOf(-1, -1, -1, -1), 1, 1)
+        val material = MeshPhysicalMaterial().apply {
+            clearcoat = 0.8
+            clearcoatMap = white
+            clearcoatRoughness = 0.5
+            clearcoatRoughnessMap = white
+            clearcoatNormalMap = DataTexture(byteArrayOf(-128, -128, -1, -1), 1, 1)
+            sheen = 0.7
+            sheenColor.set(1.0, 0.4, 0.2)
+            sheenColorMap = white
+            sheenRoughnessMap = white
+            specularColorMap = white
+            specularIntensityMap = white
+            diffuseRoughness = 0.6
+            diffuseRoughnessMap = white
+            retroreflectivity = 0.4
+            transmission = 0.35
+            thickness = 0.3
+            dispersion = 0.5
+        }
+        mesh.material = material
+        scene.background = Color(0.1, 0.2, 0.3)
+        scene.add(DirectionalLight(intensity = 0.5).apply { position.set(1.0, 0.0, 1.0) })
+        renderer.render(scene, camera)
+        val shaded = read(gl)
+        assertTrue(shaded.take(3).all { it in 20..245 }, "Expected a finite shaded result, got $shaded")
     }
 
     @Test

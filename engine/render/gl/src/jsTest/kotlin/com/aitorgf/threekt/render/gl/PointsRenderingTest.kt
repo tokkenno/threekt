@@ -15,6 +15,7 @@ import com.aitorgf.threekt.objects.Points
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Fog
 import com.aitorgf.threekt.scenes.Scene
+import com.aitorgf.threekt.textures.DataTexture
 import com.aitorgf.threekt.textures.ImageTexture
 import kotlin.math.abs
 import kotlin.test.Test
@@ -151,6 +152,21 @@ class PointsRenderingTest {
         renderer.render(scene, OrthographicCamera().apply { position.z = 1.0 })
         assertNear(red, read(gl, 2, 16), tolerance = 8)
         assertNear(listOf(0, 0, 255, 255), read(gl, 29, 16), tolerance = 8)
+    }
+
+    @Test
+    fun pointAlphaMapsSpanEachPoint() = withRenderer { renderer, gl ->
+        // Opaque left half, transparent right half.
+        val alpha = DataTexture(byteArrayOf(0, -1, 0, -1, 0, 0, 0, -1), 2, 1)
+        val material = PointsMaterial(Color(1.0, 0.0, 0.0)).apply {
+            size = 32.0
+            sizeAttenuation = false
+            transparent = true
+            alphaMap = alpha
+        }
+        renderer.render(Scene().apply { add(Points(point(), material)) }, OrthographicCamera().apply { position.z = 1.0 })
+        assertNear(red, read(gl, 2, 16))
+        assertNear(black, read(gl, 29, 16))
     }
 
     @Test

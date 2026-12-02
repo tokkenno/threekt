@@ -2,30 +2,6 @@ package com.aitorgf.threekt.render.gl.shaders
 
 /** Shared GLSL for the optional MeshPhysicalMaterial layers. */
 internal object PhysicalMaterialShader {
-    private val maps = listOf(
-        "TRANSMISSIONMAP" to "transmissionMap",
-        "THICKNESSMAP" to "thicknessMap",
-        "IRIDESCENCEMAP" to "iridescenceMap",
-        "IRIDESCENCE_THICKNESSMAP" to "iridescenceThicknessMap",
-        "ANISOTROPYMAP" to "anisotropyMap",
-    )
-
-    private fun uv(name: String) = "v${name.replaceFirstChar { it.uppercase() }}Uv"
-
-    val uvDefines = maps.joinToString(" || ") { (define, _) -> "defined( USE_$define )" }
-
-    val mapParsVertex = maps.joinToString("\n") { (define, name) ->
-        "#ifdef USE_$define\nuniform mat3 ${name}Transform;\nout vec2 ${uv(name)};\n#endif"
-    }
-
-    val mapVertex = maps.joinToString("\n") { (define, name) ->
-        "#ifdef USE_$define\n${uv(name)} = ( ${name}Transform * vec3( uv, 1 ) ).xy;\n#endif"
-    }
-
-    val mapParsFragment = maps.joinToString("\n") { (define, name) ->
-        "#ifdef USE_$define\nuniform sampler2D $name;\nin vec2 ${uv(name)};\n#endif"
-    }
-
     val iridescenceParsFragment = """
         #ifdef USE_IRIDESCENCE
         const float PI = 3.141592653589793;
@@ -264,6 +240,163 @@ internal object PhysicalMaterialShader {
         #endif
     """.trimIndent()
 
+    val layersParsFragment = """
+        const float PhysicalPI = 3.141592653589793;
+        #ifdef USE_SHEEN
+        uniform vec3 sheenColor;
+        uniform float sheenRoughness;
+        vec3 sheenColorFactor;
+        float sheenRoughnessFactor;
+        vec3 sheenSpecularDirect = vec3( 0.0 );
+        #endif
+        #ifdef USE_DIFFUSE_ROUGHNESS
+        uniform float diffuseRoughness;
+        float diffuseRoughnessFactor;
+        #endif
+        #ifdef USE_RETROREFLECTION
+        uniform float retroreflectivity;
+        #endif
+        #ifdef USE_DIFFUSE_ROUGHNESS
+
+            // Portsmouth et al. 2025, "EON: A Practical Energy-Preserving Rough Diffuse BRDF"
+            // https://jcgt.org/published/0014/01/06/
+            const float EON_EPSILON = 1e-7;
+
+            float FON_DirectionalAlbedo( const in float mu, const in float roughness, const in float A ) {
+
+                float muComp = 1.0 - mu;
+                float gOverPi = muComp * ( 0.0571085289 + muComp * ( 0.491881867 + muComp * ( - 0.332181442 + muComp * 0.0714429953 ) ) );
+
+                return A * ( 1.0 + roughness * gOverPi );
+
+            }
+
+            vec3 BRDF_EON( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, const in vec3 diffuseColor, const in float roughness ) {
+
+                vec3 rho = clamp( diffuseColor, 0.0, 1.0 );
+
+                if ( roughness <= EON_EPSILON ) return BRDF_Lambert( rho );
+
+                float dotNL = saturate( dot( normal, lightDir ) );
+                float dotNV = saturate( dot( normal, viewDir ) );
+                float s = dot( lightDir, viewDir ) - dotNL * dotNV;
+                float sOverT = ( s > 0.0 ) ? s / max( max( dotNL, dotNV ), EON_EPSILON ) : s;
+
+                float A = 1.0 / ( 1.0 + ( 0.5 - 2.0 / ( 3.0 * PhysicalPI ) ) * roughness );
+                vec3 singleScatter = rho * RECIPROCAL_PI * A * ( 1.0 + roughness * sOverT );
+
+                float averageAlbedo = A * ( 1.0 + ( 2.0 / 3.0 - 28.0 / ( 15.0 * PhysicalPI ) ) * roughness );
+                float albedoV = FON_DirectionalAlbedo( dotNV, roughness, A );
+                float albedoL = FON_DirectionalAlbedo( dotNL, roughness, A );
+
+                vec3 rhoMultiScatter = rho * rho * averageAlbedo / max( vec3( EON_EPSILON ), vec3( 1.0 ) - rho * ( 1.0 - averageAlbedo ) );
+                vec3 multiScatter = rhoMultiScatter * RECIPROCAL_PI
+                    * max( EON_EPSILON, 1.0 - albedoV )
+                    * max( EON_EPSILON, 1.0 - albedoL )
+                    / max( EON_EPSILON, 1.0 - averageAlbedo );
+
+                return singleScatter + multiScatter;
+
+            }
+
+            vec3 EON_DirectionalAlbedo( const in vec3 diffuseColor, const in float roughness, const in float dotNV ) {
+
+                vec3 rho = clamp( diffuseColor, 0.0, 1.0 );
+
+                if ( roughness <= EON_EPSILON ) return rho;
+
+                float A = 1.0 / ( 1.0 + ( 0.5 - 2.0 / ( 3.0 * PhysicalPI ) ) * roughness );
+                float directionalAlbedo = FON_DirectionalAlbedo( dotNV, roughness, A );
+                float averageAlbedo = A * ( 1.0 + ( 2.0 / 3.0 - 28.0 / ( 15.0 * PhysicalPI ) ) * roughness );
+                vec3 rhoMultiScatter = rho * rho * averageAlbedo / max( vec3( EON_EPSILON ), vec3( 1.0 ) - rho * ( 1.0 - averageAlbedo ) );
+
+                return rho * directionalAlbedo + rhoMultiScatter * ( 1.0 - directionalAlbedo );
+
+            }
+
+        #endif
+
+        #if defined( USE_SHEEN )
+
+        // https://github.com/google/filament/blob/master/shaders/src/brdf.fs
+        float D_Charlie( float roughness, float dotNH ) {
+
+            float alpha = pow2( roughness );
+
+            // Estevez and Kulla 2017, "Production Friendly Microfacet Sheen BRDF"
+            float invAlpha = 1.0 / alpha;
+            float cos2h = dotNH * dotNH;
+            float sin2h = max( 1.0 - cos2h, 0.0078125 ); // 2^(-14/2), so sin2h^2 > 0 in fp16
+
+            return ( 2.0 + invAlpha ) * pow( sin2h, invAlpha * 0.5 ) / ( 2.0 * PhysicalPI );
+
+        }
+
+        // https://github.com/google/filament/blob/master/shaders/src/brdf.fs
+        float V_Neubelt( float dotNV, float dotNL ) {
+
+            // Neubelt and Pettineo 2013, "Crafting a Next-gen Material Pipeline for The Order: 1886"
+            return saturate( 1.0 / ( 4.0 * ( dotNL + dotNV - dotNL * dotNV ) ) );
+
+        }
+
+        vec3 BRDF_Sheen( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, vec3 sheenColor, const in float sheenRoughness ) {
+
+            vec3 halfDir = normalize( lightDir + viewDir );
+
+            float dotNL = saturate( dot( normal, lightDir ) );
+            float dotNV = saturate( dot( normal, viewDir ) );
+            float dotNH = saturate( dot( normal, halfDir ) );
+
+            float D = D_Charlie( sheenRoughness, dotNH );
+            float V = V_Neubelt( dotNV, dotNL );
+
+            return sheenColor * ( D * V );
+
+        }
+
+        #endif
+
+        // This is a curve-fit approximation to the "Charlie sheen" BRDF integrated over the hemisphere from
+        // Estevez and Kulla 2017, "Production Friendly Microfacet Sheen BRDF".
+        float IBLSheenBRDF( const in vec3 normal, const in vec3 viewDir, const in float roughness ) {
+
+            float dotNV = saturate( dot( normal, viewDir ) );
+
+            float r2 = roughness * roughness;
+            float rInv = 1.0 / ( roughness + 0.1 );
+
+            float a = -1.9362 + 1.0678 * roughness + 0.4573 * r2 - 0.8469 * rInv;
+            float b = -0.6014 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;
+
+            float DG = exp( a * dotNV + b );
+
+            return saturate( DG );
+
+        }
+    """.trimIndent()
+
+    val layersFragment = """
+        #ifdef USE_SHEEN
+        sheenColorFactor = sheenColor;
+        sheenRoughnessFactor = sheenRoughness;
+        #ifdef USE_SHEEN_COLORMAP
+        sheenColorFactor *= texture( sheenColorMap, vSheenColorMapUv ).rgb;
+        #endif
+        #ifdef USE_SHEEN_ROUGHNESSMAP
+        sheenRoughnessFactor *= texture( sheenRoughnessMap, vSheenRoughnessMapUv ).a;
+        #endif
+        sheenRoughnessFactor = clamp( sheenRoughnessFactor, 0.0001, 1.0 );
+        #endif
+        #ifdef USE_DIFFUSE_ROUGHNESS
+        diffuseRoughnessFactor = diffuseRoughness;
+        #ifdef USE_DIFFUSE_ROUGHNESSMAP
+        diffuseRoughnessFactor *= texture( diffuseRoughnessMap, vDiffuseRoughnessMapUv ).r;
+        #endif
+        diffuseRoughnessFactor = saturate( diffuseRoughnessFactor );
+        #endif
+    """.trimIndent()
+
     val transmissionParsFragment = """
         #if defined( ENVMAP_TYPE_PMREM ) || defined( USE_TRANSMISSION )
         uniform sampler2D dfgLUT;
@@ -272,7 +405,10 @@ internal object PhysicalMaterialShader {
         #ifdef USE_TRANSMISSION
         uniform float transmission;
         uniform float thickness;
-        uniform float ior;
+        uniform float transmissionIor;
+        #ifdef USE_DISPERSION
+        uniform float dispersion;
+        #endif
         uniform float attenuationDistance;
         uniform vec3 attenuationColor;
         uniform mat4 projectionMatrix;
@@ -368,8 +504,9 @@ internal object PhysicalMaterialShader {
 
         }
 
-        vec4 getIBLVolumeRefraction( vec3 position, vec3 normal, vec3 viewDir, float roughness,
-            vec3 baseColor, float metalnessFactor, float volumeThickness ) {
+        vec4 sampleVolume( vec3 position, vec3 normal, vec3 viewDir, float roughness, float volumeThickness, float ior,
+            out vec3 transmittance ) {
+            transmittance = vec3( 1.0 );
             vec3 worldRay = refract( -viewDir, normal, 1.0 / ior ) * mat3( viewMatrix );
             float rayLength = length( worldRay );
             if ( rayLength == 0.0 ) return vec4( 0.0, 0.0, 0.0, 1.0 );
@@ -381,10 +518,32 @@ internal object PhysicalMaterialShader {
             float lod = min( maxLod, log2( float( textureSize( transmissionSamplerMap, 0 ).x ) ) *
                 roughness * saturate( ior * 2.0 - 2.0 ) );
             vec4 transmitted = textureBicubic( transmissionSamplerMap, uv, lod );
-            vec3 transmittance = vec3( 1.0 );
+
             if ( !isinf( attenuationDistance ) && volumeThickness > 0.0 ) {
                 transmittance = pow( max( attenuationColor, vec3( 1e-6 ) ), vec3( length( worldRay ) / attenuationDistance ) );
             }
+            return transmitted;
+        }
+
+        vec4 getIBLVolumeRefraction( vec3 position, vec3 normal, vec3 viewDir, float roughness,
+            vec3 baseColor, float metalnessFactor, float volumeThickness ) {
+            vec3 transmittance;
+            #ifdef USE_DISPERSION
+            float halfSpread = ( transmissionIor - 1.0 ) * 0.025 * dispersion;
+            vec3 iors = vec3( transmissionIor - halfSpread, transmissionIor, transmissionIor + halfSpread );
+            vec4 transmitted = vec4( 0.0 );
+            for ( int channel = 0; channel < 3; ++channel ) {
+                vec3 channelTransmittance;
+                vec4 sampleColor = sampleVolume( position, normal, viewDir, roughness, volumeThickness,
+                    iors[channel], channelTransmittance );
+                transmitted[channel] = sampleColor[channel];
+                transmitted.a += sampleColor.a / 3.0;
+                transmittance[channel] = channelTransmittance[channel];
+            }
+            #else
+            vec4 transmitted = sampleVolume( position, normal, viewDir, roughness, volumeThickness,
+                transmissionIor, transmittance );
+            #endif
             vec2 fab = texture( dfgLUT, vec2( roughness, saturate( dot( normal, viewDir ) ) ) ).rg;
             vec3 f0 = mix( specularColor, baseColor, metalnessFactor );
             float f90 = mix( specularIntensity, 1.0, metalnessFactor );

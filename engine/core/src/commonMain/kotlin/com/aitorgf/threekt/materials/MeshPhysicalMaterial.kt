@@ -1,6 +1,7 @@
 package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -69,6 +70,51 @@ class MeshPhysicalMaterial(color: Color = Color(1.0, 1.0, 1.0)) : MeshStandardMa
 
     /** Red and green encode the tangent direction, and blue multiplies its strength. */
     var anisotropyMap: Texture? = null
+
+    /** Strength of the wavelength-dependent splitting of transmitted light. */
+    var dispersion = 0.0
+
+    /** Strength of the cloth-like grazing-angle reflection. */
+    var sheen = 0.0
+
+    /** Tint of the sheen layer, scaled by [sheen]. Mutate it in place. */
+    val sheenColor = Color(0.0, 0.0, 0.0)
+
+    /** Texture whose RGB channels multiply [sheenColor]. */
+    var sheenColorMap: Texture? = null
+
+    /** Roughness of the sheen layer, from `0` to `1`. */
+    var sheenRoughness = 1.0
+
+    /** Texture whose alpha channel multiplies [sheenRoughness]. */
+    var sheenRoughnessMap: Texture? = null
+
+    /** Roughness of the diffuse scattering lobe. */
+    var diffuseRoughness = 0.0
+
+    /** Texture whose green channel multiplies [diffuseRoughness]. */
+    var diffuseRoughnessMap: Texture? = null
+
+    /** Weight of reflection toward the source. */
+    var retroreflectivity = 0.0
+
+    /** Texture whose red channel multiplies [clearcoat]. */
+    var clearcoatMap: Texture? = null
+
+    /** Texture whose green channel multiplies [clearcoatRoughness]. */
+    var clearcoatRoughnessMap: Texture? = null
+
+    /** Tangent-space normal map for the clear coat layer, independent of [normalMap]. */
+    var clearcoatNormalMap: Texture? = null
+
+    /** Scales the X and Y components of [clearcoatNormalMap]. Mutate it in place. */
+    val clearcoatNormalScale = Vector2(1.0, 1.0)
+
+    /** Texture whose alpha channel multiplies [specularIntensity]. */
+    var specularIntensityMap: Texture? = null
+
+    /** Texture whose RGB channels multiply [specularColor]. */
+    var specularColorMap: Texture? = null
 
     /** Reflectivity of the dielectric, expressed on Three.js's zero-to-one scale. */
     var reflectivity: Double

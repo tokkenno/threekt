@@ -42,6 +42,9 @@ abstract class Texture : EventDispatcher() {
      */
     var colorSpace = ColorSpace.SRGB
 
+    /** How the texture is sampled when used as an environment. */
+    var mapping = TextureMapping.UV
+
     /** Minification filter, including mipmap filters. Changes apply on the next draw. */
     var minFilter = TextureFilter.LinearMipmapLinear
 

@@ -18,11 +18,17 @@ import com.aitorgf.threekt.core.InstancedBufferGeometry
 import com.aitorgf.threekt.core.InstancedInterleavedBuffer
 import com.aitorgf.threekt.core.InterleavedBufferAttribute
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.materials.CombineOperation
 import com.aitorgf.threekt.materials.Blending
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.materials.LineDashedMaterial
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.materials.MeshBasicMaterial
+import com.aitorgf.threekt.materials.NormalMapType
+import com.aitorgf.threekt.materials.MeshToonMaterial
+import com.aitorgf.threekt.materials.MeshMatcapMaterial
+import com.aitorgf.threekt.materials.MeshDistanceMaterial
+import com.aitorgf.threekt.materials.MeshDepthMaterial
 import com.aitorgf.threekt.materials.MeshLambertMaterial
 import com.aitorgf.threekt.materials.MeshNormalMaterial
 import com.aitorgf.threekt.materials.SpriteMaterial
@@ -34,11 +40,13 @@ import com.aitorgf.threekt.render.gl.materials.RawShaderMaterial
 import com.aitorgf.threekt.render.gl.materials.ShaderMaterial
 import com.aitorgf.threekt.materials.ShadowMaterial
 import com.aitorgf.threekt.materials.Side
+import com.aitorgf.threekt.math.Euler
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Plane
 import com.aitorgf.threekt.math.Matrix3
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
+import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.InstancedMesh
 import com.aitorgf.threekt.objects.Line
@@ -55,6 +63,7 @@ import com.aitorgf.threekt.render.gl.webgl.GL
 import com.aitorgf.threekt.render.gl.webgl.GLContext
 import com.aitorgf.threekt.render.gl.webgl.ShadowMapType
 import com.aitorgf.threekt.render.gl.webgl.WebGLRenderTargets
+import com.aitorgf.threekt.textures.TextureMapping
 import com.aitorgf.threekt.textures.DataTexture
 import com.aitorgf.threekt.render.gl.textures.FramebufferTexture
 import com.aitorgf.threekt.render.gl.webgl.WebGLAttributes
@@ -100,6 +109,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
     private val environments = WebGLEnvironments(this)
     private val environmentRotationMatrix = Matrix4()
     private val environmentRotation = Matrix3()
+    private val identityMatrix3 = Matrix3()
     private var cubeLinearOutput: Boolean? = null
     private val linearOutput get() = cubeLinearOutput ?: (renderTarget != null)
 
@@ -123,7 +133,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
     /** Controls shadow rendering for directional, spot and point lights. */
     val shadowMap = WebGLShadowMap()
     private val vsm = WebGLVSM(gl, textures, renderTargets)
-    private val shadowMaterial = MeshBasicMaterial()
+    private val shadowMaterial = MeshDepthMaterial()
     private val shadowMatrix = Matrix4()
     private val shadowViewWorld = Matrix4()
     private var shadowPass = false
@@ -563,6 +573,8 @@ class WebGLRenderer(context: GLContext) : Renderer {
         } finally {
             shadowPass = false
             shadowMaterial.map = null
+            shadowMaterial.alphaMap = null
+            shadowMaterial.displacementMap = null
             shadowMaterial.clippingPlanes = null
             gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, framebuffer)
             if (scissorActive) gl.enable(GL.SCISSOR_TEST)
@@ -586,7 +598,14 @@ class WebGLRenderer(context: GLContext) : Renderer {
         shadowMaterial.vertexColors = source.vertexColors && source.alphaTest > 0
         shadowMaterial.clippingPlanes = source.clippingPlanes.takeIf { source.clipShadows }
         shadowMaterial.clipIntersection = source.clipIntersection
+        val surface = materialSurface(source)
+        shadowMaterial.alphaMap = surface.alphaMap
+        shadowMaterial.displacementMap = surface.displacementMap
+        shadowMaterial.displacementScale = surface.displacementScale
+        shadowMaterial.displacementBias = surface.displacementBias
         shadowMaterial.map = if (source.alphaTest <= 0) null else when (source) {
+            is MeshMatcapMaterial -> source.map
+            is MeshToonMaterial -> source.map
             is MeshBasicMaterial -> source.map
             is MeshLambertMaterial -> source.map
             is MeshPhongMaterial -> source.map
@@ -661,10 +680,11 @@ class WebGLRenderer(context: GLContext) : Renderer {
         }
         val morphTargetsCount = if (morphTargetInfluences != null) geometry.morphAttributes["position"]?.size ?: 0 else 0
         val fog = scene.fog.takeUnless { shadowPass }
+        val legacyEnvironment = legacyEnvironment(material)
         val environment = if (material is MeshStandardMaterial) {
             (material.envMap ?: scene.environment)?.let(environments::get)
         } else null
-        val program = getProgram(material, obj, geometry, morphTargetsCount, fog, environment != null)
+        val program = getProgram(material, obj, geometry, morphTargetsCount, fog, environment != null, legacyEnvironment)
         gl.useProgram(program.handle)
         setMaterialState(material, obj.matrixWorld.determinantAffine() < 0.0)
 
@@ -681,18 +701,26 @@ class WebGLRenderer(context: GLContext) : Renderer {
             is PointsMaterial -> setPointsUniforms(program, material)
             is MeshStandardMaterial -> setStandardUniforms(program, geometry, material, scene, environment)
             is MeshPhongMaterial -> setPhongUniforms(program, geometry, material)
-            is MeshLambertMaterial -> setLambertUniforms(program, geometry, material)
             is ShadowMaterial -> {
                 setBasicUniforms(program, geometry, material.color, material.opacity, null)
                 setLightUniforms(program)
             }
-            is MeshNormalMaterial -> program.uniforms["opacity"]?.let { gl.uniform1f(it.location, material.opacity) }
+            is MeshMatcapMaterial, is MeshToonMaterial, is MeshDepthMaterial, is MeshDistanceMaterial ->
+                setSurfaceMaterialUniforms(program, geometry, material)
+            is MeshLambertMaterial -> setLambertUniforms(program, geometry, material)
+            is MeshNormalMaterial -> setSurfaceMaterialUniforms(program, geometry, material)
             is SpriteMaterial -> setSpriteUniforms(program, geometry, obj as Sprite, material)
             is ShaderMaterial -> for (name in material.uniforms.names) {
                 val info = program.uniforms[name] ?: continue
                 uniforms.set(info, material.uniforms.get(name)!!.value)
             }
         }
+        if (material is MeshBasicMaterial || material is MeshStandardMaterial || material is MeshPhongMaterial ||
+            material is MeshLambertMaterial
+        ) {
+            setSurfaceMaterialUniforms(program, geometry, material)
+        }
+        if (legacyEnvironment != null) setLegacyEnvironmentUniforms(program, legacyEnvironment)
         if (!shadowPass) setShadowUniforms(program)
         if (material is LineDashedMaterial) {
             program.uniforms["scale"]?.let { gl.uniform1f(it.location, material.scale) }
@@ -723,7 +751,20 @@ class WebGLRenderer(context: GLContext) : Renderer {
             is Points -> GL.POINTS
             else -> if (wireframe) GL.LINES else GL.TRIANGLES
         }
-        if (wireframe) gl.lineWidth(pixelRatio)
+        if (wireframe) {
+            val width = when (material) {
+                is MeshBasicMaterial -> material.wireframeLinewidth
+                is MeshNormalMaterial -> material.wireframeLinewidth
+                is MeshStandardMaterial -> material.wireframeLinewidth
+                is MeshPhongMaterial -> material.wireframeLinewidth
+                is MeshLambertMaterial -> material.wireframeLinewidth
+                is MeshDepthMaterial -> material.wireframeLinewidth
+                is MeshMatcapMaterial -> material.wireframeLinewidth
+                is MeshToonMaterial -> material.wireframeLinewidth
+                else -> 1.0
+            }
+            gl.lineWidth(width * pixelRatio)
+        }
         if (obj is Line && material is LineBasicMaterial) gl.lineWidth(material.linewidth * pixelRatio)
         if (index == null) {
             if (instanceCount < 0) gl.drawArrays(mode, drawStart.toInt(), drawCount.toInt())
@@ -766,7 +807,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
      */
     private fun getProgram(
         material: Material, obj: Object3D, geometry: BufferGeometry, morphTargetsCount: Int, fog: SceneFog?,
-        useEnvironment: Boolean,
+        useEnvironment: Boolean, legacyEnvironment: LegacyEnvironment?,
     ): WebGLProgram {
         val instancing = obj is InstancedMesh
         val instancingColor = obj is InstancedMesh && obj.instanceColor != null
@@ -794,11 +835,23 @@ class WebGLRenderer(context: GLContext) : Renderer {
             if (material.side == Side.Double) add("#define DOUBLE_SIDED")
             if (material.side == Side.Back) add("#define FLIP_SIDED")
         }
+        val envDefines = if (legacyEnvironment == null) emptyList() else buildList {
+            add("#define USE_LEGACY_ENVMAP")
+            add("#define ENVMAP_COMBINE ${legacyEnvironment.combine.ordinal}")
+            val mapping = legacyEnvironment.texture.mapping
+            if (mapping == TextureMapping.CubeRefraction || mapping == TextureMapping.EquirectangularRefraction) {
+                add("#define ENVMAP_REFRACTION")
+            }
+        }
         val (vertexGlsl, fragmentGlsl) = when (material) {
-            is MeshBasicMaterial -> builtInSource(
-                ShaderLib.basicVertex, ShaderLib.basicFragment, material, material.map, geometry, morphTargetsCount,
-                fog.takeIf { material.fog }, instancingDefines,
-            )
+            is MeshBasicMaterial -> {
+                val maps = surfaceDefines(material)
+                val vertex = if (maps.isEmpty() && envDefines.isEmpty()) ShaderLib.basicVertex else ShaderLib.phongVertex
+                builtInSource(
+                    vertex, ShaderLib.basicFragment, material, material.map, geometry, morphTargetsCount,
+                    fog.takeIf { material.fog }, instancingDefines + sideDefines(false) + maps + envDefines,
+                )
+            }
             is LineBasicMaterial -> builtInSource(
                 ShaderLib.basicVertex, ShaderLib.basicFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog },
@@ -806,19 +859,41 @@ class WebGLRenderer(context: GLContext) : Renderer {
             is PointsMaterial -> builtInSource(
                 ShaderLib.pointsVertex, ShaderLib.pointsFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog },
-                if (material.sizeAttenuation) listOf("#define USE_SIZEATTENUATION") else emptyList(),
+                buildList {
+                    if (material.sizeAttenuation) add("#define USE_SIZEATTENUATION")
+                    if (material.alphaMap != null) add("#define USE_ALPHAMAP")
+                },
             )
             is MeshStandardMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog },
-                instancingDefines + lightDefines + sideDefines(material.flatShading) + buildList {
+                instancingDefines + lightDefines + sideDefines(material.flatShading) + surfaceDefines(material) + buildList {
                     add("#define STANDARD")
                     if (useEnvironment) add("#define ENVMAP_TYPE_PMREM")
                     add("#define NUM_RECT_AREA_LIGHTS ${lights.rectArea.size}")
-                    if (material is MeshPhysicalMaterial && material.clearcoat > 0) add("#define USE_CLEARCOAT")
+
                     if (material is MeshPhysicalMaterial) {
+                        if (material.clearcoat > 0.0) {
+                            add("#define USE_CLEARCOAT")
+                            if (material.clearcoatMap != null) add("#define USE_CLEARCOATMAP")
+                            if (material.clearcoatRoughnessMap != null) add("#define USE_CLEARCOAT_ROUGHNESSMAP")
+                            if (material.clearcoatNormalMap != null) add("#define USE_CLEARCOAT_NORMALMAP")
+                        }
+                        if (material.specularColorMap != null) add("#define USE_SPECULAR_COLORMAP")
+                        if (material.specularIntensityMap != null) add("#define USE_SPECULAR_INTENSITYMAP")
+                        if (material.sheen > 0.0) {
+                            add("#define USE_SHEEN")
+                            if (material.sheenColorMap != null) add("#define USE_SHEEN_COLORMAP")
+                            if (material.sheenRoughnessMap != null) add("#define USE_SHEEN_ROUGHNESSMAP")
+                        }
+                        if (material.diffuseRoughness > 0.0) {
+                            add("#define USE_DIFFUSE_ROUGHNESS")
+                            if (material.diffuseRoughnessMap != null) add("#define USE_DIFFUSE_ROUGHNESSMAP")
+                        }
+                        if (material.retroreflectivity > 0.0) add("#define USE_RETROREFLECTION")
                         if (material.transmission > 0.0) {
                             add("#define USE_TRANSMISSION")
+                            if (material.dispersion > 0.0) add("#define USE_DISPERSION")
                             if (material.transmissionMap != null) add("#define USE_TRANSMISSIONMAP")
                             if (material.thicknessMap != null) add("#define USE_THICKNESSMAP")
                         }
@@ -840,11 +915,28 @@ class WebGLRenderer(context: GLContext) : Renderer {
             is MeshPhongMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog },
-                instancingDefines + lightDefines + sideDefines(material.flatShading) + "#define USE_SPECULAR",
+                instancingDefines + lightDefines + sideDefines(material.flatShading) + surfaceDefines(material) + envDefines + "#define USE_SPECULAR",
+            )
+            is MeshToonMaterial -> builtInSource(
+                ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
+                fog.takeIf { material.fog },
+                instancingDefines + lightDefines + sideDefines(false) + surfaceDefines(material) + "#define TOON",
+            )
+            is MeshMatcapMaterial -> builtInSource(
+                ShaderLib.phongVertex, ShaderLib.matcapFragment, material, material.map, geometry, morphTargetsCount,
+                fog.takeIf { material.fog }, instancingDefines + sideDefines(material.flatShading) + surfaceDefines(material),
+            )
+            is MeshDepthMaterial -> builtInSource(
+                ShaderLib.phongVertex, ShaderLib.depthFragment, material, material.map, geometry, morphTargetsCount,
+                null, instancingDefines + surfaceDefines(material) + "#define DEPTH_PACKING ${material.depthPacking.ordinal}",
+            )
+            is MeshDistanceMaterial -> builtInSource(
+                ShaderLib.phongVertex, ShaderLib.depthFragment, material, material.map, geometry, morphTargetsCount,
+                null, instancingDefines + surfaceDefines(material) + "#define DISTANCE",
             )
             is MeshLambertMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
-                fog.takeIf { material.fog }, instancingDefines + lightDefines + sideDefines(material.flatShading),
+                fog.takeIf { material.fog }, instancingDefines + lightDefines + sideDefines(material.flatShading) + surfaceDefines(material) + envDefines,
             )
             is ShadowMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.shadowFragment, material, null, geometry, morphTargetsCount,
@@ -852,12 +944,13 @@ class WebGLRenderer(context: GLContext) : Renderer {
             )
             is MeshNormalMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.normalFragment, material, null, geometry, morphTargetsCount,
-                null, instancingDefines + sideDefines(material.flatShading),
+                null, instancingDefines + sideDefines(material.flatShading) + surfaceDefines(material),
             )
             is SpriteMaterial -> builtInSource(
                 ShaderLib.spriteVertex, ShaderLib.spriteFragment, material, material.map, geometry, 0,
                 fog.takeIf { material.fog },
-                if (material.sizeAttenuation) listOf("#define USE_SIZEATTENUATION") else emptyList(),
+                surfaceDefines(material) +
+                    if (material.sizeAttenuation) listOf("#define USE_SIZEATTENUATION") else emptyList(),
             )
             is RawShaderMaterial -> {
                 val versionString = material.glslVersion?.let { "#version ${it.version}\n" } ?: ""
@@ -1009,19 +1102,13 @@ class WebGLRenderer(context: GLContext) : Renderer {
             programUniforms["clearcoatRoughness"]?.let { gl.uniform1f(it.location, physical.clearcoatRoughness) }
         }
         val ior = physical?.ior ?: 1.5
-        val specularIntensity = physical?.specularIntensity ?: 1.0
         val reflectance = (ior - 1) / (ior + 1)
-        val f0 = reflectance * reflectance
-        val color = physical?.specularColor
-        programUniforms["specularColor"]?.let {
-            gl.uniform3f(
-                it.location,
-                minOf(f0 * (color?.r ?: 1.0), 1.0) * specularIntensity,
-                minOf(f0 * (color?.g ?: 1.0), 1.0) * specularIntensity,
-                minOf(f0 * (color?.b ?: 1.0), 1.0) * specularIntensity,
-            )
+        programUniforms["dielectricF0"]?.let { gl.uniform1f(it.location, reflectance * reflectance) }
+        programUniforms["dielectricIntensity"]?.let { gl.uniform1f(it.location, physical?.specularIntensity ?: 1.0) }
+        val tint = physical?.specularColor
+        programUniforms["dielectricTint"]?.let {
+            gl.uniform3f(it.location, tint?.r ?: 1.0, tint?.g ?: 1.0, tint?.b ?: 1.0)
         }
-        programUniforms["specularIntensity"]?.let { gl.uniform1f(it.location, specularIntensity) }
         if (environment != null) {
             val location = programUniforms.getValue("envMap").location
             val unit = uniforms.allocateTextureUnit()
@@ -1056,7 +1143,24 @@ class WebGLRenderer(context: GLContext) : Renderer {
         }
         scalar("transmission", material.transmission)
         scalar("thickness", material.thickness)
-        scalar("ior", material.ior)
+        scalar("transmissionIor", material.ior)
+        scalar("dispersion", material.dispersion)
+        scalar("sheenRoughness", material.sheenRoughness)
+        scalar("diffuseRoughness", material.diffuseRoughness)
+        scalar("retroreflectivity", material.retroreflectivity)
+        parameters["sheenColor"]?.let {
+            val color = material.sheenColor
+            gl.uniform3f(it.location, color.r * material.sheen, color.g * material.sheen, color.b * material.sheen)
+        }
+        parameters["clearcoatNormalScale"]?.let { uniforms.set(it, material.clearcoatNormalScale) }
+        setMaterialMap(program, geometry, "clearcoatMap", material.clearcoatMap.takeIf { material.clearcoat > 0 })
+        setMaterialMap(program, geometry, "clearcoatRoughnessMap", material.clearcoatRoughnessMap.takeIf { material.clearcoat > 0 })
+        setMaterialMap(program, geometry, "clearcoatNormalMap", material.clearcoatNormalMap.takeIf { material.clearcoat > 0 })
+        setMaterialMap(program, geometry, "specularColorMap", material.specularColorMap)
+        setMaterialMap(program, geometry, "specularIntensityMap", material.specularIntensityMap)
+        setMaterialMap(program, geometry, "sheenColorMap", material.sheenColorMap.takeIf { material.sheen > 0 })
+        setMaterialMap(program, geometry, "sheenRoughnessMap", material.sheenRoughnessMap.takeIf { material.sheen > 0 })
+        setMaterialMap(program, geometry, "diffuseRoughnessMap", material.diffuseRoughnessMap.takeIf { material.diffuseRoughness > 0 })
         scalar("attenuationDistance", material.attenuationDistance)
         parameters["attenuationColor"]?.let { uniforms.set(it, material.attenuationColor) }
         parameters["transmissionSamplerMap"]?.let { uniforms.set(it, (transmissionSource ?: transmissionTarget).texture) }
@@ -1098,10 +1202,12 @@ class WebGLRenderer(context: GLContext) : Renderer {
     /** Sets the uniforms of the Lambert shaders, as Three.js `refreshUniformsLambert` does, and the lights. */
     private fun setLambertUniforms(program: WebGLProgram, geometry: BufferGeometry, material: MeshLambertMaterial) {
         setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
-        val emissive = material.emissive
-        val intensity = material.emissiveIntensity
-        program.uniforms["emissive"]?.let { gl.uniform3f(it.location, emissive.r * intensity, emissive.g * intensity, emissive.b * intensity) }
+        setEmissiveUniform(program, material.emissive, material.emissiveIntensity)
         setLightUniforms(program)
+    }
+
+    private fun setEmissiveUniform(program: WebGLProgram, emissive: Color, intensity: Double) {
+        program.uniforms["emissive"]?.let { gl.uniform3f(it.location, emissive.r * intensity, emissive.g * intensity, emissive.b * intensity) }
     }
 
     /** Sets the sprite color, map, rotation and center, as Three.js `refreshUniformsSprites` does. */
@@ -1109,6 +1215,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
         program.uniforms["rotation"]?.let { gl.uniform1f(it.location, material.rotation) }
         program.uniforms["center"]?.let { gl.uniform2f(it.location, sprite.center.x, sprite.center.y) }
+        setMaterialMap(program, geometry, "alphaMap", material.alphaMap)
     }
 
     private fun setShadowUniforms(program: WebGLProgram) {
@@ -1189,14 +1296,173 @@ class WebGLRenderer(context: GLContext) : Renderer {
             val cssHeight = height?.toDouble() ?: (gl.drawingBufferHeight / pixelRatio)
             gl.uniform1f(it.location, cssHeight * 0.5)
         }
-        val map = material.map ?: return
-        if (map.matrixAutoUpdate) map.updateMatrix()
-        uniforms.setMatrix3(programUniforms["uvTransform"], map.matrix)
-        programUniforms["map"]?.let { uniforms.set(it, map) }
+        val map = material.map
+        if (map != null) {
+            if (map.matrixAutoUpdate) map.updateMatrix()
+            uniforms.setMatrix3(programUniforms["uvTransform"], map.matrix)
+            programUniforms["map"]?.let { uniforms.set(it, map) }
+        } else {
+            uniforms.setMatrix3(programUniforms["uvTransform"], identityMatrix3)
+        }
+        material.alphaMap?.let { alphaMap -> programUniforms["alphaMap"]?.let { uniforms.set(it, alphaMap) } }
     }
 
     // Built-in uniforms are optional: drivers remove the ones a variant does not use, for example
     // `opacity` when OPAQUE forces full alpha.
+
+    private class LegacyEnvironment(
+        val texture: Texture, val rotation: Euler, val intensity: Double,
+        val combine: CombineOperation, val reflectivity: Double, val refractionRatio: Double,
+    )
+
+    private fun legacyEnvironment(material: Material): LegacyEnvironment? = when (material) {
+        is MeshBasicMaterial -> material.envMap?.let {
+            LegacyEnvironment(it, material.envMapRotation, material.envMapIntensity, material.combine, material.reflectivity, material.refractionRatio)
+        }
+        is MeshPhongMaterial -> material.envMap?.let {
+            LegacyEnvironment(it, material.envMapRotation, material.envMapIntensity, material.combine, material.reflectivity, material.refractionRatio)
+        }
+        is MeshLambertMaterial -> material.envMap?.let {
+            LegacyEnvironment(it, material.envMapRotation, material.envMapIntensity, material.combine, material.reflectivity, material.refractionRatio)
+        }
+        else -> null
+    }
+
+    private fun setLegacyEnvironmentUniforms(program: WebGLProgram, environment: LegacyEnvironment) {
+        val location = program.uniforms["envMap"]?.location ?: return
+        val cube = environments.get(environment.texture)
+        check(cube.target.gl === gl) { "The environment belongs to a different WebGL context." }
+        val unit = uniforms.allocateTextureUnit()
+        gl.activeTexture(GL.TEXTURE0 + unit)
+        cube.target.bind()
+        gl.uniform1i(location, unit)
+        environmentRotation.setFromMatrix4(environmentRotationMatrix.makeRotationFromEuler(environment.rotation)).invert()
+        uniforms.setMatrix3(program.uniforms["envMapRotation"], environmentRotation)
+        program.uniforms["envMapIntensity"]?.let { gl.uniform1f(it.location, environment.intensity) }
+        program.uniforms["reflectivity"]?.let { gl.uniform1f(it.location, environment.reflectivity) }
+        program.uniforms["refractionRatio"]?.let { gl.uniform1f(it.location, environment.refractionRatio) }
+    }
+
+    private fun surfaceDefines(material: Material): List<String> = buildList {
+        val surface = materialSurface(material)
+        for ((name, _) in surface.maps) add("#define USE_${name.uppercase()}")
+        if (surface.normalMapType == NormalMapType.ObjectSpace) add("#define OBJECTSPACE_NORMALMAP")
+        if (material is MeshToonMaterial && material.gradientMap != null) add("#define USE_GRADIENTMAP")
+        if (material is MeshMatcapMaterial && material.matcap != null) add("#define USE_MATCAP")
+    }
+
+    private class MaterialSurface(
+        val normalMap: Texture? = null,
+        val normalMapType: NormalMapType = NormalMapType.TangentSpace,
+        val normalScale: Vector2? = null,
+        val bumpMap: Texture? = null,
+        val bumpScale: Double = 1.0,
+        val displacementMap: Texture? = null,
+        val displacementScale: Double = 1.0,
+        val displacementBias: Double = 0.0,
+        val alphaMap: Texture? = null,
+        val emissiveMap: Texture? = null,
+        val lightMap: Texture? = null,
+        val lightMapIntensity: Double = 1.0,
+        val aoMap: Texture? = null,
+        val aoMapIntensity: Double = 1.0,
+        val specularMap: Texture? = null,
+    ) {
+        val maps = listOfNotNull(
+            normalMap?.let { "normalMap" to it },
+            bumpMap?.takeIf { normalMap == null }?.let { "bumpMap" to it },
+            displacementMap?.let { "displacementMap" to it },
+            alphaMap?.let { "alphaMap" to it },
+            emissiveMap?.let { "emissiveMap" to it },
+            lightMap?.let { "lightMap" to it },
+            aoMap?.let { "aoMap" to it },
+            specularMap?.let { "specularMap" to it },
+        )
+    }
+
+    private fun materialSurface(material: Material): MaterialSurface = when (material) {
+        is MeshStandardMaterial -> MaterialSurface(
+            material.normalMap, material.normalMapType, material.normalScale, material.bumpMap, material.bumpScale,
+            material.displacementMap, material.displacementScale, material.displacementBias, material.alphaMap,
+            material.emissiveMap, material.lightMap, material.lightMapIntensity, material.aoMap, material.aoMapIntensity,
+        )
+        is MeshPhongMaterial -> MaterialSurface(
+            material.normalMap, material.normalMapType, material.normalScale, material.bumpMap, material.bumpScale,
+            material.displacementMap, material.displacementScale, material.displacementBias, material.alphaMap,
+            material.emissiveMap, material.lightMap, material.lightMapIntensity, material.aoMap, material.aoMapIntensity,
+            material.specularMap,
+        )
+        is MeshLambertMaterial -> MaterialSurface(
+            material.normalMap, material.normalMapType, material.normalScale, material.bumpMap, material.bumpScale,
+            material.displacementMap, material.displacementScale, material.displacementBias, material.alphaMap,
+            material.emissiveMap, material.lightMap, material.lightMapIntensity, material.aoMap, material.aoMapIntensity,
+            material.specularMap,
+        )
+        is MeshToonMaterial -> MaterialSurface(
+            material.normalMap, material.normalMapType, material.normalScale, material.bumpMap, material.bumpScale,
+            material.displacementMap, material.displacementScale, material.displacementBias, material.alphaMap,
+            material.emissiveMap, material.lightMap, material.lightMapIntensity, material.aoMap, material.aoMapIntensity,
+        )
+        is MeshNormalMaterial -> MaterialSurface(
+            material.normalMap, material.normalMapType, material.normalScale, material.bumpMap, material.bumpScale,
+            material.displacementMap, material.displacementScale, material.displacementBias,
+        )
+        is MeshMatcapMaterial -> MaterialSurface(
+            material.normalMap, material.normalMapType, material.normalScale, material.bumpMap, material.bumpScale,
+            material.displacementMap, material.displacementScale, material.displacementBias, material.alphaMap,
+        )
+        is MeshBasicMaterial -> MaterialSurface(
+            alphaMap = material.alphaMap, lightMap = material.lightMap, lightMapIntensity = material.lightMapIntensity,
+            aoMap = material.aoMap, aoMapIntensity = material.aoMapIntensity, specularMap = material.specularMap,
+        )
+        is SpriteMaterial -> MaterialSurface(alphaMap = material.alphaMap)
+        is MeshDepthMaterial -> MaterialSurface(
+            displacementMap = material.displacementMap, displacementScale = material.displacementScale,
+            displacementBias = material.displacementBias, alphaMap = material.alphaMap,
+        )
+        is MeshDistanceMaterial -> MaterialSurface(
+            displacementMap = material.displacementMap, displacementScale = material.displacementScale,
+            displacementBias = material.displacementBias, alphaMap = material.alphaMap,
+        )
+        else -> MaterialSurface()
+    }
+
+    private fun setSurfaceMaterialUniforms(program: WebGLProgram, geometry: BufferGeometry, material: Material) {
+        fun set(name: String, value: Any?) {
+            if (value != null) program.uniforms[name]?.let { uniforms.set(it, value) }
+        }
+        when (material) {
+            is MeshToonMaterial -> {
+                setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
+                setEmissiveUniform(program, material.emissive, material.emissiveIntensity)
+                setLightUniforms(program)
+                set("gradientMap", material.gradientMap)
+            }
+            is MeshMatcapMaterial -> {
+                setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
+                set("matcap", material.matcap)
+            }
+            is MeshNormalMaterial -> set("opacity", material.opacity)
+            is MeshDepthMaterial -> {
+                set("opacity", material.opacity)
+                setMaterialMap(program, geometry, "map", material.map)
+            }
+            is MeshDistanceMaterial -> {
+                set("referencePosition", material.referencePosition)
+                set("nearDistance", material.nearDistance)
+                set("farDistance", material.farDistance)
+                setMaterialMap(program, geometry, "map", material.map)
+            }
+        }
+        val surface = materialSurface(material)
+        set("displacementScale", surface.displacementScale)
+        set("displacementBias", surface.displacementBias)
+        set("normalScale", surface.normalScale)
+        set("bumpScale", surface.bumpScale)
+        set("aoMapIntensity", surface.aoMapIntensity)
+        set("lightMapIntensity", surface.lightMapIntensity)
+        for ((name, texture) in surface.maps) setMaterialMap(program, geometry, name, texture)
+    }
 
     /** Sets the uniforms of the basic shaders: color, opacity, and map with its UV transform. */
     private fun setBasicUniforms(program: WebGLProgram, geometry: BufferGeometry, color: Color, opacity: Double, map: Texture?) {

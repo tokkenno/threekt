@@ -22,6 +22,7 @@ import com.aitorgf.threekt.objects.Sprite
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
 import kotlin.math.abs
+import com.aitorgf.threekt.textures.DataTexture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -112,6 +113,19 @@ class InstancingRenderingTest {
         renderer.render(scene, camera)
         assertNear(listOf(0, 255, 0, 255), read(gl, 20, 20))
         assertNear(black, read(gl, 12, 12))
+    }
+
+    @Test
+    fun spriteAlphaMapsScaleOpacityWithTheirGreenChannel() = withRenderer { renderer, gl ->
+        // Opaque left half, transparent right half.
+        val alpha = DataTexture(byteArrayOf(0, -1, 0, -1, 0, 0, 0, -1), 2, 1)
+        val sprite = Sprite(SpriteMaterial(Color(0.0, 1.0, 0.0)).apply { alphaMap = alpha }).apply {
+            scale.set(0.5, 0.5, 1.0)
+            center.set(0.0, 0.0)
+        }
+        renderer.render(Scene().apply { add(sprite) }, camera)
+        assertNear(listOf(0, 255, 0, 255), read(gl, 18, 20))
+        assertNear(black, read(gl, 22, 20))
     }
 
     @Test
