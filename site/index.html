@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threekt</title>
+    <meta name="description" content="A Kotlin Multiplatform 3D engine ported from Three.js, for the browser and the JVM.">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+    <a class="brand" href="./">Threekt</a>
+    <nav aria-label="Main">
+        <a href="examples/">Examples</a>
+        <a href="api/">API reference</a>
+        <a href="https://github.com/tokkenno/threekt">GitHub</a>
+    </nav>
+</header>
+
+<main>
+    <section class="hero">
+        <p class="eyebrow">Kotlin Multiplatform · WebGL 2 · OpenGL ES 3.0</p>
+        <h1>Three.js, ported to Kotlin.</h1>
+        <p class="lede">
+            Threekt is a 3D engine that follows Three.js class by class and runs the same scenes in the browser
+            and on the JVM, so it can also render in headless environments such as simulations.
+        </p>
+        <div class="actions">
+            <a class="button primary" href="examples/">Browse the examples</a>
+            <a class="button" href="api/">Read the API reference</a>
+        </div>
+        <p class="notice" role="note">
+            <strong>Work in progress.</strong> Threekt is a personal project and its API still changes. It is not
+            ready for production use.
+        </p>
+    </section>
+
+    <section class="gallery" aria-labelledby="gallery-title">
+        <h2 id="gallery-title">Examples</h2>
+        <p class="section-lede">
+            176 of the 621 upstream Three.js examples run on Threekt today, each under its upstream ID.
+        </p>
+        <ul class="cards">
+            <li><a href="examples/?example=webgl_materials_normalmap">
+                <img src="images/webgl_materials_normalmap.webp" alt="A lit human head with a tangent-space normal map" width="640" height="400" loading="lazy">
+                <span>Tangent-space normals</span></a></li>
+            <li><a href="examples/?example=webgl_materials_normalmap_object_space">
+                <img src="images/webgl_materials_normalmap_object_space.webp" alt="A painted bust lit with an object-space normal map" width="640" height="400" loading="lazy">
+                <span>Object-space normals</span></a></li>
+            <li><a href="examples/?example=webgl_materials_displacementmap">
+                <img src="images/webgl_materials_displacementmap.webp" alt="A helmet whose detail comes from a displacement map" width="640" height="400" loading="lazy">
+                <span>Displacement mapping</span></a></li>
+            <li><a href="examples/?example=webgl_materials_toon">
+                <img src="images/webgl_materials_toon.webp" alt="A grid of spheres with stepped toon shading and outlines" width="640" height="400" loading="lazy">
+                <span>Toon shading</span></a></li>
+            <li><a href="examples/?example=webgl_sprites">
+                <img src="images/webgl_sprites.webp" alt="Colored sprites orbiting a red sphere" width="640" height="400" loading="lazy">
+                <span>Sprites and overlay</span></a></li>
+            <li><a href="examples/?example=webgl_materials_alphahash">
+                <img src="images/webgl_materials_alphahash.webp" alt="Overlapping translucent spheres rendered with alpha hashing" width="640" height="400" loading="lazy">
+                <span>Alpha hashing</span></a></li>
+        </ul>
+        <p><a class="more" href="examples/">See all examples →</a></p>
+    </section>
+
+    <section class="features" aria-labelledby="features-title">
+        <h2 id="features-title">Design</h2>
+        <div class="grid">
+            <article>
+                <h3>Close to upstream</h3>
+                <p>
+                    Classes, file split, defaults and algorithms follow Three.js, so its documentation and changes
+                    map directly onto Threekt. Deviations, such as enums instead of numeric constants, are noted
+                    in the KDoc.
+                </p>
+            </article>
+            <article>
+                <h3>One engine, two platforms</h3>
+                <p>
+                    Engine code lives in common Kotlin. The browser build draws with WebGL 2 and ships as ES modules
+                    with TypeScript declarations; the JVM build draws with OpenGL ES 3.0 through LWJGL.
+                </p>
+            </article>
+            <article>
+                <h3>Renderer-agnostic core</h3>
+                <p>
+                    Math, the scene graph, materials and textures never talk to a graphics API. Each renderer is
+                    its own module that builds on the core.
+                </p>
+            </article>
+        </div>
+    </section>
+
+    <section class="modules" aria-labelledby="modules-title">
+        <h2 id="modules-title">Modules</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr><th scope="col">Module</th><th scope="col">npm import</th><th scope="col">Contents</th></tr>
+                </thead>
+                <tbody>
+                <tr><td><a href="api/engine/core/index.html">core</a></td><td><code>threekt</code></td><td>Math, scene graph, objects, cameras, lights, materials, textures</td></tr>
+                <tr><td><a href="api/engine/render/gl/index.html">render-gl</a></td><td><code>threekt/render-gl</code></td><td>WebGL 2 and OpenGL ES 3.0 renderer</td></tr>
+                <tr><td><a href="api/engine/geometry/index.html">geometry</a></td><td><code>threekt/geometry</code></td><td>Primitive and procedural geometries, curves and shapes</td></tr>
+                <tr><td><a href="api/engine/loaders/index.html">loaders</a></td><td><code>threekt/loaders</code></td><td>File format loaders and text geometry</td></tr>
+                <tr><td><a href="api/engine/controls/index.html">controls</a></td><td><code>threekt/controls</code></td><td>Orbit, fly, drag and other controls</td></tr>
+                <tr><td><a href="api/engine/helpers/index.html">helpers</a></td><td><code>threekt/helpers</code></td><td>Debug helpers for cameras, lights and bounds</td></tr>
+                <tr><td><a href="api/engine/exporters/index.html">exporters</a></td><td><code>threekt/exporters</code></td><td>OBJ, PLY and STL exporters</td></tr>
+                <tr><td><a href="api/engine/audio/index.html">audio</a></td><td><code>threekt/audio</code></td><td>Positional and global audio over Web Audio</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="start" aria-labelledby="start-title">
+        <h2 id="start-title">A first scene</h2>
+        <p class="section-lede">The textured cube from <code>webgl_geometry_cube</code>, in TypeScript:</p>
+        <pre><code>import { Color, ImageTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { BoxGeometry } from 'threekt/geometry';
+import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+
+const scene = new Scene();
+const camera = new PerspectiveCamera(70, canvas.width / canvas.height, 0.1, 100);
+camera.position.set(0, 0, 2);
+
+const material = new MeshBasicMaterial(Color.fromHex(0xffffff), new ImageTexture(image));
+scene.add(new Mesh(new BoxGeometry(), material));
+
+const renderer = new WebGLRenderer(new WebGL2Context(canvas));
+renderer.render(scene, camera);</code></pre>
+        <p>
+            To run the examples locally, follow the steps in the
+            <a href="https://github.com/tokkenno/threekt#run-the-web-examples">README</a>.
+        </p>
+    </section>
+</main>
+
+<footer>
+    <p>
+        Threekt is released under the MIT License and builds on the work of the
+        <a href="https://threejs.org/">Three.js</a> authors.
+    </p>
+</footer>
+</body>
+</html>

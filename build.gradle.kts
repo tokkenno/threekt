@@ -9,6 +9,11 @@ plugins {
 
 dokka {
     moduleName.set("Threekt")
+    // The site is published under `api/` of the project page, which the header icon links back to.
+    pluginsConfiguration.html {
+        homepageLink.set("https://tokkenno.github.io/threekt/")
+        footerMessage.set("Threekt API reference · <a href=\"https://tokkenno.github.io/threekt/\">Project page</a>")
+    }
 }
 
 dependencies {

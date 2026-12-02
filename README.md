@@ -4,6 +4,8 @@ ThreeKt (Provisional name) is 3D Engine based on ThreeJs and implemented as Kotl
 
 The goal is not to achieve a 1:1 port, but to modularize and write more maintainable code, to serve as a code base that can be run on the web (WebGL), desktop (OpenGL, Vulkan) and headless environments (Software) for simulations.
 
+Project page: <https://tokkenno.github.io/threekt/>, with the [live examples](https://tokkenno.github.io/threekt/examples/) and the [API reference](https://tokkenno.github.io/threekt/api/).
+
 ## Motivations
 I've been working with Three.js for years, and although it's a great framework for the web, I've always run into a roadblock when trying to use it on certain platforms. Specifically, I currently need to render simulations in headless environments and record them, and it seems easier to me to port the engine itself than all the software I've built on top of it.
 
@@ -93,3 +95,14 @@ Can run the JVM app without a window to render offscreen and save a screenshot.
 - Linux: Mesa EGL and OpenGL ES
    - Debian/Ubuntu: `libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri`
 - Windows: ANGLE with D3D11 and OpenGL ES 3 support
+
+## API documentation
+
+`./gradlew :dokkaGenerate` writes the API reference of every engine module to `build/dokka/html`. Each module
+describes itself in the `Module.md` next to its build script.
+
+## Project page
+
+The `Pages` workflow publishes the front page in `site/`, the API reference under `api/` and the web examples
+under `examples/` to GitHub Pages on every push to `master`. In the repository settings, Pages must use
+**GitHub Actions** as its source.

@@ -1,0 +1,75 @@
+name: Pages
+
+# Publishes the project page to GitHub Pages on every push to master and on demand:
+#   /            the front page from site/
+#   /api/        the Dokka API reference of every engine module
+#   /examples/   the web examples built with Vite
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Lets a newer push replace a pending deployment, but never cancels one in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # The npm workspace links the engine package, so it must exist before `npm ci`.
+      - name: Build the engine package and the API reference
+        run: ./gradlew :engine:dist:npm:npmDevelopmentPackage :dokkaGenerate
+
+      - name: Install the npm workspace
+        run: npm ci
+
+      - name: Build the examples
+        working-directory: webExamples
+        run: |
+          npx tsc
+          npx vite build --base="${{ steps.pages.outputs.base_path }}/examples/" --outDir ../_site/examples --emptyOutDir
+
+      - name: Assemble the site
+        run: |
+          cp -r site/. _site/
+          cp -r build/dokka/html _site/api
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

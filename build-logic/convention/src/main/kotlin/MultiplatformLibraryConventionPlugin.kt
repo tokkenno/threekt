@@ -14,6 +14,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  *
  * Dokka documents each module from its KDoc under the name of its ES module, for example `threekt-render-gl` for
  * `:engine:render:gl`. The root project aggregates every module into one site with `./gradlew :dokkaGenerate`.
+ * A `Module.md` next to the module's build script describes the module on that site, and every declaration links
+ * to its source on the `master` branch of the repository set by the `threekt.repositoryUrl` Gradle property.
  */
 class MultiplatformLibraryConventionPlugin : Plugin<Project> {
     override fun apply(project: Project) = with(project) {
@@ -40,6 +42,16 @@ class MultiplatformLibraryConventionPlugin : Plugin<Project> {
         }
         extensions.configure(DokkaExtension::class.java) {
             moduleName.set("threekt-" + path.removePrefix(":engine:").replace(':', '-'))
+            val repositoryUrl = providers.gradleProperty("threekt.repositoryUrl")
+            val modulePath = projectDir.relativeTo(rootDir).invariantSeparatorsPath
+            dokkaSourceSets.configureEach {
+                includes.from(layout.projectDirectory.file("Module.md").asFile.takeIf { it.exists() } ?: emptyList<Any>())
+                sourceLink {
+                    localDirectory.set(layout.projectDirectory.dir("src"))
+                    remoteUrl(repositoryUrl.map { "$it/blob/master/$modulePath/src" })
+                    remoteLineSuffix.set("#L")
+                }
+            }
         }
     }
 }
