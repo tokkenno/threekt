@@ -38,7 +38,8 @@ jobs:
         with:
           node-version: '22'
 
-      - uses: actions/configure-pages@v5
+      # Fails early with a clear message when Pages is not enabled with GitHub Actions as its source.
+      - uses: actions/configure-pages@v6
 
       # The npm workspace links the engine package, so it must exist before `npm ci`.
       - name: Build the engine package and the API reference
@@ -60,7 +61,7 @@ jobs:
           cp -r site/. _site/
           cp -r build/dokka/html _site/api
 
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -73,4 +74,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
