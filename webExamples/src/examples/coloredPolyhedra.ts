@@ -1,7 +1,8 @@
 import {
-    Color, ColorSpace, DirectionalLight, Euler, Float32BufferAttribute, ImageTexture, Mesh, MeshBasicMaterial,
+    Color, ColorSpace, DirectionalLight, Float32BufferAttribute, ImageTexture, Mesh, MeshBasicMaterial,
     MeshPhongMaterial, Scene,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { IcosahedronGeometry, PlaneGeometry } from 'threekt/geometry';
 
 export function addColoredPolyhedra(scene: Scene, transparentShadows = false) {

@@ -3,7 +3,7 @@ package com.aitorgf.threekt.render.gl
 import com.aitorgf.threekt.cameras.ArrayCamera
 import com.aitorgf.threekt.cameras.CubeCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.geometries.BoxGeometry
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.math.Color

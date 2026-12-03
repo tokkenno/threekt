@@ -1,4 +1,5 @@
-import { Color, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene } from 'threekt';
+import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { Euler, Matrix4, Quaternion } from 'threekt/math';
 import { CylinderGeometry, SphereGeometry } from 'threekt/geometry';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { addToggle } from './addToggle';

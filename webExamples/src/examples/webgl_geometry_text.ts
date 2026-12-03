@@ -1,7 +1,8 @@
 import {
-    Color, DirectionalLight, Euler, Fog, Group, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera,
-    PointLight, Scene, Vector3, type Material,
+    Color, DirectionalLight, Fog, Group, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, PointLight,
+    Scene, type Material,
 } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { PlaneGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { FontLoader, TextGeometry, type Font } from 'threekt/loaders';

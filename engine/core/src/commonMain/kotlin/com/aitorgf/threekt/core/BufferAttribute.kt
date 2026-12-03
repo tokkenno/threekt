@@ -4,6 +4,7 @@ import com.aitorgf.threekt.math.Matrix3
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.fromBufferAttribute
 import kotlin.js.JsExport
 import kotlin.math.floor
 

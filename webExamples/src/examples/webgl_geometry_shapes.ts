@@ -1,8 +1,8 @@
 import {
-    Color, ColorSpace, Euler, Group, Line, LineBasicMaterial, Mesh, MeshPhongMaterial, PerspectiveCamera,
-    PointLight, Points, PointsMaterial, BufferGeometry, Scene, Side, Vector2, Wrapping, type Object3D,
-    type Texture,
+    Color, ColorSpace, Group, Line, LineBasicMaterial, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight,
+    Points, PointsMaterial, BufferGeometry, Scene, Side, Wrapping, type Object3D, type Texture,
 } from 'threekt';
+import { Euler, Vector2 } from 'threekt/math';
 import { ExtrudeGeometry, Path, Shape, ShapeGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import uvGridUrl from './assets/uv_grid_opengl.jpg?url';

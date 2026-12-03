@@ -2,11 +2,12 @@ package com.aitorgf.threekt.core
 
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.OrthographicCamera
+import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Ray
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.unproject
 import kotlin.js.JsExport
 import kotlin.js.JsName
 

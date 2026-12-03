@@ -5,6 +5,7 @@ import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.math.Box3
+import com.aitorgf.threekt.math.setFromObject
 import com.aitorgf.threekt.objects.LineSegments
 import kotlin.js.JsExport
 import kotlin.js.JsName

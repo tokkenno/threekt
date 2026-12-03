@@ -1,8 +1,8 @@
 import { BoxGeometry, CylinderGeometry, PlaneGeometry } from 'threekt/geometry';
 import {
-    BufferGeometry, Color, Float32BufferAttribute, Group, Object3D, PerspectiveCamera, Vector3,
-    type BufferAttribute,
+    BufferGeometry, Color, Float32BufferAttribute, Group, Object3D, PerspectiveCamera, type BufferAttribute,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import qrUrl from './assets/geometry-json/QRCode_buffergeometry.json?url';
 import { cssTrackball, fitCssCamera } from './exampleCss3d';
 import { exampleSvg, svgNamespace } from './exampleSvg';

@@ -1,6 +1,6 @@
 import {
-    BufferGeometry, Color, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera,
-    Scene, Side,
+    BufferGeometry, Color, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Scene,
+    Side,
 } from 'threekt';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { ShapeGeometry, type Path } from 'threekt/geometry';

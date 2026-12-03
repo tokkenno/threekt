@@ -1,7 +1,8 @@
 import {
-    AmbientLight, Color, DirectionalLight, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera,
-    Raycaster, Scene, Vector2,
+    AmbientLight, Color, DirectionalLight, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, Raycaster,
+    Scene,
 } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { IcosahedronGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

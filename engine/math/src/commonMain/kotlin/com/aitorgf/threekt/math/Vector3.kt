@@ -1,6 +1,5 @@
 package com.aitorgf.threekt.math
 
-import com.aitorgf.threekt.cameras.Camera
 import kotlin.math.*
 import kotlin.random.Random
 import kotlin.js.JsExport
@@ -277,10 +276,6 @@ class Vector3(
     /** Sets the vector components from the given Euler angles. Returns this instance. */
     fun setFromEuler(euler: Euler): Vector3 = set(euler.x, euler.y, euler.z)
 
-    /** Sets the vector components from the RGB components of the given color. Returns this instance. */
-    @JsExport.Ignore
-    fun setFromColor(color: Color): Vector3 = set(color.r, color.g, color.b)
-
     /** Sets the vector components from the given spherical coordinates. Returns this instance. */
     @JsExport.Ignore
     fun setFromSpherical(spherical: Spherical): Vector3 =
@@ -323,20 +318,6 @@ class Vector3(
         val sz = setFromMatrixColumn(matrix, 2).length()
         return set(sx, sy, sz)
     }
-
-    /**
-     * Projects this vector from world space into the camera's normalized device coordinate (NDC) space.
-     * Returns this instance.
-     */
-    fun project(camera: Camera): Vector3 =
-        applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix)
-
-    /**
-     * Unprojects this vector from the camera's normalized device coordinate (NDC) space into world space.
-     * Returns this instance.
-     */
-    fun unproject(camera: Camera): Vector3 =
-        applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld)
 
     /** Sets this vector to a uniformly distributed unit direction using [random] and returns it. */
     @JsExport.Ignore

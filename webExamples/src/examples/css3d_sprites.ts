@@ -1,4 +1,5 @@
-import { PerspectiveCamera, Scene, Vector3 } from 'threekt';
+import { PerspectiveCamera, Scene } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import spriteUrl from './assets/css-sprite.png?url';
 import { cssTrackball, exampleCss3d, fitCssCamera } from './exampleCss3d';
 

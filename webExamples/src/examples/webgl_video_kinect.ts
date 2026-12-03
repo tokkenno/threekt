@@ -1,7 +1,8 @@
 import {
-    Blending, BufferGeometry, ColorSpace, Float32BufferAttribute, PerspectiveCamera, Points,
-    Scene, TextureFilter, Uniform, Uniforms, Vector3, VideoTexture,
+    Blending, BufferGeometry, ColorSpace, Float32BufferAttribute, PerspectiveCamera, Points, Scene, TextureFilter,
+    Uniform, Uniforms, VideoTexture,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import webmUrl from './assets/kinect.webm?url';
 import mp4Url from './assets/kinect.mp4?url';

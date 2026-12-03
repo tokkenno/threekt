@@ -1,6 +1,5 @@
-import {
-    BufferGeometry, Euler, Float32BufferAttribute, Line, LineBasicMaterial, PerspectiveCamera, Scene,
-} from 'threekt';
+import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { Euler } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';
 

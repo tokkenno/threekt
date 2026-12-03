@@ -1,21 +1,22 @@
 package com.aitorgf.threekt.objects
 
+import com.aitorgf.threekt.cameras.PerspectiveCamera
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.InterleavedBuffer
 import com.aitorgf.threekt.core.InterleavedBufferAttribute
-import com.aitorgf.threekt.core.Object3D
-import com.aitorgf.threekt.materials.SpriteMaterial
-import com.aitorgf.threekt.math.Vector2
-import com.aitorgf.threekt.math.Frustum
-import com.aitorgf.threekt.cameras.PerspectiveCamera
 import com.aitorgf.threekt.core.Intersection
+import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.core.Raycaster
+import com.aitorgf.threekt.materials.SpriteMaterial
+import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Triangle
+import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.intersectsSprite
+import kotlin.js.JsExport
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.js.JsExport
 
 /**
  * A unit quad that always faces the camera, drawn with a [SpriteMaterial], as Three.js `Sprite`. Its X and

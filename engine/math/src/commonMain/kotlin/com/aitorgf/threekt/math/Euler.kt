@@ -9,7 +9,7 @@ import kotlin.js.JsName
 /**
  * A mutable rotation represented by three axis angles in radians applied in [order].
  *
- * Every change runs the callback registered with [onChange], which [com.aitorgf.threekt.core.Object3D]
+ * Every change runs the callback registered with [onChange], which `Object3D`
  * uses to keep its `quaternion` in sync. [equals] compares the angles and the order, as the Three.js
  * `equals()`.
  */
@@ -144,9 +144,11 @@ class Euler(x: Double = 0.0, y: Double = 0.0, z: Double = 0.0, order: Order = DE
 
     /**
      * Registers [callback] to run after every change of the angles or the order, replacing the previous
-     * callback. Three.js calls this internal method `_onChange`. Returns this instance.
+     * callback. Three.js calls this internal method `_onChange`. It is public because `Object3D`, in the core
+     * module, uses it to keep its rotation and quaternion in sync, so do not replace the callback of an
+     * object's rotation. Returns this instance.
      */
-    internal fun onChange(callback: () -> Unit): Euler {
+    fun onChange(callback: () -> Unit): Euler {
         onChangeCallback = callback
         return this
     }

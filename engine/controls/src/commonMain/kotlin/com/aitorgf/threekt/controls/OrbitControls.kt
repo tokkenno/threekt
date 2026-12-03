@@ -1,9 +1,9 @@
 package com.aitorgf.threekt.controls
 
+import com.aitorgf.threekt.cameras.CalibratedPerspectiveCamera
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
-import com.aitorgf.threekt.cameras.CalibratedPerspectiveCamera
 import com.aitorgf.threekt.math.MathUtils
 import com.aitorgf.threekt.math.Plane
 import com.aitorgf.threekt.math.Quaternion
@@ -11,6 +11,7 @@ import com.aitorgf.threekt.math.Ray
 import com.aitorgf.threekt.math.Spherical
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.unproject
 import kotlin.js.JsExport
 import kotlin.math.PI
 import kotlin.math.abs

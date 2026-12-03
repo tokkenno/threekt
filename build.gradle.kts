@@ -17,6 +17,7 @@ dokka {
 }
 
 dependencies {
+    dokka(project(":engine:math"))
     dokka(project(":engine:core"))
     dokka(project(":engine:controls"))
     dokka(project(":engine:exporters"))

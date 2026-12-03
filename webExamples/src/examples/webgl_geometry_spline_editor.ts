@@ -1,7 +1,8 @@
 import {
-    AmbientLight, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Line, LineBasicMaterial,
-    Mesh, MeshPhongMaterial, PerspectiveCamera, Scene, Usage, Vector3,
+    AmbientLight, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Line, LineBasicMaterial, Mesh,
+    MeshPhongMaterial, PerspectiveCamera, Scene, Usage,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { BoxGeometry } from 'threekt/geometry';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { GridHelper } from 'threekt/helpers';

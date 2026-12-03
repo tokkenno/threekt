@@ -1,4 +1,5 @@
-import { Object3D, PerspectiveCamera, Scene, Vector3 } from 'threekt';
+import { Object3D, PerspectiveCamera, Scene } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { examplePanel } from './exampleControls';
 import { cssTrackball, exampleCss3d, fitCssCamera } from './exampleCss3d';
 import { elements } from './periodicTable';

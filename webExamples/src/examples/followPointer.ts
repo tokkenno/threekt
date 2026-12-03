@@ -1,4 +1,5 @@
-import type { PerspectiveCamera, Vector3 } from 'threekt';
+import type { PerspectiveCamera } from 'threekt';
+import type { Vector3 } from 'threekt/math';
 
 /** Eases the camera toward the primary pointer using offsets from the center of the canvas. */
 export function followPointer(canvas: HTMLCanvasElement) {

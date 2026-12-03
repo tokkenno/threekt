@@ -1,10 +1,8 @@
 package com.aitorgf.threekt.math
 
-import com.aitorgf.threekt.core.Float32BufferAttribute
 import kotlin.math.PI
 import kotlin.random.Random
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
@@ -74,25 +72,6 @@ class VectorOperationsTest {
         assertEquals(PI / 3, axisAngle.w, 1e-12)
         assertEquals(Vector4(2.0, 4.0, 6.0, 8.0), Vector4(1.0, 2.0, 3.0, 4.0).multiply(Vector4().setScalar(2.0)))
         assertEquals(Vector4(-2.0, 1.0, 2.0, -2.0), Vector4(-3.0, 1.0, 8.0, -5.0).clampScalar(-2.0, 2.0))
-    }
-
-    @Test
-    fun mutableVectorArrayAndAttributeOffsetsRejectInvalidRangesBeforeMutating() {
-        val vector = Vector3()
-        val attribute = Float32BufferAttribute(floatArrayOf(1f, 2f, 3f, 99f, 4f, 5f, 6f, 99f), 4)
-        assertSame(vector, vector.fromBufferAttribute(attribute, 1))
-        assertEquals(Vector3(4.0, 5.0, 6.0), vector)
-        val output = DoubleArray(5) { -1.0 }
-        assertSame(output, vector.toArray(output, 1))
-        assertContentEquals(doubleArrayOf(-1.0, 4.0, 5.0, 6.0, -1.0), output)
-        assertEquals(vector, Vector3().fromArray(output, 1))
-        assertFailsWith<IllegalArgumentException> { vector.fromArray(output, 3) }
-        assertFailsWith<IllegalArgumentException> { vector.toArray(output, -1) }
-        assertFailsWith<IllegalArgumentException> { vector.fromBufferAttribute(attribute, 2) }
-        assertFailsWith<IllegalArgumentException> { vector.fromBufferAttribute(Float32BufferAttribute(floatArrayOf(1f), 1), 0) }
-        assertFailsWith<IndexOutOfBoundsException> { vector[3] }
-        assertFailsWith<IndexOutOfBoundsException> { vector[-1] = 0.0 }
-        assertEquals(Vector3(4.0, 5.0, 6.0), vector)
     }
 
     @Test

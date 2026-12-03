@@ -1,6 +1,7 @@
 import {
-    ColorSpace, Color, Euler, Float32BufferAttribute, Mesh, PerspectiveCamera, Scene, Uniform, Usage, Wrapping,
+    ColorSpace, Color, Float32BufferAttribute, Mesh, PerspectiveCamera, Scene, Uniform, Usage, Wrapping,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { SphereGeometry } from 'threekt/geometry';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import waterUrl from './assets/water.jpg?url';

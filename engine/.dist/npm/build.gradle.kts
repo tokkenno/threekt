@@ -6,6 +6,7 @@ plugins {
 
 /** Engine modules shipped in the npm package, as Gradle path to the ES module name set by `outputModuleName`. */
 val engineModules = mapOf(
+    ":engine:math" to "threekt-math",
     ":engine:core" to "threekt-core",
     ":engine:controls" to "threekt-controls",
     ":engine:exporters" to "threekt-exporters",

@@ -1,6 +1,5 @@
-import {
-    BufferGeometry, Color, Euler, Fog, Mesh, PerspectiveCamera, Scene, Side, Uniform,
-} from 'threekt';
+import { BufferGeometry, Color, Fog, Mesh, PerspectiveCamera, Scene, Side, Uniform } from 'threekt';
+import { Euler } from 'threekt/math';
 import { GLSLVersion, RawShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';
 

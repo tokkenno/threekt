@@ -1,8 +1,9 @@
 import { BoxGeometry, PlaneGeometry } from 'threekt/geometry';
 import {
-    Color, Euler, Float32BufferAttribute, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhongMaterial,
-    PerspectiveCamera, Raycaster, Scene, Vector3, type BufferGeometry,
+    Color, Float32BufferAttribute, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhongMaterial,
+    PerspectiveCamera, Raycaster, Scene, type BufferGeometry,
 } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { examplePanel } from './exampleControls';
 import { fitPerspective } from './fitPerspective';

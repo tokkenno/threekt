@@ -1,7 +1,5 @@
-import {
-    ColorSpace, Color, Euler, Matrix4, PerspectiveCamera, Points, Scene, Uint32BufferAttribute, Uniform,
-    Vector3, Wrapping,
-} from 'threekt';
+import { ColorSpace, Color, PerspectiveCamera, Points, Scene, Uint32BufferAttribute, Uniform, Wrapping } from 'threekt';
+import { Euler, Matrix4, Vector3 } from 'threekt/math';
 import { BoxGeometry, SphereGeometry } from 'threekt/geometry';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import discUrl from './assets/disc.png?url';

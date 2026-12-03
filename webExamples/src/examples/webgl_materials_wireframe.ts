@@ -1,6 +1,5 @@
 import {
-    BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Side,
-    Uniform,
+    BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Side, Uniform,
 } from 'threekt';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

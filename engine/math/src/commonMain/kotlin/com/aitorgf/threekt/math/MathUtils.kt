@@ -12,7 +12,7 @@ object MathUtils {
 
     /**
      * Returns a random version 4 UUID in lowercase, such as `a3bb189e-8bf9-4888-9912-ace4e6543002`, as
-     * [com.aitorgf.threekt.core.Object3D.uuid] uses. Not cryptographically secure.
+     * `Object3D.uuid` uses. Not cryptographically secure.
      */
     fun generateUUID(random: Random = Random.Default): String {
         val d0 = random.nextInt()

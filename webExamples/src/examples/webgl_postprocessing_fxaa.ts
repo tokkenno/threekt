@@ -1,7 +1,8 @@
 import {
-    Color, DirectionalLight, HemisphereLight, InstancedMesh, MeshPhongMaterial, Object3D, PerspectiveCamera,
-    Scene, Uniform, Uniforms, Vector2,
+    Color, DirectionalLight, HemisphereLight, InstancedMesh, MeshPhongMaterial, Object3D, PerspectiveCamera, Scene,
+    Uniform, Uniforms,
 } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { TetrahedronGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';

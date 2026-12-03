@@ -1,8 +1,8 @@
 import { BoxGeometry } from 'threekt/geometry';
 import {
-    Color, DirectionalLight, Euler, Mesh, MeshPhongMaterial, OrthographicCamera, PerspectiveCamera, Raycaster,
-    Scene,
+    Color, DirectionalLight, Mesh, MeshPhongMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Scene,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { raycastPointer } from './raycastPointer';
 

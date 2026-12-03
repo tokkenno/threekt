@@ -1,4 +1,5 @@
-import { InstancedMesh, Mesh, Object3D, PerspectiveCamera, Scene, Side, Uniform, Uniforms, Vector3 } from 'threekt';
+import { InstancedMesh, Mesh, Object3D, PerspectiveCamera, Scene, Side, Uniform, Uniforms } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { SphereGeometry } from 'threekt/geometry';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import { cubeLookup, loadExampleCubeMap } from './exampleCubeMap';

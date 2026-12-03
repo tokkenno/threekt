@@ -1,8 +1,9 @@
 import { BoxGeometry } from 'threekt/geometry';
 import {
-    BufferGeometry, Color, Euler, Float32BufferAttribute, PerspectiveCamera, Points, Raycaster, Scene, Uniform,
-    Uniforms, Usage,
+    BufferGeometry, Color, Float32BufferAttribute, PerspectiveCamera, Points, Raycaster, Scene, Uniform, Uniforms,
+    Usage,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import discUrl from './assets/disc.png?url';
 import { fitPerspective } from './fitPerspective';

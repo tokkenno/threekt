@@ -1,5 +1,6 @@
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { Euler, PerspectiveCamera, Points, PointsMaterial, Scene, Vector3 } from 'threekt';
+import { PerspectiveCamera, Points, PointsMaterial, Scene } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { PCDLoader } from 'threekt/loaders';
 import asciiUrl from './assets/pcd/simple.pcd?url';

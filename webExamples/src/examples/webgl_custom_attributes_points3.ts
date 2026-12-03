@@ -1,7 +1,5 @@
-import {
-    ColorSpace, Color, Euler, Matrix4, PerspectiveCamera, Points, Quaternion, Scene, Uniform, Vector3,
-    Wrapping,
-} from 'threekt';
+import { ColorSpace, Color, PerspectiveCamera, Points, Scene, Uniform, Wrapping } from 'threekt';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'threekt/math';
 import { BoxGeometry } from 'threekt/geometry';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import ballUrl from './assets/ball.png?url';

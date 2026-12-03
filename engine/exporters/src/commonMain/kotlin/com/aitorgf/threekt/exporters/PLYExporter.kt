@@ -5,6 +5,7 @@ import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Matrix3
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.fromBufferAttribute
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.objects.Points
 import kotlin.js.JsExport

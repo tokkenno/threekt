@@ -1,14 +1,16 @@
 package com.aitorgf.threekt.cameras
 
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.math.FrustumArray
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.project
+import com.aitorgf.threekt.math.unproject
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MultiViewCameraTest {

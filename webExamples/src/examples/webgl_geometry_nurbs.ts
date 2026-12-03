@@ -1,7 +1,8 @@
 import {
-    AmbientLight, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Group, Line,
-    LineBasicMaterial, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene, Side, Vector3, Vector4, Wrapping,
+    AmbientLight, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Group, Line, LineBasicMaterial,
+    Mesh, MeshLambertMaterial, PerspectiveCamera, Scene, Side, Wrapping,
 } from 'threekt';
+import { Vector3, Vector4 } from 'threekt/math';
 import { NURBSCurve, NURBSSurface, NURBSVolume, ParametricGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import gridUrl from './assets/uv_grid_opengl.jpg';

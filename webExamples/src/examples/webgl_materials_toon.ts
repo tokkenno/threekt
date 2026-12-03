@@ -1,4 +1,5 @@
-import { Color, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Side, Uniform, Uniforms, Vector3 } from 'threekt';
+import { Color, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Side, Uniform, Uniforms } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { SphereGeometry } from 'threekt/geometry';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

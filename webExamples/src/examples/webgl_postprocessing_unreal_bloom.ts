@@ -1,7 +1,8 @@
 import {
-    AmbientLight, Box3, Color, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Quaternion,
-    Scene, Side, Vector3,
+    AmbientLight, Color, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene, setFromObject,
+    Side,
 } from 'threekt';
+import { Box3, Quaternion, Vector3 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import model from './assets/PrimaryIonDrive.glb?url';
@@ -49,7 +50,7 @@ export async function createExample(canvas: HTMLCanvasElement) {
     });
     const root = new Group();
     for (const index of json.scenes[json.scene ?? 0].nodes) root.add(nodes[index]);
-    const box = new Box3().setFromObject(root);
+    const box = setFromObject(new Box3(), root);
     const center = box.getCenter(new Vector3());
     const size = box.getSize(new Vector3());
     const scale = 4.6 / Math.max(size.x,size.y,size.z);

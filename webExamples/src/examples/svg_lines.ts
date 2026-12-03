@@ -1,4 +1,5 @@
-import { Color, Object3D, PerspectiveCamera, Vector3 } from 'threekt';
+import { Color, Object3D, PerspectiveCamera } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { fitCssCamera } from './exampleCss3d';
 import { exampleSvg, svgNamespace } from './exampleSvg';
 

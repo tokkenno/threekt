@@ -1,9 +1,7 @@
 import { AxesHelper } from 'threekt/helpers';
 import { BoxGeometry } from 'threekt/geometry';
-import {
-    DiscreteInterpolant, LinearInterpolant, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion,
-    QuaternionLinearInterpolant, Scene, Vector3,
-} from 'threekt';
+import { Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { DiscreteInterpolant, LinearInterpolant, Quaternion, QuaternionLinearInterpolant, Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';
 

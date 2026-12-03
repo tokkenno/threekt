@@ -1,7 +1,8 @@
 import {
-    AmbientLight, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-    PerspectiveCamera, Raycaster, Scene, Uniform, Uniforms, Vector2,
+    AmbientLight, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera,
+    Raycaster, Scene, Uniform, Uniforms,
 } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { PlaneGeometry, SphereGeometry, TorusGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';

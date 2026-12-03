@@ -1,7 +1,8 @@
 import {
     AmbientLight, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
-    PerspectiveCamera, PointLight, Points, PointsMaterial, Scene, Side, Vector3,
+    PerspectiveCamera, PointLight, Points, PointsMaterial, Scene, Side,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { AxesHelper } from 'threekt/helpers';
 import { ConvexGeometry, DodecahedronGeometry } from 'threekt/geometry';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';

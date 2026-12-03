@@ -1,8 +1,10 @@
 package com.aitorgf.threekt.cameras
 
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.project
+import com.aitorgf.threekt.math.unproject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

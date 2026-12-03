@@ -1,8 +1,9 @@
 import { BoxGeometry } from 'threekt/geometry';
 import {
     Color, DirectionalLight, HemisphereLight, InstancedMesh, MeshLambertMaterial, Object3D, PerspectiveCamera,
-    Scene, Usage, Vector3,
+    Scene, Usage,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import edge from './assets/edge3.jpg?url';
 import { fitPerspective } from './fitPerspective';

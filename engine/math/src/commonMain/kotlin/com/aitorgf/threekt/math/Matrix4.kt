@@ -1,6 +1,5 @@
 package com.aitorgf.threekt.math
 
-import com.aitorgf.threekt.renderers.CoordinateSystem
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.js.JsExport
@@ -25,9 +24,12 @@ class Matrix4() {
     }
 
     /**
-     * Inverts this affine matrix in place. A singular matrix is replaced with zeros. Returns this matrix.
+     * Inverts this affine matrix in place, which is cheaper than [invert] for the world matrices of objects
+     * and cameras. A singular matrix is replaced with zeros. Returns this matrix.
+     *
+     * Three.js has no such method; Threekt's `Camera` uses it to update its view matrix.
      */
-    internal fun invertAffine(): Matrix4 {
+    fun invertAffine(): Matrix4 {
         val a = elements[0]
         val b = elements[4]
         val c = elements[8]
@@ -451,7 +453,7 @@ class Matrix4() {
 
     /**
      * Creates a perspective projection matrix. This is used internally by
-     * [com.aitorgf.threekt.cameras.PerspectiveCamera.updateProjectionMatrix]. Returns this instance.
+     * `PerspectiveCamera.updateProjectionMatrix`. Returns this instance.
      */
     fun makePerspective(
         left: Double, right: Double, top: Double, bottom: Double, near: Double, far: Double,
@@ -479,7 +481,7 @@ class Matrix4() {
 
     /**
      * Creates an orthographic projection matrix. This is used internally by
-     * [com.aitorgf.threekt.cameras.OrthographicCamera.updateProjectionMatrix]. Returns this instance.
+     * `OrthographicCamera.updateProjectionMatrix`. Returns this instance.
      */
     fun makeOrthographic(
         left: Double, right: Double, top: Double, bottom: Double, near: Double, far: Double,

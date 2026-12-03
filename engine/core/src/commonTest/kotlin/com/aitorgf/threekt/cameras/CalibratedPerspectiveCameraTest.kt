@@ -3,7 +3,7 @@ package com.aitorgf.threekt.cameras
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.CoordinateSystem
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.test.Test

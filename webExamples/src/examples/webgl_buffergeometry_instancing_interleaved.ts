@@ -1,7 +1,8 @@
 import {
-    Color, ColorSpace, Euler, InstancedBufferGeometry, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, Matrix4,
-    MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene, Vector3,
+    Color, ColorSpace, InstancedBufferGeometry, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute,
+    MeshBasicMaterial, PerspectiveCamera, Scene,
 } from 'threekt';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import crateUrl from './assets/crate.gif?url';
 import { fitPerspective } from './fitPerspective';

@@ -4,7 +4,7 @@ package com.aitorgf.threekt.render.gl
 
 import com.aitorgf.threekt.ThreektRendererApi
 import com.aitorgf.threekt.renderers.Renderer
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.cameras.ArrayCamera
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.CubeCamera

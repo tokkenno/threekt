@@ -1,6 +1,7 @@
 import {
-    Color, ColorSpace, Euler, Fog, Group, OrthographicCamera, PerspectiveCamera, Scene, Sprite, SpriteMaterial,
+    Color, ColorSpace, Fog, Group, OrthographicCamera, PerspectiveCamera, Scene, Sprite, SpriteMaterial,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import sprite0Url from './assets/sprite0.png?url';
 import sprite1Url from './assets/sprite1.png?url';

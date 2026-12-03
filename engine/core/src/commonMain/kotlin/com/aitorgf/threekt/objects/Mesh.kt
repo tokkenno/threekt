@@ -3,8 +3,8 @@ package com.aitorgf.threekt.objects
 import com.aitorgf.threekt.core.BufferAttribute
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Intersection
-import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.materials.Side
@@ -15,6 +15,9 @@ import com.aitorgf.threekt.math.Sphere
 import com.aitorgf.threekt.math.Triangle
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.fromBufferAttribute
+import com.aitorgf.threekt.math.getInterpolatedAttribute
+import com.aitorgf.threekt.math.intersectsObject
 import kotlin.js.JsExport
 import kotlin.js.JsName
 

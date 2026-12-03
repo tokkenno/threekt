@@ -1,4 +1,5 @@
-import { Euler, type PerspectiveCamera, Vector3 } from 'threekt';
+import { type PerspectiveCamera } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { examplePanel } from './exampleControls';
 
 export function flyCamera(canvas: HTMLCanvasElement, camera: PerspectiveCamera, speed: number, roll = false) {

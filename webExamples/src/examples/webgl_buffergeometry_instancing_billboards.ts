@@ -1,8 +1,8 @@
 import { CircleGeometry } from 'threekt/geometry';
 import {
-    ColorSpace, Euler, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PerspectiveCamera, Scene,
-    Uniform,
+    ColorSpace, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PerspectiveCamera, Scene, Uniform,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { RawShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import circleUrl from './assets/circle.png?url';
 import { fitPerspective } from './fitPerspective';

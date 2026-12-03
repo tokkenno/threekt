@@ -1,7 +1,8 @@
 import {
     AmbientLight, Color, DirectionalLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D,
-    PerspectiveCamera, Scene, Vector3,
+    PerspectiveCamera, Scene,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { CameraHelper } from 'threekt/helpers';
 import {
     CatmullRomCurve3, CinquefoilKnot, DecoratedTorusKnot4a, DecoratedTorusKnot4b, DecoratedTorusKnot5a,

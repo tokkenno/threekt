@@ -1,7 +1,8 @@
 import {
-    AmbientLight, BufferGeometry, Color, DirectionalLight, Euler, Float32BufferAttribute, Fog, Int16BufferAttribute, Mesh,
-    MeshPhongMaterial, PerspectiveCamera, Scene, Side, Uint8BufferAttribute, Vector3,
+    AmbientLight, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Fog, Int16BufferAttribute, Mesh,
+    MeshPhongMaterial, PerspectiveCamera, Scene, Side, Uint8BufferAttribute,
 } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';
 

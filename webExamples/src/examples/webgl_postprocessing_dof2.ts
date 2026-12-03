@@ -1,7 +1,8 @@
 import {
     AmbientLight, Color, DirectionalLight, InstancedMesh, Mesh, MeshPhongMaterial, Object3D, PerspectiveCamera,
-    Scene, Side, Vector3,
+    Scene, Side,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { PlaneGeometry, SphereGeometry } from 'threekt/geometry';
 import suzanne from './assets/geometry-json/suzanne_buffergeometry.json?url';
 import { addSliders } from './addSliders';

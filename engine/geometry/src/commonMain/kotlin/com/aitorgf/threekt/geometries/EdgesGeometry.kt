@@ -3,6 +3,7 @@ package com.aitorgf.threekt.geometries
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.fromBufferAttribute
 import kotlin.js.JsExport
 import kotlin.math.PI
 import kotlin.math.cos

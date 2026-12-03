@@ -1,8 +1,8 @@
 import {
-    ColorSpace,
-    Blending, BufferGeometry, Color, Euler, Float32BufferAttribute, PerspectiveCamera, Points,
-    Scene, Uniform, Usage,
+    ColorSpace, Blending, BufferGeometry, Color, Float32BufferAttribute, PerspectiveCamera, Points, Scene, Uniform,
+    Usage,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import sparkUrl from './assets/spark1.png?url';
 import { loadImageTexture } from './exampleControls';

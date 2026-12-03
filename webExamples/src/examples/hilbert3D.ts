@@ -1,4 +1,4 @@
-import { Vector3 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 
 const permutations = [
     [0, 3, 4, 7, 6, 5, 2, 1], [0, 7, 6, 1, 2, 5, 4, 3],

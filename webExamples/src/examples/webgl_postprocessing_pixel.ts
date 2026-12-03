@@ -1,7 +1,8 @@
 import {
-    AmbientLight, Color, DirectionalLight, Mesh, MeshNormalMaterial, MeshPhongMaterial, OrthographicCamera,
-    Scene, TextureFilter, Uniform, Uniforms, Vector2, Wrapping,
+    AmbientLight, Color, DirectionalLight, Mesh, MeshNormalMaterial, MeshPhongMaterial, OrthographicCamera, Scene,
+    TextureFilter, Uniform, Uniforms, Wrapping,
 } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { BoxGeometry, IcosahedronGeometry, PlaneGeometry } from 'threekt/geometry';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';

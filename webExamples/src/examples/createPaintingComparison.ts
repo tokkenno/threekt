@@ -1,7 +1,7 @@
 import {
-    Color, Euler, Fog, ImageTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, TextureFilter,
-    Wrapping,
+    Color, Fog, ImageTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, TextureFilter, Wrapping,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { PlaneGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import paintingUrl from './assets/758px-Canestra_di_frutta_(Caravaggio).jpg?url';

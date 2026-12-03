@@ -1,7 +1,7 @@
 import { BoxGeometry } from 'threekt/geometry';
 import {
-    BufferGeometry, Color, Float32BufferAttribute, Group, ImageTexture, Mesh, MeshBasicMaterial,
-    PerspectiveCamera, Scene, Side,
+    BufferGeometry, Color, Float32BufferAttribute, Group, ImageTexture, Mesh, MeshBasicMaterial, PerspectiveCamera,
+    Scene, Side,
 } from 'threekt';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

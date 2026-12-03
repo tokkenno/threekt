@@ -1,7 +1,7 @@
 import {
-    Color, Euler, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, OBB, PerspectiveCamera,
-    Raycaster, Scene, Vector2, Vector3,
+    Color, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Raycaster, Scene,
 } from 'threekt';
+import { Euler, OBB, Vector2, Vector3 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { BoxGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

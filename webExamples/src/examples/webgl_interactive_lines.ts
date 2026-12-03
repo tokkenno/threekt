@@ -1,7 +1,8 @@
 import {
-    BufferGeometry, Color, Euler, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments, Mesh,
-    MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector3,
+    BufferGeometry, Color, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments, Mesh,
+    MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene,
 } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { SphereGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';

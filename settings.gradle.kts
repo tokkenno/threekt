@@ -28,6 +28,7 @@ dependencyResolutionManagement {
     }
 }
 
+include(":engine:math")
 include(":engine:core")
 include(":engine:controls")
 include(":engine:exporters")

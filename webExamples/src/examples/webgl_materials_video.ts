@@ -1,8 +1,9 @@
 import { BoxGeometry } from 'threekt/geometry';
 import {
-    Color, ColorSpace, DirectionalLight, Euler, Float32BufferAttribute, Mesh, MeshPhongMaterial,
-    PerspectiveCamera, Scene, VideoTexture,
+    Color, ColorSpace, DirectionalLight, Float32BufferAttribute, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
+    VideoTexture,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 // Sintel, Blender Foundation, from the Three.js example.
 import videoUrl from './assets/sintel.webm?url';

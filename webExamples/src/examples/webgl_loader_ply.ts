@@ -1,6 +1,7 @@
 import {
-    Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene, Vector3,
+    Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { PlaneGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { PLYLoader } from 'threekt/loaders';

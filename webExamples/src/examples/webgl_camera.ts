@@ -1,7 +1,8 @@
 import {
-    BufferGeometry, Color, Euler, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, OrthographicCamera,
+    BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, OrthographicCamera,
     PerspectiveCamera, Points, PointsMaterial, Scene,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { CameraHelper } from 'threekt/helpers';
 import { SphereGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

@@ -1,7 +1,7 @@
 import {
     AmbientLight, Color, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight, Scene, Uniform, Uniforms,
-    Vector2,
 } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { TorusKnotGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';

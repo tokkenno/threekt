@@ -12,8 +12,10 @@ import com.aitorgf.threekt.math.Quaternion
 import com.aitorgf.threekt.math.Sphere
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import kotlin.js.JsExport
+import com.aitorgf.threekt.math.fromBufferAttribute
+import com.aitorgf.threekt.math.setFromBufferAttribute
 import com.aitorgf.threekt.utils.arrayNeedsUint32
+import kotlin.js.JsExport
 import kotlin.js.JsName
 import kotlin.jvm.JvmName
 import kotlin.math.sqrt

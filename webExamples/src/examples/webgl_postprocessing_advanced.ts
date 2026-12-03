@@ -1,7 +1,8 @@
 import {
-    Color, DirectionalLight, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, Scene,
-    Uniform, Uniforms, Vector2
+    Color, DirectionalLight, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, Scene, Uniform,
+    Uniforms,
 } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import head from './assets/lee-perry-smith/LeePerrySmith.glb?url';
 import castle from './assets/cube/SwedishRoyalCastle/pz.jpg?url';

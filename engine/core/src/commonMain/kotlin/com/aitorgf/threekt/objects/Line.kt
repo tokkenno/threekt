@@ -2,16 +2,18 @@ package com.aitorgf.threekt.objects
 
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
+import com.aitorgf.threekt.core.Intersection
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.materials.Material
-import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.math.Frustum
-import com.aitorgf.threekt.core.Intersection
-import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Ray
 import com.aitorgf.threekt.math.Sphere
+import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.fromBufferAttribute
+import com.aitorgf.threekt.math.intersectsObject
 import kotlin.js.JsExport
 
 /** A continuous line through the vertices of a [BufferGeometry], drawn with a [Material]. */

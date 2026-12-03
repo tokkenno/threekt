@@ -1,4 +1,4 @@
-import { type PerspectiveCamera,type Scene } from 'threekt';
+import { type PerspectiveCamera, type Scene } from 'threekt';
 import { type WebGLRenderer } from 'threekt/render-gl';
 
 /** Draws two scenes with the same full-canvas projection and a gap between the scissor rectangles. */

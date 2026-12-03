@@ -1,7 +1,8 @@
 import {
-    Euler, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PerspectiveCamera,
-    Scene, Side, Uniform,
+    Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PerspectiveCamera, Scene, Side,
+    Uniform,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { RawShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { addSliders } from './addSliders';
 import { fitPerspective } from './fitPerspective';

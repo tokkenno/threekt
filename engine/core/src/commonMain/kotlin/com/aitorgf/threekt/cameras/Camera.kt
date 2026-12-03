@@ -4,7 +4,7 @@ import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Quaternion
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.CoordinateSystem
 import kotlin.js.JsExport
 
 /**

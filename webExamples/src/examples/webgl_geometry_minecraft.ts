@@ -1,7 +1,8 @@
 import {
     AmbientLight, BufferGeometry, BufferGeometryUtils, Color, DirectionalLight, Mesh, MeshLambertMaterial,
-    PerspectiveCamera, Scene, Side, TextureFilter, Vector3,
+    PerspectiveCamera, Scene, Side, TextureFilter,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { PlaneGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import atlas from './assets/minecraft-atlas.png';

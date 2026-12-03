@@ -1,7 +1,8 @@
 import {
     AmbientLight, Color, DirectionalLight, LineBasicMaterial, LineSegments, Mesh, MeshPhongMaterial,
-    PerspectiveCamera, Scene, Vector3, type Plane,
+    PerspectiveCamera, Scene,
 } from 'threekt';
+import { Vector3, type Plane } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { EdgesGeometry, PlaneGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

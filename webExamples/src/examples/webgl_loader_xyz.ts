@@ -1,6 +1,5 @@
-import {
-    Euler, PerspectiveCamera, Points, PointsMaterial, Scene, Vector3,
-} from 'threekt';
+import { PerspectiveCamera, Points, PointsMaterial, Scene } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { XYZLoader } from 'threekt/loaders';
 import helixUrl from './assets/helix_201.xyz?url';

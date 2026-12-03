@@ -1,7 +1,8 @@
 import {
-    AmbientLight, Color, DirectionalLight, Euler, Mesh, MeshBasicMaterial, MeshPhongMaterial,
-    PerspectiveCamera, Raycaster, Scene, Vector2, Vector3,
+    AmbientLight, Color, DirectionalLight, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, Raycaster,
+    Scene,
 } from 'threekt';
+import { Euler, Vector2, Vector3 } from 'threekt/math';
 import { BoxGeometry, PlaneGeometry } from 'threekt/geometry';
 import { GridHelper } from 'threekt/helpers';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

@@ -1,7 +1,7 @@
 import {
-    BufferGeometry, Color, ColorSpace, Euler, Float32BufferAttribute, Line, LineBasicMaterial,
-    PerspectiveCamera, Scene, Vector3,
+    BufferGeometry, Color, ColorSpace, Float32BufferAttribute, Line, LineBasicMaterial, PerspectiveCamera, Scene,
 } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { CatmullRomCurve3 } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { followPointer } from './exampleControls';

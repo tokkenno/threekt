@@ -8,7 +8,7 @@ import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.LineSegments
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.CoordinateSystem
 import kotlin.js.JsExport
 
 /** Displays a camera's frustum in world space. Add it to the scene root and call [update] after camera changes. */

@@ -1,7 +1,8 @@
 import {
-    AmbientLight, BufferGeometry, Color, DirectionalLight, Euler, Float32BufferAttribute, Group, Mesh,
-    MeshPhongMaterial, PerspectiveCamera, Points, PointsMaterial, Scene,
+    AmbientLight, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Group, Mesh, MeshPhongMaterial,
+    PerspectiveCamera, Points, PointsMaterial, Scene,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { BoxGeometry, CylinderGeometry } from 'threekt/geometry';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { OBJExporter } from 'threekt/exporters';

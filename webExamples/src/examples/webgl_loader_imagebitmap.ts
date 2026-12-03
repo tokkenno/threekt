@@ -1,7 +1,6 @@
 import { BoxGeometry } from 'threekt/geometry';
-import {
-    Color, Euler, Group, ImageTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3,
-} from 'threekt';
+import { Color, Group, ImageTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { GridHelper } from 'threekt/helpers';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import earthUrl from './assets/earth_atmos_2048.jpg?url';

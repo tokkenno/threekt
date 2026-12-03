@@ -1,7 +1,7 @@
 import {
-    AmbientLight, ArrayCamera, Color, DirectionalLight, Euler, Mesh, MeshPhongMaterial, PerspectiveCamera,
-    Scene,
+    AmbientLight, ArrayCamera, Color, DirectionalLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { CylinderGeometry, PlaneGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 

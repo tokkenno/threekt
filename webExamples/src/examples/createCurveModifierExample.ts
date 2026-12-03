@@ -1,9 +1,9 @@
 import { BoxGeometry, CatmullRomCurve3 } from 'threekt/geometry';
 import {
-    BufferGeometry, Color, ColorSpace, DataTexture, Float32BufferAttribute, InstancedBufferAttribute,
-    InstancedMesh, LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Uniform,
-    Uniforms, Vector3,
+    BufferGeometry, Color, ColorSpace, DataTexture, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh,
+    LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Uniform, Uniforms,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { FontLoader, TextGeometry } from 'threekt/loaders';

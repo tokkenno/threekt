@@ -2,7 +2,8 @@ import {
     BoxGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, OctahedronGeometry, PlaneGeometry,
     SphereGeometry, TorusGeometry, TorusKnotGeometry,
 } from 'threekt/geometry';
-import { Vector2, type BufferGeometry } from 'threekt';
+import { type BufferGeometry } from 'threekt';
+import { Vector2 } from 'threekt/math';
 
 function drawUVs(geometry: BufferGeometry, size: number) {
     const chart = document.createElement('canvas');

@@ -1,7 +1,8 @@
 import {
-    Blending, BufferGeometry, Euler, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh,
-    PerspectiveCamera, Points, PointsMaterial, Scene, Usage, Vector3,
+    Blending, BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh,
+    PerspectiveCamera, Points, PointsMaterial, Scene, Usage,
 } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { BoxGeometry } from 'threekt/geometry';
 import { BoxHelper } from 'threekt/helpers';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';

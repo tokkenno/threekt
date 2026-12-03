@@ -1,6 +1,5 @@
-import {
-    Color, DirectionalLight, FogExp2, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene, Vector3,
-} from 'threekt';
+import { Color, DirectionalLight, FogExp2, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { GridHelper } from 'threekt/helpers';
 import { SphereGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

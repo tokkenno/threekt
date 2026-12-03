@@ -1,5 +1,6 @@
 import { DomInputSurface, TrackballControls } from 'threekt/controls';
-import { Matrix4, Object3D, PerspectiveCamera, Quaternion, Vector3, type Camera } from 'threekt';
+import { Object3D, PerspectiveCamera, type Camera } from 'threekt';
+import { Matrix4, Quaternion, Vector3 } from 'threekt/math';
 
 function matrixCss(matrix: Matrix4, camera: boolean) {
     const elements = Array.from(matrix.elements, (value, index) => {

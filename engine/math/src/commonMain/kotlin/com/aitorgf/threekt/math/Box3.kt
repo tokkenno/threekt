@@ -1,10 +1,5 @@
 package com.aitorgf.threekt.math
 
-import com.aitorgf.threekt.core.BufferAttribute
-import com.aitorgf.threekt.core.Object3D
-import com.aitorgf.threekt.objects.Line
-import com.aitorgf.threekt.objects.Mesh
-import com.aitorgf.threekt.objects.Points
 import kotlin.js.JsExport
 import kotlin.js.JsName
 import kotlin.math.abs
@@ -170,54 +165,6 @@ class Box3(
         val point = Vector3()
         for (offset in array.indices step 3) expandByPoint(point.fromArray(array, offset))
         return this
-    }
-
-    /**
-     * Sets the upper and lower bounds of this box so it encloses the position data in the given buffer
-     * attribute. Returns this instance.
-     */
-    fun setFromBufferAttribute(attribute: BufferAttribute): Box3 {
-        makeEmpty()
-        val point = Vector3()
-        repeat(attribute.count) { expandByPoint(point.fromBufferAttribute(attribute, it)) }
-        return this
-    }
-
-    /**
-     * Replaces this box with the world-space bounds of mesh vertices under [object3D]. With [precise],
-     * transforms each vertex before measuring the bounds. Returns this box.
-     */
-    fun setFromObject(object3D: Object3D, precise: Boolean = false): Box3 =
-        makeEmpty().expandByObject(object3D, precise)
-
-    /**
-     * Expands this box to include the world-space bounds of the meshes, lines, and points under
-     * [object3D]. With [precise], transforms each vertex before measuring the bounds. Returns this box.
-     */
-    fun expandByObject(object3D: Object3D, precise: Boolean = false): Box3 {
-        var root = object3D
-        while (root.parent != null) root = checkNotNull(root.parent)
-        root.updateMatrixWorld()
-        object3D.traverse { expandByNode(it, precise) }
-        return this
-    }
-
-    private fun expandByNode(node: Object3D, precise: Boolean) {
-        val geometry = when (node) {
-            is Mesh -> node.geometry
-            is Line -> node.geometry
-            is Points -> node.geometry
-            else -> null
-        }
-        val positions = geometry?.getAttribute("position")
-        if (positions != null) {
-            if (precise) {
-                val point = Vector3()
-                repeat(positions.count) { expandByPoint(point.fromBufferAttribute(positions, it).applyMatrix4(node.matrixWorld)) }
-            } else {
-                union(Box3().setFromBufferAttribute(positions).applyMatrix4(node.matrixWorld))
-            }
-        }
     }
 
     /** Returns `true` if the given bounding sphere intersects with this bounding box. */

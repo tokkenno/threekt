@@ -1,8 +1,8 @@
 import {
-    BufferGeometry, Color, ColorSpace, Euler, Float32BufferAttribute, Fog, GpuType,
-    ImageTexture, Int16BufferAttribute, Mesh, PerspectiveCamera, Scene, Side,
-    Uniform, Uniforms,
+    BufferGeometry, Color, ColorSpace, Float32BufferAttribute, Fog, GpuType, ImageTexture, Int16BufferAttribute,
+    Mesh, PerspectiveCamera, Scene, Side, Uniform, Uniforms,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { GLSLVersion, ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import crateUrl from './assets/crate.gif?url';
 import checkerboardUrl from './assets/FloorsCheckerboard_S_Diffuse.jpg?url';

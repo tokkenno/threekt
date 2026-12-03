@@ -1,8 +1,8 @@
 import { BoxGeometry, EdgesGeometry, ExtrudeGeometry, Path, Shape } from 'threekt/geometry';
 import {
-    Color, HemisphereLight, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial, PerspectiveCamera,
-    Scene, Vector2,
+    Color, HemisphereLight, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene,
 } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { cssPanel, exampleCss3d } from './exampleCss3d';

@@ -1,6 +1,5 @@
 package com.aitorgf.threekt.math
 
-import com.aitorgf.threekt.core.BufferAttribute
 import kotlin.math.*
 import kotlin.random.Random
 import kotlin.js.JsExport
@@ -10,7 +9,7 @@ import kotlin.js.JsName
  * A mutable quaternion with components [x], [y], [z], and [w]. Rotation operations expect unit
  * quaternions. The default value represents the identity rotation.
  *
- * Every change runs the callback registered with [onChange], which [com.aitorgf.threekt.core.Object3D]
+ * Every change runs the callback registered with [onChange], which `Object3D`
  * uses to keep its `rotation` in sync. [equals] compares the components, as the Three.js `equals()`.
  */
 @JsExport
@@ -271,9 +270,11 @@ class Quaternion(x: Double = 0.0, y: Double = 0.0, z: Double = 0.0, w: Double = 
 
     /**
      * Registers [callback] to run after every change of the components, replacing the previous callback.
-     * Three.js calls this internal method `_onChange`. Returns this instance.
+     * Three.js calls this internal method `_onChange`. It is public because `Object3D`, in the core module,
+     * uses it to keep its quaternion and rotation in sync, so do not replace the callback of an object's
+     * quaternion. Returns this instance.
      */
-    internal fun onChange(callback: () -> Unit): Quaternion {
+    fun onChange(callback: () -> Unit): Quaternion {
         onChangeCallback = callback
         return this
     }
@@ -284,11 +285,6 @@ class Quaternion(x: Double = 0.0, y: Double = 0.0, z: Double = 0.0, w: Double = 
     override fun hashCode(): Int = listOf(xValue, yValue, zValue, wValue).hashCode()
 
     override fun toString(): String = "Quaternion(x=$xValue, y=$yValue, z=$zValue, w=$wValue)"
-
-    /** Sets the components of this quaternion from the given buffer attribute. Returns this instance. */
-    fun fromBufferAttribute(attribute: BufferAttribute, index: Int): Quaternion {
-        return set(attribute.getX(index), attribute.getY(index), attribute.getZ(index), attribute.getW(index))
-    }
 
 
     companion object {

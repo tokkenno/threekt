@@ -1,7 +1,8 @@
 import {
-    AmbientLight, Color, ColorSpace, Euler, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight, Scene,
-    Side, Vector2, Vector3, Wrapping, type BufferGeometry,
+    AmbientLight, Color, ColorSpace, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight, Scene, Side, Wrapping,
+    type BufferGeometry,
 } from 'threekt';
+import { Euler, Vector2, Vector3 } from 'threekt/math';
 import {
     BoxGeometry, CapsuleGeometry, CircleGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry,
     OctahedronGeometry, ParametricFunctions, ParametricGeometry, PlaneGeometry, RingGeometry, SphereGeometry,

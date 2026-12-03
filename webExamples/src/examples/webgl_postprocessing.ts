@@ -1,4 +1,5 @@
-import { Uniform, Uniforms, Vector2 } from 'threekt';
+import { Uniform, Uniforms } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import { createPostprocessingCloud } from './createPostprocessingCloud';
 import { fitPerspective } from './fitPerspective';

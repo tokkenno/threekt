@@ -1,4 +1,5 @@
-import { Uniform, Uniforms, Vector2, type Camera, type Scene } from 'threekt';
+import { Uniform, Uniforms, type Camera, type Scene } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { RenderTargetType, WebGLRenderTarget, type WebGLRenderer } from 'threekt/render-gl';
 import { addSliders } from './addSliders';
 import { examplePanel } from './exampleControls';

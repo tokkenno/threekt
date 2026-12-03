@@ -30,6 +30,7 @@ jobs:
       - name: Run engine tests
         run: >-
           ./gradlew
+          :engine:math:jvmTest :engine:math:jsTest
           :engine:core:jvmTest :engine:core:jsTest
           :engine:controls:jvmTest :engine:controls:jsTest
           :engine:exporters:jvmTest :engine:exporters:jsTest

@@ -1,7 +1,4 @@
-import {
-    PerspectiveCamera, Uniform, Uniforms,
-    type Camera, type Scene
-} from 'threekt';
+import { PerspectiveCamera, Uniform, Uniforms, type Camera, type Scene } from 'threekt';
 import { RenderTargetType, WebGLRenderTarget, type WebGLRenderer } from 'threekt/render-gl';
 import { fullscreenPass, texturePass } from './fullscreenPass';
 

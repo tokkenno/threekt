@@ -1,6 +1,5 @@
-import {
-    AmbientLight, Color, DirectionalLight, Euler, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
-} from 'threekt';
+import { AmbientLight, Color, DirectionalLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { Euler } from 'threekt/math';
 import { BoxGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { dragMeshes } from './dragMeshes';

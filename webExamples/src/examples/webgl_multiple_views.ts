@@ -1,4 +1,5 @@
-import { Color, ColorSpace, PerspectiveCamera, Scene, Vector3 } from 'threekt';
+import { Color, ColorSpace, PerspectiveCamera, Scene } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { addColoredPolyhedra } from './coloredPolyhedra';
 

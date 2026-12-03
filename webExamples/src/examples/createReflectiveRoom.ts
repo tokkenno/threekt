@@ -1,7 +1,8 @@
 import {
-    AmbientLight, Color, DirectionalLight, Group, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial,
-    PerspectiveCamera, Plane, Scene, Uniform, Uniforms, Vector3, type BufferGeometry,
+    AmbientLight, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera,
+    Scene, Uniform, Uniforms, type BufferGeometry,
 } from 'threekt';
+import { Matrix4, Plane, Vector3 } from 'threekt/math';
 import {
     CircleGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, SphereGeometry,
 } from 'threekt/geometry';

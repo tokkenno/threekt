@@ -1,4 +1,5 @@
-import { ColorSpace, Mesh, PerspectiveCamera, Scene, Uniform, Uniforms, Vector2, Vector3, Wrapping } from 'threekt';
+import { ColorSpace, Mesh, PerspectiveCamera, Scene, Uniform, Uniforms, Wrapping } from 'threekt';
+import { Vector2, Vector3 } from 'threekt/math';
 import { TorusGeometry } from 'threekt/geometry';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import cloud from './assets/lava/cloud.png?url';

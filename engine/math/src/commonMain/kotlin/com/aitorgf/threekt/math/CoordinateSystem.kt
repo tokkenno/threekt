@@ -1,4 +1,4 @@
-package com.aitorgf.threekt.renderers
+package com.aitorgf.threekt.math
 
 import kotlin.js.JsExport
 

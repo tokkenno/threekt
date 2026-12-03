@@ -1,4 +1,5 @@
-import { Uniform, Uniforms, Vector2, type PerspectiveCamera, type Scene } from 'threekt';
+import { Uniform, Uniforms, type PerspectiveCamera, type Scene } from 'threekt';
+import { Vector2 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import { encodeSrgb, fullscreenPass } from './fullscreenPass';
 

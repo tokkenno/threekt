@@ -1,6 +1,5 @@
 package com.aitorgf.threekt.math
 
-import com.aitorgf.threekt.core.BufferAttribute
 import kotlin.math.sqrt
 import kotlin.js.JsExport
 import kotlin.js.JsName
@@ -72,13 +71,6 @@ sealed class MutableVector<V : MutableVector<V>> {
         require(offset >= 0 && offset <= array.size - dimension)
         for (index in 0 until dimension) array[offset + index] = this[index]
         return array
-    }
-
-    /** Reads the first [dimension] components of the attribute item at [index] into this vector. */
-    fun fromBufferAttribute(attribute: BufferAttribute, index: Int): V {
-        require(index in 0 until attribute.count && dimension <= attribute.itemSize)
-        for (component in 0 until dimension) this[component] = attribute.getComponent(index, component)
-        return self
     }
 
     /** Compares corresponding components using Kotlin double value equality. */

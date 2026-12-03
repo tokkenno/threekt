@@ -1,7 +1,7 @@
 import {
-    AmbientLight, Color, DirectionalLight, Mesh, MeshPhongMaterial, Object3D, PerspectiveCamera, Scene,
-    Vector3,
+    AmbientLight, Color, DirectionalLight, Mesh, MeshPhongMaterial, Object3D, PerspectiveCamera, project, Scene,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { AxesHelper } from 'threekt/helpers';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { SphereGeometry } from 'threekt/geometry';
@@ -60,7 +60,7 @@ export async function createExample(canvas: HTMLCanvasElement) {
             moon.position.set(Math.sin(seconds) * 5, 0, Math.cos(seconds) * 5);
             renderer.render(scene, camera);
             for (const { node, label } of labels) {
-                projected.setFromMatrixPosition(node.matrixWorld).project(camera);
+                project(projected.setFromMatrixPosition(node.matrixWorld), camera);
                 label.hidden = Math.abs(projected.z) > 1;
                 label.style.left = (projected.x + 1) * 50 + '%';
                 label.style.top = (1 - projected.y) * 50 + '%';

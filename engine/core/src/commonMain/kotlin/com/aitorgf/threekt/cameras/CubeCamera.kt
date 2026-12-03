@@ -3,7 +3,7 @@ package com.aitorgf.threekt.cameras
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.renderers.CoordinateSystem
+import com.aitorgf.threekt.math.CoordinateSystem
 
 /** Captures the six 90-degree views of a cube map from one world-space position. */
 class CubeCamera(var near: Double = 0.1, var far: Double = 2000.0) : Object3D() {

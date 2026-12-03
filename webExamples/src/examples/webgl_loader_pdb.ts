@@ -1,5 +1,6 @@
 import { BoxGeometry, IcosahedronGeometry } from 'threekt/geometry';
-import { Color, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene, Vector3 } from 'threekt';
+import { Color, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, project, Scene } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { DomInputSurface, TrackballControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { PDBLoader } from 'threekt/loaders';
@@ -107,7 +108,7 @@ export async function createExample(canvas: HTMLCanvasElement) {
             model.root.rotation.set(seconds * 0.4, seconds * 0.28, 0);
             renderer.render(scene, camera);
             for (const { mesh, label } of model.labels) {
-                projected.setFromMatrixPosition(mesh.matrixWorld).project(camera);
+                project(projected.setFromMatrixPosition(mesh.matrixWorld), camera);
                 label.hidden = Math.abs(projected.z) > 1;
                 label.style.left = `${(projected.x + 1) * 50}%`;
                 label.style.top = `${(1 - projected.y) * 50}%`;

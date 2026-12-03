@@ -1,4 +1,5 @@
-import { Color, Group, Mesh, MeshLambertMaterial, Plane, Side, Vector3 } from 'threekt';
+import { Color, Group, Mesh, MeshLambertMaterial, Side } from 'threekt';
+import { Plane, Vector3 } from 'threekt/math';
 import { SphereGeometry } from 'threekt/geometry';
 import { addSliders } from './addSliders';
 import { clippingPlaneHelper, clippingScene } from './clippingScene';

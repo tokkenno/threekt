@@ -1,8 +1,9 @@
 import { BoxHelper, GridHelper } from 'threekt/helpers';
 import {
-    BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh,
-    MeshPhongMaterial, PerspectiveCamera, PointLight, Scene, Vector3,
+    BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshPhongMaterial,
+    PerspectiveCamera, PointLight, Scene,
 } from 'threekt';
+import { Vector3 } from 'threekt/math';
 import { EdgesGeometry, OctahedronGeometry, WireframeGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import model from './assets/lee-perry-smith/LeePerrySmith.glb?url';

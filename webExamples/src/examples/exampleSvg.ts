@@ -1,4 +1,5 @@
-import { Matrix4, Vector3, type Camera, type Object3D } from 'threekt';
+import { type Camera, type Object3D } from 'threekt';
+import { Matrix4, Vector3 } from 'threekt/math';
 
 export const svgNamespace = 'http://www.w3.org/2000/svg';
 

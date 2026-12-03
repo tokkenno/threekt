@@ -1,4 +1,5 @@
-import { Color, ColorSpace, Matrix4, Side, Uniform, Uniforms, Vector2, type Texture } from 'threekt';
+import { Color, ColorSpace, Side, Uniform, Uniforms, type Texture } from 'threekt';
+import { Matrix4, Vector2 } from 'threekt/math';
 import { ShaderMaterial } from 'threekt/render-gl';
 import { encodeSrgb } from './fullscreenPass';
 

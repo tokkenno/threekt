@@ -1,4 +1,4 @@
-import { Vector2 } from 'threekt';
+import { Vector2 } from 'threekt/math';
 
 export function setPointer(canvas: HTMLCanvasElement, event: PointerEvent, target: Vector2) {
     const bounds = canvas.getBoundingClientRect();

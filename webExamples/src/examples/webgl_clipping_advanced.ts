@@ -1,8 +1,6 @@
 import { BoxGeometry, PlaneGeometry } from 'threekt/geometry';
-import {
-    Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D, Plane, Side,
-    Vector3,
-} from 'threekt';
+import { Color, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D, Side } from 'threekt';
+import { Matrix4, Plane, Vector3 } from 'threekt/math';
 import { clippingScene } from './clippingScene';
 import { addToggle, examplePanel } from './exampleControls';
 import { fitPerspective } from './fitPerspective';

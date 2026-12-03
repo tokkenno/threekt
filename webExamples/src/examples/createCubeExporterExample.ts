@@ -1,8 +1,9 @@
 import { BoxGeometry, PlaneGeometry } from 'threekt/geometry';
 import {
-    Color, DirectionalLight, Euler, Fog, HemisphereLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
+    Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
     Uint8BufferAttribute,
 } from 'threekt';
+import { Euler } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { GridHelper } from 'threekt/helpers';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

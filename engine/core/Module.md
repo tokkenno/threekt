@@ -1,6 +1,7 @@
 # Module threekt-core
 
-The renderer-agnostic engine: math, the scene graph, objects, cameras, lights, materials, textures and the
-`Renderer` interface. It never talks to a graphics API, so every renderer module builds on it.
+The renderer-agnostic engine: the scene graph, objects, cameras, lights, materials, textures, colors and the
+`Renderer` interface. It builds on `threekt-math` and adds the math members that need core types, such as
+`Box3.setFromObject` or `Vector3.project`, as extension functions. It never talks to a graphics API, so every renderer module builds on it.
 
 npm: `threekt` (or `threekt/core`). Gradle: `:engine:core`.

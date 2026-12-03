@@ -1,7 +1,6 @@
 import { BoxGeometry, CylinderGeometry, PolyhedronGeometry, SphereGeometry } from 'threekt/geometry';
-import {
-    Color, DirectionalLight, Euler, HemisphereLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
-} from 'threekt';
+import { Color, DirectionalLight, HemisphereLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { Euler } from 'threekt/math';
 import { DomInputSurface, OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 

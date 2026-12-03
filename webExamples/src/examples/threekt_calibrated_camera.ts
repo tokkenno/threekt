@@ -1,8 +1,6 @@
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'threekt/geometry';
-import {
-    CalibratedPerspectiveCamera, Color, Euler, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Vector2,
-    Vector3,
-} from 'threekt';
+import { CalibratedPerspectiveCamera, Color, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from 'threekt';
+import { Euler, Vector2, Vector3 } from 'threekt/math';
 import { CameraHelper, GridHelper } from 'threekt/helpers';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 

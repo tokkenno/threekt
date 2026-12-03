@@ -1,7 +1,8 @@
 import {
-    BufferGeometry, Color, Euler, Float32BufferAttribute, Fog, Line, LineDashedMaterial, LineSegments,
-    PerspectiveCamera, Scene, Vector3,
+    BufferGeometry, Color, Float32BufferAttribute, Fog, Line, LineDashedMaterial, LineSegments, PerspectiveCamera,
+    Scene,
 } from 'threekt';
+import { Euler, Vector3 } from 'threekt/math';
 import { CatmullRomCurve3 } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';

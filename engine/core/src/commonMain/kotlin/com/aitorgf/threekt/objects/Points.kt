@@ -1,18 +1,20 @@
 package com.aitorgf.threekt.objects
 
 import com.aitorgf.threekt.core.BufferGeometry
+import com.aitorgf.threekt.core.Intersection
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.materials.PointsMaterial
 import com.aitorgf.threekt.math.Frustum
-import com.aitorgf.threekt.core.Intersection
-import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Ray
 import com.aitorgf.threekt.math.Sphere
 import com.aitorgf.threekt.math.Vector3
-import kotlin.math.sqrt
+import com.aitorgf.threekt.math.fromBufferAttribute
+import com.aitorgf.threekt.math.intersectsObject
 import kotlin.js.JsExport
+import kotlin.math.sqrt
 
 /** Draws each vertex of a [BufferGeometry] as a point, typically with a [PointsMaterial]. */
 @JsExport

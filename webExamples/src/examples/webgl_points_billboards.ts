@@ -1,6 +1,6 @@
 import {
-    BufferGeometry, Color, ColorSpace, Float32BufferAttribute, FogExp2, PerspectiveCamera, Points,
-    PointsMaterial, Scene,
+    BufferGeometry, Color, ColorSpace, Float32BufferAttribute, FogExp2, PerspectiveCamera, Points, PointsMaterial,
+    Scene,
 } from 'threekt';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import discUrl from './assets/disc.png?url';

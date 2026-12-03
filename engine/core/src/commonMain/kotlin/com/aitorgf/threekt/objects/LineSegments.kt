@@ -5,6 +5,7 @@ import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.fromBufferAttribute
 import kotlin.js.JsExport
 
 /** Independent line segments between consecutive pairs of vertices. */
