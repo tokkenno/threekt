@@ -7,7 +7,7 @@ The goal is not to achieve a 1:1 port, but to modularize and write more maintain
 Project page: <https://tokkenno.github.io/threekt/>, with the [live examples](https://tokkenno.github.io/threekt/examples/) and the [API reference](https://tokkenno.github.io/threekt/api/).
 
 ## Motivations
-I've been working with Three.js for years, and although it's a great framework for the web, I've always run into a roadblock when trying to use it on certain platforms. Specifically, I currently need to render simulations in headless environments and record them, and it seems easier to me to port the engine itself than all the software I've built on top of it.
+I've been working with Three.js for years, and although it's a great framework for the web, I've always run into a roadblock when trying to use it to solve certain problems. Specifically, I currently need to render simulations in headless environments and record them, and it seems easier to me to port the engine itself than all the software I've built on top of it.
 
 For now, this project will be for personal use, and we’ll see how far I can get with the help of AI. If you find it useful for anything else, let me know, and we can see about building a more robust project. This is a WORK IN PROGRESS. Its use is discouraged.
 
@@ -23,11 +23,6 @@ npm start
 
 Vite prints both URLs. From another device on the same network, open
 `http://<development-machine-ip>:8080` or `https://<development-machine-ip>:8443`.
-
-HTTPS uses a self-signed certificate generated locally with OpenSSL. To avoid browser trust errors, trust
-the public certificate printed at startup on the device you are testing from, or set
-`THREEKT_HTTPS_CERT` and `THREEKT_HTTPS_KEY` to the absolute paths of your own PEM certificate and key
-before starting the app.
 
 To build the examples for production, run `npm run build`.
 
@@ -45,18 +40,17 @@ To build the examples for production, run `npm run build`.
 | Audio and its browser adapter | `:engine:audio` | `threekt/audio` |
 | WebGL 2 and OpenGL ES 3.0 rendering | `:engine:render:gl` | `threekt/render-gl` |
 
-The math module has no dependencies, and the core depends on it. Math members that need core types, such as
-`Box3.setFromObject` or `Vector3.project`, are static methods of core classes named after the module and the
-extended class, which take the math object first: `CoreVector3.project(vector, camera)` or
-`CoreBox3.setFromObject(box, object)`, in Kotlin and in JavaScript (imported from `threekt`).
+`engine/.dist/npm` (`:engine:dist:npm`) links every engine module in a single Kotlin/JS compilation with
+per-module granularity. That way the modules share one copy of the Kotlin runtime instead of each bundling
+their own. The `threekt` npm package contains one ES module per Kotlin runtime library
+(`kotlin-kotlin-stdlib.mjs`, …) and one per engine module (`threekt-core.mjs`, …), each with its own `.d.mts`
+TypeScript declarations.
 
-The four optional modules depend on the core. Loaders also use geometry for fonts and text extrusion.
-Kotlin package names remain the same, so Kotlin applications add Gradle dependencies for the modules they use.
+- `./gradlew :engine:dist:npm:npmDevelopmentPackage` writes the package to `engine/.dist/npm/build/packages/development`
+  (this is what `npm run build:engine` runs and what the workspace links).
+- `./gradlew :engine:dist:npm:npmProductionPackage` writes the minified package to `engine/.dist/npm/build/packages/production`
 
-Renderers depend on the core and implement its `Renderer` interface. Applications can pass a renderer instance
-to code that takes this interface. Scene render callbacks also receive it. The GL module owns the concrete renderer,
-platform contexts, render targets and GLSL shader materials. Future backends such as DirectX and Vulkan can live
-under `engine/render/` and implement the same contract.
+The current version is only compatible with browsers.
 
 ```ts
 import { PerspectiveCamera, Scene } from 'threekt';
@@ -66,23 +60,11 @@ const renderer = new WebGLRenderer(new WebGL2Context(canvas));
 renderer.render(new Scene(), new PerspectiveCamera());
 ```
 
-For JavaScript, `engine/.dist/npm` (`:engine:dist:npm`) links every engine module in a single Kotlin/JS compilation with
-per-module granularity. That way the modules share one copy of the Kotlin runtime instead of each bundling
-their own. The `threekt` npm package contains one ES module per Kotlin runtime library
-(`kotlin-kotlin-stdlib.mjs`, …) and one per engine module (`threekt-core.mjs`, …), each with its own `.d.mts`
-TypeScript declarations.
-
-- `./gradlew :engine:dist:npm:npmDevelopmentPackage` writes the package to `engine/.dist/npm/build/packages/development`
-  (this is what `npm run build:engine` runs and what the workspace links).
-- `./gradlew :engine:dist:npm:npmProductionPackage` writes the minified package to `engine/.dist/npm/build/packages/production`.
-
 ## Run the JVM examples
 
 ```sh
 ./gradlew :jvmExamples:run
 ```
-
-The menu lists the available examples. To open one directly, pass its upstream ID, for example `./gradlew :jvmExamples:run --args="--example webgl_buffergeometry_rawshader"`.
 
 ### Parameters
 - `--headless` runs without a window.
@@ -106,9 +88,3 @@ Can run the JVM app without a window to render offscreen and save a screenshot.
 
 `./gradlew :dokkaGenerate` writes the API reference of every engine module to `build/dokka/html`. Each module
 describes itself in the `Module.md` next to its build script.
-
-## Project page
-
-The `Pages` workflow publishes the front page in `site/`, the API reference under `api/` and the web examples
-under `examples/` to GitHub Pages on every push to `master`. In the repository settings, Pages must use
-**GitHub Actions** as its source.
