@@ -1,7 +1,7 @@
 # Renderer module architecture
 
 `engine/math` owns the pure math and has no dependencies. `engine/core` depends on it and owns the
-renderer-independent scene graph, data, colors, and the math extensions that take core types. The `Renderer` interface provides
+renderer-independent scene graph, data, colors, and the static `Core*` math members that take core types. The `Renderer` interface provides
 `render(scene, camera)` and `dispose()`. Render callbacks receive the renderer instance through this interface.
 `CubeCamera.update` supplies face cameras through a callback, so attachment allocation and rendering stay with
 the backend.

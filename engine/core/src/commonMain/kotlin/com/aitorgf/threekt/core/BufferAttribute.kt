@@ -1,10 +1,10 @@
 package com.aitorgf.threekt.core
 
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.Matrix3
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
 import kotlin.js.JsExport
 import kotlin.math.floor
 
@@ -207,13 +207,13 @@ abstract class BufferAttribute(
         if (itemSize == 2) {
             val vector = Vector2()
             for (i in 0 until count) {
-                vector.fromBufferAttribute(this, i).applyMatrix3(m)
+                CoreMutableVector.fromBufferAttribute(vector, this, i).applyMatrix3(m)
                 setXY(i, vector.x, vector.y)
             }
         } else if (itemSize == 3) {
             val vector = Vector3()
             for (i in 0 until count) {
-                vector.fromBufferAttribute(this, i).applyMatrix3(m)
+                CoreMutableVector.fromBufferAttribute(vector, this, i).applyMatrix3(m)
                 setXYZ(i, vector.x, vector.y, vector.z)
             }
         }
@@ -224,7 +224,7 @@ abstract class BufferAttribute(
     fun applyMatrix4(m: Matrix4): BufferAttribute {
         val vector = Vector3()
         for (i in 0 until count) {
-            vector.fromBufferAttribute(this, i).applyMatrix4(m)
+            CoreMutableVector.fromBufferAttribute(vector, this, i).applyMatrix4(m)
             setXYZ(i, vector.x, vector.y, vector.z)
         }
         return this
@@ -234,7 +234,7 @@ abstract class BufferAttribute(
     fun applyNormalMatrix(m: Matrix3): BufferAttribute {
         val vector = Vector3()
         for (i in 0 until count) {
-            vector.fromBufferAttribute(this, i).applyNormalMatrix(m)
+            CoreMutableVector.fromBufferAttribute(vector, this, i).applyNormalMatrix(m)
             setXYZ(i, vector.x, vector.y, vector.z)
         }
         return this
@@ -244,7 +244,7 @@ abstract class BufferAttribute(
     fun transformDirection(m: Matrix4): BufferAttribute {
         val vector = Vector3()
         for (i in 0 until count) {
-            vector.fromBufferAttribute(this, i).transformDirection(m)
+            CoreMutableVector.fromBufferAttribute(vector, this, i).transformDirection(m)
             setXYZ(i, vector.x, vector.y, vector.z)
         }
         return this

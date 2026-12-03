@@ -2,9 +2,8 @@ package com.aitorgf.threekt.cameras
 
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.CoordinateSystem
+import com.aitorgf.threekt.math.CoreVector3
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.project
-import com.aitorgf.threekt.math.unproject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -19,11 +18,11 @@ class CubeCameraTest {
 
         cube.update { face, camera ->
             val direction = camera.getWorldDirection(Vector3())
-            val near = direction.copy().multiplyScalar(2.0).project(camera)
-            val far = direction.copy().multiplyScalar(10.0).project(camera)
+            val near = CoreVector3.project(direction.copy().multiplyScalar(2.0), camera)
+            val far = CoreVector3.project(direction.copy().multiplyScalar(10.0), camera)
             assertEquals(1.0, near.z, 1e-12, face.name)
             assertEquals(0.0, far.z, 1e-12, face.name)
-            assertEquals(0.0, far.unproject(camera).distanceTo(direction.multiplyScalar(10.0)), 1e-12)
+            assertEquals(0.0, CoreVector3.unproject(far, camera).distanceTo(direction.multiplyScalar(10.0)), 1e-12)
         }
     }
 
@@ -34,8 +33,8 @@ class CubeCameraTest {
             cube.coordinateSystem = system
             cube.update { _, _ -> }
             val sign = if (system == CoordinateSystem.WebGL) 1.0 else -1.0
-            val upOnPositiveY = Vector3(0.0, 1.0, -sign).project(cube.getCamera(CubeCamera.Face.PositiveY))
-            val upOnNegativeY = Vector3(0.0, -1.0, sign).project(cube.getCamera(CubeCamera.Face.NegativeY))
+            val upOnPositiveY = CoreVector3.project(Vector3(0.0, 1.0, -sign), cube.getCamera(CubeCamera.Face.PositiveY))
+            val upOnNegativeY = CoreVector3.project(Vector3(0.0, -1.0, sign), cube.getCamera(CubeCamera.Face.NegativeY))
             assertEquals(1.0, upOnPositiveY.y, 1e-12)
             assertEquals(1.0, upOnNegativeY.y, 1e-12)
         }
@@ -61,7 +60,7 @@ class CubeCameraTest {
                 assertEquals(system, camera.coordinateSystem)
                 assertEquals(root.position, Vector3().setFromMatrixPosition(camera.matrixWorld))
 
-                val nearCenter = root.position.copy().add(expectedDirection).project(camera)
+                val nearCenter = CoreVector3.project(root.position.copy().add(expectedDirection), camera)
                 assertEquals(0.0, nearCenter.x, 1e-12)
                 assertEquals(0.0, nearCenter.y, 1e-12)
                 assertEquals(if (system == CoordinateSystem.WebGL) -1.0 else 0.0, nearCenter.z, 1e-12)

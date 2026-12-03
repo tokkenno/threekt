@@ -1,8 +1,8 @@
 package com.aitorgf.threekt.exporters
 
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
 import com.aitorgf.threekt.objects.Mesh
 import kotlin.js.JsExport
 
@@ -56,9 +56,9 @@ class STLExporter {
             val matrix = node.matrixWorld
             val size = indices?.count ?: position.count
             for (i in 0 until size - 2 step 3) {
-                a.fromBufferAttribute(position, indices?.getX(i)?.toInt() ?: i).applyMatrix4(matrix)
-                b.fromBufferAttribute(position, indices?.getX(i + 1)?.toInt() ?: i + 1).applyMatrix4(matrix)
-                c.fromBufferAttribute(position, indices?.getX(i + 2)?.toInt() ?: i + 2).applyMatrix4(matrix)
+                CoreMutableVector.fromBufferAttribute(a, position, indices?.getX(i)?.toInt() ?: i).applyMatrix4(matrix)
+                CoreMutableVector.fromBufferAttribute(b, position, indices?.getX(i + 1)?.toInt() ?: i + 1).applyMatrix4(matrix)
+                CoreMutableVector.fromBufferAttribute(c, position, indices?.getX(i + 2)?.toInt() ?: i + 2).applyMatrix4(matrix)
                 normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize()
                 action(a, b, c, normal)
             }

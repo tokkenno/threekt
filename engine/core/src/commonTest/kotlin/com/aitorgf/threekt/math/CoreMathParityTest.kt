@@ -30,7 +30,7 @@ class CoreMathParityTest {
         val frustums = FrustumArray().setFromArrayCamera(listOf(left, right))
         assertTrue(frustums.intersectsObject(mesh))
         assertTrue(frustums.copy().intersectsObject(mesh))
-        assertComponents(doubleArrayOf(9.5, -0.5, -5.5), Box3().setFromObject(mesh, true).min.toArray())
+        assertComponents(doubleArrayOf(9.5, -0.5, -5.5), CoreBox3.setFromObject(Box3(), mesh, true).min.toArray())
         frustums.setFromArrayCamera(listOf(left))
         assertFalse(frustums.intersectsObject(mesh))
     }

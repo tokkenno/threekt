@@ -38,13 +38,13 @@ class FrustumArray {
      * Returns `true` if the 3D object's bounding sphere is intersecting any cached frustum.
      * [FrustumArray.setFromArrayCamera] must be called once per render before this method.
      */
-    fun intersectsObject(object3D: Object3D): Boolean = anyFrustum { it.intersectsObject(object3D) }
+    fun intersectsObject(object3D: Object3D): Boolean = anyFrustum { CoreFrustum.intersectsObject(it, object3D) }
 
     /**
      * Returns `true` if the given sprite is intersecting any cached frustum.
      * [FrustumArray.setFromArrayCamera] must be called once per render before this method.
      */
-    fun intersectsSprite(sprite: Sprite): Boolean = anyFrustum { it.intersectsSprite(sprite) }
+    fun intersectsSprite(sprite: Sprite): Boolean = anyFrustum { CoreFrustum.intersectsSprite(it, sprite) }
 
     /**
      * Returns `true` if the given bounding sphere is intersecting any cached frustum.

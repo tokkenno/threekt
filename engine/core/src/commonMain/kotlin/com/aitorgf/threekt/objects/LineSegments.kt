@@ -4,8 +4,8 @@ import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.materials.Material
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
 import kotlin.js.JsExport
 
 /** Independent line segments between consecutive pairs of vertices. */
@@ -28,7 +28,8 @@ open class LineSegments(
         var distance = 0.0
         for (index in 0 until position.count - 1 step 2) {
             distances[index] = distance.toFloat()
-            distance += start.fromBufferAttribute(position, index).distanceTo(end.fromBufferAttribute(position, index + 1))
+            CoreMutableVector.fromBufferAttribute(start, position, index)
+            distance += start.distanceTo(CoreMutableVector.fromBufferAttribute(end, position, index + 1))
             distances[index + 1] = distance.toFloat()
         }
         geometry.setAttribute("lineDistance", Float32BufferAttribute(distances, 1))

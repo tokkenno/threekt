@@ -3,11 +3,11 @@ package com.aitorgf.threekt.core
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.math.CoordinateSystem
+import com.aitorgf.threekt.math.CoreVector3
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Ray
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.unproject
 import kotlin.js.JsExport
 import kotlin.js.JsName
 
@@ -91,11 +91,11 @@ class Raycaster(
             val front = if (camera.reversedDepth) high else low
             val back = if (camera.reversedDepth) low else high
             val z = front + (back - front) * -camera.near / (camera.far - camera.near)
-            ray.origin.set(coords.x, coords.y, z).unproject(camera)
+            CoreVector3.unproject(ray.origin.set(coords.x, coords.y, z), camera)
             ray.direction.set(0.0, 0.0, -1.0).transformDirection(camera.matrixWorld)
         } else {
             ray.origin.setFromMatrixPosition(camera.matrixWorld)
-            ray.direction.set(coords.x, coords.y, 0.5).unproject(camera).sub(ray.origin).normalize()
+            CoreVector3.unproject(ray.direction.set(coords.x, coords.y, 0.5), camera).sub(ray.origin).normalize()
         }
         this.camera = camera
     }

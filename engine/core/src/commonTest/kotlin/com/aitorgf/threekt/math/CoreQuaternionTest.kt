@@ -15,7 +15,7 @@ class CoreQuaternionTest {
         assertSame(array, Quaternion.multiplyQuaternionsFlat(array, 1, array, 1, array, 5))
         assertContentEquals(doubleArrayOf(99.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0), array)
         val attribute = Float32BufferAttribute(floatArrayOf(0f, 0f, 0f, 1f, 99f, 0f, 0f, 1f, 0f, 99f), 5)
-        assertEquals(Quaternion(0.0, 0.0, 1.0, 0.0), Quaternion().fromBufferAttribute(attribute, 1))
+        assertEquals(Quaternion(0.0, 0.0, 1.0, 0.0), CoreQuaternion.fromBufferAttribute(Quaternion(), attribute, 1))
         assertEquals(a.copy().multiply(b), b.copy().premultiply(a))
     }
 }

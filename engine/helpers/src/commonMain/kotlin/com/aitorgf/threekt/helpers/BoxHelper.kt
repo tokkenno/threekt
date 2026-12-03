@@ -5,7 +5,7 @@ import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.math.Box3
-import com.aitorgf.threekt.math.setFromObject
+import com.aitorgf.threekt.math.CoreBox3
 import com.aitorgf.threekt.objects.LineSegments
 import kotlin.js.JsExport
 import kotlin.js.JsName
@@ -32,7 +32,7 @@ class BoxHelper(obj: Object3D? = null, color: Int = 0xffff00) :
 
     /** Measures object again and moves the box corners. Has no effect when the bounds are empty. */
     fun update() {
-        obj?.let { box.setFromObject(it) }
+        obj?.let { CoreBox3.setFromObject(box, it) }
         if (box.isEmpty()) return
         val min = box.min
         val max = box.max

@@ -8,12 +8,12 @@ import com.aitorgf.threekt.core.Intersection
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.materials.SpriteMaterial
+import com.aitorgf.threekt.math.CoreFrustum
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Triangle
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.intersectsSprite
 import kotlin.js.JsExport
 import kotlin.math.cos
 import kotlin.math.sin
@@ -66,7 +66,7 @@ class Sprite(var material: SpriteMaterial = SpriteMaterial()) : Object3D() {
 
     /** Tests the bounding sphere of this sprite against [frustum], as the renderer does for culling. */
     @JsExport.Ignore
-    override fun intersectsFrustum(frustum: Frustum): Boolean = frustum.intersectsSprite(this)
+    override fun intersectsFrustum(frustum: Frustum): Boolean = CoreFrustum.intersectsSprite(frustum, this)
 
     /**
      * Adds a hit when the ray crosses the camera-facing quad of this sprite, with the UV at the hit point.

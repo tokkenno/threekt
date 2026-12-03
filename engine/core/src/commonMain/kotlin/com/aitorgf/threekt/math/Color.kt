@@ -317,7 +317,7 @@ data class Color(var r: Double, var g: Double, var b: Double) {
 
     /** Sets the components of this color from the given buffer attribute. Returns this instance. */
     fun fromBufferAttribute(attribute: BufferAttribute, index: Int): Color =
-        setFromVector3(Vector3().fromBufferAttribute(attribute, index))
+        setFromVector3(CoreMutableVector.fromBufferAttribute(Vector3(), attribute, index))
 
 
     companion object {

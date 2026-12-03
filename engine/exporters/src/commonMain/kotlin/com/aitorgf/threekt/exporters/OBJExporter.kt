@@ -2,9 +2,9 @@ package com.aitorgf.threekt.exporters
 
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.Matrix3
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
 import com.aitorgf.threekt.objects.Line
 import com.aitorgf.threekt.objects.LineSegments
 import com.aitorgf.threekt.objects.Mesh
@@ -35,7 +35,7 @@ class OBJExporter {
             val colors = if (node is Points) geometry.getAttribute("color") else null
             append("o ").append(node.name.replace('\n', ' ').replace('\r', ' ')).append('\n')
             for (i in 0 until position.count) {
-                point.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld)
+                CoreMutableVector.fromBufferAttribute(point, position, i).applyMatrix4(node.matrixWorld)
                 append("v ${point.x} ${point.y} ${point.z}")
                 if (colors != null) {
                     color.set(colors.getX(i), colors.getY(i), colors.getZ(i)).convertLinearToSRGB()
@@ -47,7 +47,7 @@ class OBJExporter {
             if (normal != null) {
                 normalMatrix.getNormalMatrix(node.matrixWorld)
                 for (i in 0 until normal.count) {
-                    point.fromBufferAttribute(normal, i).applyNormalMatrix(normalMatrix)
+                    CoreMutableVector.fromBufferAttribute(point, normal, i).applyNormalMatrix(normalMatrix)
                     append("vn ${point.x} ${point.y} ${point.z}\n")
                 }
             }

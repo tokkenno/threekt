@@ -7,13 +7,13 @@ import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.materials.Material
+import com.aitorgf.threekt.math.CoreFrustum
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Ray
 import com.aitorgf.threekt.math.Sphere
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
-import com.aitorgf.threekt.math.intersectsObject
 import kotlin.js.JsExport
 
 /** A continuous line through the vertices of a [BufferGeometry], drawn with a [Material]. */
@@ -54,7 +54,8 @@ open class Line(
         val distances = FloatArray(position.count)
         var distance = 0.0
         for (index in 1 until position.count) {
-            distance += start.fromBufferAttribute(position, index - 1).distanceTo(end.fromBufferAttribute(position, index))
+            CoreMutableVector.fromBufferAttribute(start, position, index - 1)
+            distance += start.distanceTo(CoreMutableVector.fromBufferAttribute(end, position, index))
             distances[index] = distance.toFloat()
         }
         geometry.setAttribute("lineDistance", Float32BufferAttribute(distances, 1))
@@ -79,7 +80,7 @@ open class Line(
 
     /** Tests the bounding sphere of this line against [frustum], as the renderer does for culling. */
     @JsExport.Ignore
-    override fun intersectsFrustum(frustum: Frustum): Boolean = frustum.intersectsObject(this)
+    override fun intersectsFrustum(frustum: Frustum): Boolean = CoreFrustum.intersectsObject(frustum, this)
 
     /**
      * Adds the segments that pass within [Raycaster.params] `Line.threshold` of the ray, after rejecting
@@ -129,8 +130,8 @@ open class Line(
             line: Line, raycaster: Raycaster, ray: Ray, thresholdSq: Double, a: Int, b: Int, i: Int,
         ): Intersection? {
             val position = line.geometry.getAttribute("position")!!
-            lineStart.fromBufferAttribute(position, a)
-            lineEnd.fromBufferAttribute(position, b)
+            CoreMutableVector.fromBufferAttribute(lineStart, position, a)
+            CoreMutableVector.fromBufferAttribute(lineEnd, position, b)
             val distSq = ray.distanceSqToSegment(lineStart, lineEnd, intersectPointOnRay, intersectPointOnSegment)
             if (distSq > thresholdSq) return null
             intersectPointOnRay.applyMatrix4(line.matrixWorld)

@@ -23,10 +23,10 @@ class CoreTriangleTest {
         assertSame(target, triangle.getInterpolation(point, Vector2(), Vector2(8.0, 0.0), Vector2(0.0, 4.0), target))
         assertEquals(Vector2(2.0, 1.0), target)
         val attribute = Float32BufferAttribute(floatArrayOf(0f, 0f, 8f, 0f, 0f, 4f), 2)
-        val out = Triangle.getInterpolatedAttribute(attribute, 0, 1, 2, weights, Vector4())
+        val out = CoreTriangle.getInterpolatedAttribute(attribute, 0, 1, 2, weights, Vector4())
         assertEquals(Vector4(2.0, 1.0, 0.0, 0.0), out)
         assertFailsWith<IllegalArgumentException> {
-            Triangle.getInterpolatedAttribute(attribute, 0, 1, 3, weights, out)
+            CoreTriangle.getInterpolatedAttribute(attribute, 0, 1, 3, weights, out)
         }
         assertNull(Triangle().getBarycoord(point, weights))
         assertEquals(Vector3(), weights)
@@ -35,7 +35,7 @@ class CoreTriangleTest {
     @Test
     fun closestTrianglePointHandlesFacesEdgesAndDegenerateVertices() {
         val attribute = Float32BufferAttribute(floatArrayOf(0f, 0f, 0f, 2f, 0f, 0f, 0f, 2f, 0f), 3)
-        val triangle = Triangle().setFromAttributeAndIndices(attribute, 0, 1, 2)
+        val triangle = CoreTriangle.setFromAttributeAndIndices(Triangle(), attribute, 0, 1, 2)
         assertEquals(2.0, triangle.getArea())
         assertEquals(Vector3(2.0 / 3.0, 2.0 / 3.0, 0.0), triangle.getMidpoint(Vector3()))
         assertEquals(1.0, triangle.getNormal(Vector3()).z)

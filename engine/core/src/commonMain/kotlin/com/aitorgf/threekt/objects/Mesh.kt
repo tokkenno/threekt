@@ -8,6 +8,9 @@ import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.materials.Side
+import com.aitorgf.threekt.math.CoreFrustum
+import com.aitorgf.threekt.math.CoreMutableVector
+import com.aitorgf.threekt.math.CoreTriangle
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Ray
@@ -15,9 +18,6 @@ import com.aitorgf.threekt.math.Sphere
 import com.aitorgf.threekt.math.Triangle
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
-import com.aitorgf.threekt.math.getInterpolatedAttribute
-import com.aitorgf.threekt.math.intersectsObject
 import kotlin.js.JsExport
 import kotlin.js.JsName
 
@@ -84,7 +84,7 @@ open class Mesh(
 
     /** Tests the bounding sphere of this mesh against [frustum], as the renderer does for culling. */
     @JsExport.Ignore
-    override fun intersectsFrustum(frustum: Frustum): Boolean = frustum.intersectsObject(this)
+    override fun intersectsFrustum(frustum: Frustum): Boolean = CoreFrustum.intersectsObject(frustum, this)
 
     /**
      * Writes the position of vertex [index] to [target], with the current morph target influences applied,
@@ -92,7 +92,7 @@ open class Mesh(
      */
     fun getVertexPosition(index: Int, target: Vector3): Vector3 {
         val position = geometry.getAttribute("position")!!
-        target.fromBufferAttribute(position, index)
+        CoreMutableVector.fromBufferAttribute(target, position, index)
         val morphPosition = geometry.morphAttributes["position"]
         val influences = morphTargetInfluences
         if (morphPosition != null && influences != null) {
@@ -100,7 +100,7 @@ open class Mesh(
             for ((i, morphAttribute) in morphPosition.withIndex()) {
                 val influence = influences[i]
                 if (influence == 0.0) continue
-                tempA.fromBufferAttribute(morphAttribute, index)
+                CoreMutableVector.fromBufferAttribute(tempA, morphAttribute, index)
                 if (geometry.morphTargetsRelative) {
                     morphA.addScaledVector(tempA, influence)
                 } else {
@@ -215,10 +215,10 @@ open class Mesh(
             val intersection = checkIntersection(mesh, material, raycaster, ray, vA, vB, vC, intersectionPoint) ?: return null
             val barycoord = Vector3()
             Triangle.getBarycoord(intersectionPoint, vA, vB, vC, barycoord)
-            if (uv != null) intersection.uv = Triangle.getInterpolatedAttribute(uv, a, b, c, barycoord, Vector2())
-            if (uv1 != null) intersection.uv1 = Triangle.getInterpolatedAttribute(uv1, a, b, c, barycoord, Vector2())
+            if (uv != null) intersection.uv = CoreTriangle.getInterpolatedAttribute(uv, a, b, c, barycoord, Vector2())
+            if (uv1 != null) intersection.uv1 = CoreTriangle.getInterpolatedAttribute(uv1, a, b, c, barycoord, Vector2())
             if (normal != null) {
-                val interpolated = Triangle.getInterpolatedAttribute(normal, a, b, c, barycoord, Vector3())
+                val interpolated = CoreTriangle.getInterpolatedAttribute(normal, a, b, c, barycoord, Vector3())
                 if (interpolated.dot(ray.direction) > 0) interpolated.multiplyScalar(-1.0)
                 intersection.normal = interpolated
             }

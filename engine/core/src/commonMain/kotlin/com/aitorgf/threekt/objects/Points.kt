@@ -6,13 +6,13 @@ import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.materials.PointsMaterial
+import com.aitorgf.threekt.math.CoreFrustum
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Ray
 import com.aitorgf.threekt.math.Sphere
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
-import com.aitorgf.threekt.math.intersectsObject
 import kotlin.js.JsExport
 import kotlin.math.sqrt
 
@@ -59,7 +59,7 @@ class Points(
 
     /** Tests the bounding sphere of this point cloud against [frustum], as the renderer does for culling. */
     @JsExport.Ignore
-    override fun intersectsFrustum(frustum: Frustum): Boolean = frustum.intersectsObject(this)
+    override fun intersectsFrustum(frustum: Frustum): Boolean = CoreFrustum.intersectsObject(frustum, this)
 
     /**
      * Adds the points within [Raycaster.params] `Points.threshold` of the ray, after rejecting point clouds
@@ -86,7 +86,7 @@ class Points(
         val end = minOf(count.toLong(), drawRange.start.toLong() + drawRange.count).toInt()
         for (i in start until end) {
             val a = index?.getX(i)?.toInt() ?: i
-            pointsPosition.fromBufferAttribute(position, a)
+            CoreMutableVector.fromBufferAttribute(pointsPosition, position, a)
             testPoint(pointsPosition, a, localThresholdSq, matrixWorld, raycaster, intersects)
         }
         return true

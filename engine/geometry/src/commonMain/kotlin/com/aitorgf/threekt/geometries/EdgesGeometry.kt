@@ -2,8 +2,8 @@ package com.aitorgf.threekt.geometries
 
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
 import kotlin.js.JsExport
 import kotlin.math.PI
 import kotlin.math.cos
@@ -28,7 +28,7 @@ internal fun geometryEdges(geometry: BufferGeometry, threshold: Double?): FloatA
     val direction = Vector3()
     fun hash(point: Vector3) = "${round(point.x * 10000).toLong()},${round(point.y * 10000).toLong()},${round(point.z * 10000).toLong()}"
     for (slot in 0..(index?.count ?: position.count) - 3 step 3) {
-        for (i in 0..2) vertices[i].fromBufferAttribute(position, index?.getX(slot + i)?.toInt() ?: slot + i)
+        for (i in 0..2) CoreMutableVector.fromBufferAttribute(vertices[i], position, index?.getX(slot + i)?.toInt() ?: slot + i)
         val hashes = vertices.map(::hash)
         if (hashes.toSet().size < 3) continue
         normal.subVectors(vertices[1], vertices[0]).cross(direction.subVectors(vertices[2], vertices[0])).normalize()

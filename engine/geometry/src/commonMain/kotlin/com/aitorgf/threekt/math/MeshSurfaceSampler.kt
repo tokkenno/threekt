@@ -99,8 +99,8 @@ class MeshSurfaceSampler(mesh: Mesh) {
     private fun vertexIndex(slot: Int): Int = index?.getX(slot)?.toInt() ?: slot
 
     private fun readFace(attribute: BufferAttribute, a: Int, b: Int, c: Int) {
-        face.a.fromBufferAttribute(attribute, a)
-        face.b.fromBufferAttribute(attribute, b)
-        face.c.fromBufferAttribute(attribute, c)
+        CoreMutableVector.fromBufferAttribute(face.a, attribute, a)
+        CoreMutableVector.fromBufferAttribute(face.b, attribute, b)
+        CoreMutableVector.fromBufferAttribute(face.c, attribute, c)
     }
 }

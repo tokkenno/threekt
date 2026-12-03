@@ -2,11 +2,10 @@ package com.aitorgf.threekt.cameras
 
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.CoordinateSystem
+import com.aitorgf.threekt.math.CoreVector3
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.project
-import com.aitorgf.threekt.math.unproject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -51,9 +50,9 @@ class ProjectionCameraTest {
                         else -> 0.0
                     }
                     val farDepth = if (reversed) 0.0 else 1.0
-                    assertEquals(nearDepth, Vector3(0.0, 0.0, -1.0).project(camera).z, 1e-12)
-                    assertEquals(farDepth, Vector3(0.0, 0.0, -9.0).project(camera).z, 1e-12)
-                    assertEquals(-9.0, Vector3(0.0, 0.0, farDepth).unproject(camera).z, 1e-12)
+                    assertEquals(nearDepth, CoreVector3.project(Vector3(0.0, 0.0, -1.0), camera).z, 1e-12)
+                    assertEquals(farDepth, CoreVector3.project(Vector3(0.0, 0.0, -9.0), camera).z, 1e-12)
+                    assertEquals(-9.0, CoreVector3.unproject(Vector3(0.0, 0.0, farDepth), camera).z, 1e-12)
                 }
             }
         }
@@ -107,21 +106,21 @@ class ProjectionCameraTest {
         val camera = OrthographicCamera(-2.0, 2.0, 1.0, -1.0, 0.0, 10.0)
         camera.zoom = 2.0
         camera.setViewOffset(200, 100, 100, 0, 100, 100)
-        val point = Vector3(0.25, 0.0, -5.0).project(camera)
+        val point = CoreVector3.project(Vector3(0.25, 0.0, -5.0), camera)
         assertEquals(-0.5, point.x, 1e-12)
         assertEquals(0.0, point.y, 1e-12)
         assertEquals(0.0, point.z, 1e-12)
-        assertEquals(0.25, point.unproject(camera).x, 1e-12)
+        assertEquals(0.25, CoreVector3.unproject(point, camera).x, 1e-12)
         camera.clearViewOffset()
-        assertEquals(0.25, Vector3(0.25, 0.0, -8.0).project(camera).x, 1e-12)
+        assertEquals(0.25, CoreVector3.project(Vector3(0.25, 0.0, -8.0), camera).x, 1e-12)
     }
 
     @Test
     fun orthographicTileOffsetsBothAxesOfAnAsymmetricFrustum() {
         val camera = OrthographicCamera(0.0, 8.0, 6.0, 2.0, 1.0, 9.0)
         camera.setViewOffset(400, 200, 100, 50, 200, 100)
-        val upperLeft = Vector3(2.0, 5.0, -1.0).project(camera)
-        val lowerRight = Vector3(6.0, 3.0, -9.0).project(camera)
+        val upperLeft = CoreVector3.project(Vector3(2.0, 5.0, -1.0), camera)
+        val lowerRight = CoreVector3.project(Vector3(6.0, 3.0, -9.0), camera)
         assertEquals(Vector3(-1.0, 1.0, -1.0), upperLeft)
         assertEquals(Vector3(1.0, -1.0, 1.0), lowerRight)
     }

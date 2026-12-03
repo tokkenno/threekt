@@ -3,9 +3,9 @@ package com.aitorgf.threekt.exporters
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.Matrix3
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.objects.Points
 import kotlin.js.JsExport
@@ -63,11 +63,11 @@ class PLYExporter {
             val offset = data.vertices.size
             normalMatrix.getNormalMatrix(node.matrixWorld)
             for (i in 0 until position.count) {
-                point.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld)
+                CoreMutableVector.fromBufferAttribute(point, position, i).applyMatrix4(node.matrixWorld)
                 val values = mutableListOf<Number>(point.x, point.y, point.z)
                 if (data.normals) {
                     if (normals == null) point.set(0.0, 0.0, 0.0)
-                    else point.fromBufferAttribute(normals, i).applyNormalMatrix(normalMatrix)
+                    else CoreMutableVector.fromBufferAttribute(point, normals, i).applyNormalMatrix(normalMatrix)
                     values.addAll(listOf(point.x, point.y, point.z))
                 }
                 if (data.uvs) values.addAll(listOf(uv?.getX(i) ?: 0.0, uv?.getY(i) ?: 0.0))

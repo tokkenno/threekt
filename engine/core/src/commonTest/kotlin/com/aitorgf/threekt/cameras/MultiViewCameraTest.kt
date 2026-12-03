@@ -2,10 +2,9 @@ package com.aitorgf.threekt.cameras
 
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.CoordinateSystem
+import com.aitorgf.threekt.math.CoreVector3
 import com.aitorgf.threekt.math.FrustumArray
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.project
-import com.aitorgf.threekt.math.unproject
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,7 +37,7 @@ class MultiViewCameraTest {
             assertTrue(eye.reversedDepth)
             assertEquals(1.0, eye.aspect, 1e-12)
             assertEquals(1.0, eye.projectionMatrix.elements[0], 1e-12)
-            assertEquals(0.0, Vector3(2.0, 0.0, -9.0).project(eye).z, 1e-12)
+            assertEquals(0.0, CoreVector3.project(Vector3(2.0, 0.0, -9.0), eye).z, 1e-12)
         }
     }
 
@@ -77,9 +76,9 @@ class MultiViewCameraTest {
         assertEquals(0.1, stereo.cameraL.matrixWorld.elements[14], 1e-12)
         assertEquals(-0.1, stereo.cameraR.matrixWorld.elements[14], 1e-12)
         for (eye in listOf(stereo.cameraL, stereo.cameraR)) {
-            val focalPoint = Vector3(-2.0, 0.0, 0.0).project(eye)
+            val focalPoint = CoreVector3.project(Vector3(-2.0, 0.0, 0.0), eye)
             assertEquals(0.0, focalPoint.x, 1e-12)
-            assertEquals(-2.0, focalPoint.unproject(eye).x, 1e-12)
+            assertEquals(-2.0, CoreVector3.unproject(focalPoint, eye).x, 1e-12)
         }
 
         parent.position.x = 4.0

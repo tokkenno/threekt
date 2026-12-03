@@ -26,11 +26,11 @@ class FrustumTest {
         val sprite = Sprite()
         sprite.position.set(1.5, 0.0, -3.0)
         sprite.updateMatrixWorld()
-        assertTrue(frustum.intersectsSprite(sprite))
+        assertTrue(CoreFrustum.intersectsSprite(frustum, sprite))
         sprite.scale.setScalar(0.25)
         sprite.updateMatrixWorld()
-        assertFalse(frustum.intersectsSprite(sprite))
-        assertFalse(frustum.intersectsObject(sprite))
+        assertFalse(CoreFrustum.intersectsSprite(frustum, sprite))
+        assertFalse(CoreFrustum.intersectsObject(frustum, sprite))
     }
 
     @Test

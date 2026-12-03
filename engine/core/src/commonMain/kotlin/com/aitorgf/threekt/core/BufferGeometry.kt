@@ -4,6 +4,8 @@ package com.aitorgf.threekt.core
 
 import com.aitorgf.threekt.ThreektRendererApi
 import com.aitorgf.threekt.math.Box3
+import com.aitorgf.threekt.math.CoreBox3
+import com.aitorgf.threekt.math.CoreMutableVector
 import com.aitorgf.threekt.math.MathUtils
 import com.aitorgf.threekt.math.Matrix3
 import com.aitorgf.threekt.math.Matrix4
@@ -12,8 +14,6 @@ import com.aitorgf.threekt.math.Quaternion
 import com.aitorgf.threekt.math.Sphere
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.fromBufferAttribute
-import com.aitorgf.threekt.math.setFromBufferAttribute
 import com.aitorgf.threekt.utils.arrayNeedsUint32
 import kotlin.js.JsExport
 import kotlin.js.JsName
@@ -196,7 +196,7 @@ open class BufferGeometry : EventDispatcher() {
             box.makeEmpty()
             return
         }
-        box.setFromBufferAttribute(position)
+        CoreBox3.setFromBufferAttribute(box, position)
         expandByMorphTargets(box)
     }
 
@@ -208,19 +208,20 @@ open class BufferGeometry : EventDispatcher() {
         val sphere = boundingSphere ?: Sphere().also { boundingSphere = it }
         val position = attributes["position"]
         if (position == null) return
-        val box = Box3().setFromBufferAttribute(position)
+        val box = CoreBox3.setFromBufferAttribute(Box3(), position)
         expandByMorphTargets(box)
         val center = box.getCenter(sphere.center)
         val vector = Vector3()
         val offset = Vector3()
         var maxRadiusSq = 0.0
         for (index in 0 until position.count) {
-            maxRadiusSq = maxOf(maxRadiusSq, center.distanceToSquared(vector.fromBufferAttribute(position, index)))
+            CoreMutableVector.fromBufferAttribute(vector, position, index)
+            maxRadiusSq = maxOf(maxRadiusSq, center.distanceToSquared(vector))
         }
         for (morphAttribute in morphAttributes["position"].orEmpty()) {
             for (index in 0 until morphAttribute.count) {
-                vector.fromBufferAttribute(morphAttribute, index)
-                if (morphTargetsRelative) vector.add(offset.fromBufferAttribute(position, index))
+                CoreMutableVector.fromBufferAttribute(vector, morphAttribute, index)
+                if (morphTargetsRelative) vector.add(CoreMutableVector.fromBufferAttribute(offset, position, index))
                 maxRadiusSq = maxOf(maxRadiusSq, center.distanceToSquared(vector))
             }
         }
@@ -287,12 +288,12 @@ open class BufferGeometry : EventDispatcher() {
             used[a] = true
             used[b] = true
             used[c] = true
-            vA.fromBufferAttribute(positionAttribute, a)
-            vB.fromBufferAttribute(positionAttribute, b)
-            vC.fromBufferAttribute(positionAttribute, c)
-            uvA.fromBufferAttribute(uvAttribute, a)
-            uvB.fromBufferAttribute(uvAttribute, b)
-            uvC.fromBufferAttribute(uvAttribute, c)
+            CoreMutableVector.fromBufferAttribute(vA, positionAttribute, a)
+            CoreMutableVector.fromBufferAttribute(vB, positionAttribute, b)
+            CoreMutableVector.fromBufferAttribute(vC, positionAttribute, c)
+            CoreMutableVector.fromBufferAttribute(uvA, uvAttribute, a)
+            CoreMutableVector.fromBufferAttribute(uvB, uvAttribute, b)
+            CoreMutableVector.fromBufferAttribute(uvC, uvAttribute, c)
             vB.sub(vA)
             vC.sub(vA)
             uvB.sub(uvA)
@@ -322,7 +323,7 @@ open class BufferGeometry : EventDispatcher() {
         val n2 = Vector3()
         for (v in 0 until positionAttribute.count) {
             if (!used[v]) continue
-            n.fromBufferAttribute(normalAttribute, v)
+            CoreMutableVector.fromBufferAttribute(n, normalAttribute, v)
             n2.copy(n)
             val t = tan1[v]
             tmp.copy(t)
@@ -361,24 +362,24 @@ open class BufferGeometry : EventDispatcher() {
                 val vA = index.getX(i).toInt()
                 val vB = index.getX(i + 1).toInt()
                 val vC = index.getX(i + 2).toInt()
-                pA.fromBufferAttribute(positionAttribute, vA)
-                pB.fromBufferAttribute(positionAttribute, vB)
-                pC.fromBufferAttribute(positionAttribute, vC)
+                CoreMutableVector.fromBufferAttribute(pA, positionAttribute, vA)
+                CoreMutableVector.fromBufferAttribute(pB, positionAttribute, vB)
+                CoreMutableVector.fromBufferAttribute(pC, positionAttribute, vC)
                 cb.subVectors(pC, pB)
                 ab.subVectors(pA, pB)
                 cb.cross(ab)
-                nA.fromBufferAttribute(normalAttribute, vA).add(cb)
-                nB.fromBufferAttribute(normalAttribute, vB).add(cb)
-                nC.fromBufferAttribute(normalAttribute, vC).add(cb)
+                CoreMutableVector.fromBufferAttribute(nA, normalAttribute, vA).add(cb)
+                CoreMutableVector.fromBufferAttribute(nB, normalAttribute, vB).add(cb)
+                CoreMutableVector.fromBufferAttribute(nC, normalAttribute, vC).add(cb)
                 normalAttribute.setXYZ(vA, nA.x, nA.y, nA.z)
                 normalAttribute.setXYZ(vB, nB.x, nB.y, nB.z)
                 normalAttribute.setXYZ(vC, nC.x, nC.y, nC.z)
             }
         } else {
             for (i in 0 until positionAttribute.count - 2 step 3) {
-                pA.fromBufferAttribute(positionAttribute, i)
-                pB.fromBufferAttribute(positionAttribute, i + 1)
-                pC.fromBufferAttribute(positionAttribute, i + 2)
+                CoreMutableVector.fromBufferAttribute(pA, positionAttribute, i)
+                CoreMutableVector.fromBufferAttribute(pB, positionAttribute, i + 1)
+                CoreMutableVector.fromBufferAttribute(pC, positionAttribute, i + 2)
                 cb.subVectors(pC, pB)
                 ab.subVectors(pA, pB)
                 cb.cross(ab)
@@ -396,7 +397,7 @@ open class BufferGeometry : EventDispatcher() {
         val normals = attributes["normal"] ?: return
         val vector = Vector3()
         for (i in 0 until normals.count) {
-            vector.fromBufferAttribute(normals, i).normalize()
+            CoreMutableVector.fromBufferAttribute(vector, normals, i).normalize()
             normals.setXYZ(i, vector.x, vector.y, vector.z)
         }
     }
@@ -529,7 +530,7 @@ open class BufferGeometry : EventDispatcher() {
         val targetBox = Box3()
         val vector = Vector3()
         for (morphAttribute in morphAttributes["position"].orEmpty()) {
-            targetBox.setFromBufferAttribute(morphAttribute)
+            CoreBox3.setFromBufferAttribute(targetBox, morphAttribute)
             if (morphTargetsRelative) {
                 box.expandByPoint(vector.addVectors(box.min, targetBox.min))
                 box.expandByPoint(vector.addVectors(box.max, targetBox.max))

@@ -4,6 +4,7 @@ import com.aitorgf.threekt.cameras.CalibratedPerspectiveCamera
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
+import com.aitorgf.threekt.math.CoreVector3
 import com.aitorgf.threekt.math.MathUtils
 import com.aitorgf.threekt.math.Plane
 import com.aitorgf.threekt.math.Quaternion
@@ -11,7 +12,6 @@ import com.aitorgf.threekt.math.Ray
 import com.aitorgf.threekt.math.Spherical
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.unproject
 import kotlin.js.JsExport
 import kotlin.math.PI
 import kotlin.math.abs
@@ -350,9 +350,9 @@ class OrbitControls(camera: Camera, surface: InputSurface? = null) : Controls<Ca
                 zoomChanged = radiusDelta != 0.0
             }
             is OrthographicCamera -> {
-                val mouseBefore = Vector3(mouse.x, mouse.y, 0.0).unproject(camera)
+                val mouseBefore = CoreVector3.unproject(Vector3(mouse.x, mouse.y, 0.0), camera)
                 zoomChanged = applyOrthographicZoom(camera)
-                val mouseAfter = Vector3(mouse.x, mouse.y, 0.0).unproject(camera)
+                val mouseAfter = CoreVector3.unproject(Vector3(mouse.x, mouse.y, 0.0), camera)
                 camera.position.sub(mouseAfter).add(mouseBefore)
                 camera.updateMatrixWorld()
                 newRadius = offset.length()
@@ -452,7 +452,7 @@ class OrbitControls(camera: Camera, surface: InputSurface? = null) : Controls<Ca
     }
 
     private fun updateDollyDirection() {
-        dollyDirection.set(mouse.x, mouse.y, 1.0).unproject(obj).sub(obj.position).normalize()
+        CoreVector3.unproject(dollyDirection.set(mouse.x, mouse.y, 1.0), obj).sub(obj.position).normalize()
     }
 
     private val surfaceHeight: Double get() = surface?.height ?: 1.0
