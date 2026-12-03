@@ -9,7 +9,8 @@ import com.aitorgf.threekt.objects.Sprite
 
 /*
  * Members of the math module's `Frustum` that test scene objects. Three.js defines them as methods of
- * `Frustum`; Threekt adds them as extension functions because the math module has no dependencies.
+ * `Frustum`; Threekt adds them as extension functions because the math module has no dependencies. `Frustum` is not
+ * exported to JavaScript, so neither are these extensions, and there is no `CoreFrustum` holder class.
  */
 
 /** Scratch sphere shared by the tests below, as the module-level `_sphere` of Three.js. */

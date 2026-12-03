@@ -47,7 +47,8 @@ To build the examples for production, run `npm run build`.
 
 The math module has no dependencies, and the core depends on it. Math members that need core types, such as
 `Box3.setFromObject` or `Vector3.project`, are Kotlin extension functions in the core; JavaScript imports them from
-`threekt` and calls them with the math object first, for example `project(vector, camera)`.
+`threekt` as static methods of a holder class named after the module and the extended class, for example
+`CoreVector3.project(vector, camera)` or `CoreBox3.setFromObject(box, object)`.
 
 The four optional modules depend on the core. Loaders also use geometry for fonts and text extrusion.
 Kotlin package names remain the same, so Kotlin applications add Gradle dependencies for the modules they use.

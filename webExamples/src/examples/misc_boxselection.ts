@@ -1,5 +1,5 @@
 import {
-    AmbientLight, Color, DirectionalLight, Mesh, MeshLambertMaterial, PerspectiveCamera, project, Scene,
+    AmbientLight, Color, CoreVector3, DirectionalLight, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene,
 } from 'threekt';
 import { Vector3 } from 'threekt/math';
 import { BoxGeometry } from 'threekt/geometry';
@@ -47,7 +47,7 @@ export function createExample(canvas: HTMLCanvasElement) {
         });
         camera.updateMatrixWorld(true);
         for (const { mesh, material } of meshes) {
-            project(projected.copyFrom(mesh.position), camera);
+            CoreVector3.project(projected.copyFrom(mesh.position), camera);
             const px = bounds.left + (1 + projected.x) * bounds.width / 2;
             const py = bounds.top + (1 - projected.y) * bounds.height / 2;
             const selected = projected.z >= -1 && projected.z <= 1 && px >= left && px <= right && py >= top && py <= bottom;

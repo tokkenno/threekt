@@ -1,5 +1,5 @@
 import {
-    AmbientLight, Color, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene, setFromObject,
+    AmbientLight, Color, CoreBox3, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
     Side,
 } from 'threekt';
 import { Box3, Quaternion, Vector3 } from 'threekt/math';
@@ -50,7 +50,7 @@ export async function createExample(canvas: HTMLCanvasElement) {
     });
     const root = new Group();
     for (const index of json.scenes[json.scene ?? 0].nodes) root.add(nodes[index]);
-    const box = setFromObject(new Box3(), root);
+    const box = CoreBox3.setFromObject(new Box3(), root);
     const center = box.getCenter(new Vector3());
     const size = box.getSize(new Vector3());
     const scale = 4.6 / Math.max(size.x,size.y,size.z);

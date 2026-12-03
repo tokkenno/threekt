@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class TriangleExtensionsTest {
+class CoreTriangleTest {
     @Test
     fun triangleComputesBarycentricCoordinatesAndInterpolatesTypedAttributes() {
         val triangle = Triangle(Vector3(), Vector3(2.0, 0.0, 0.0), Vector3(0.0, 2.0, 0.0))

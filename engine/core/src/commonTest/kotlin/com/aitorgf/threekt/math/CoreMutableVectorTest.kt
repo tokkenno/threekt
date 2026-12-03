@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
-class MutableVectorExtensionsTest {
+class CoreMutableVectorTest {
     @Test
     fun mutableVectorArrayAndAttributeOffsetsRejectInvalidRangesBeforeMutating() {
         val vector = Vector3()

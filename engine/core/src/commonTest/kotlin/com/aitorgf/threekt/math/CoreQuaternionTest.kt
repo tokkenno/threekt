@@ -6,7 +6,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
-class QuaternionExtensionsTest {
+class CoreQuaternionTest {
     @Test
     fun quaternionBufferOperationsRespectOffsetsAndAllowAliasing() {
         val a = Quaternion(1.0, 0.0, 0.0, 0.0)

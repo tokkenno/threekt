@@ -1,4 +1,4 @@
-import { type Mesh, type PerspectiveCamera, Raycaster, unproject } from 'threekt';
+import { CoreVector3, type Mesh, type PerspectiveCamera, Raycaster } from 'threekt';
 import { Euler, Vector2, Vector3 } from 'threekt/math';
 import { setPointer } from './raycastPointer';
 
@@ -23,7 +23,7 @@ export function dragMeshes(canvas: HTMLCanvasElement, camera: PerspectiveCamera,
     let drag: { id: number; targets: { mesh: Mesh; position: Vector3 }[]; x: number; y: number; rotate: boolean } | undefined;
 
     function project() {
-        unproject(direction.set(pointer.x, pointer.y, 0.5), camera).sub(camera.position).normalize();
+        CoreVector3.unproject(direction.set(pointer.x, pointer.y, 0.5), camera).sub(camera.position).normalize();
         const denominator = direction.dot(normal);
         if (Math.abs(denominator) < 1e-6) return false;
         const distance = intersection.copyFrom(origin).sub(camera.position).dot(normal) / denominator;

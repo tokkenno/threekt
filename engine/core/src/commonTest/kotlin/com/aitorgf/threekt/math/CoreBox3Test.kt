@@ -10,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class Box3ExtensionsTest {
+class CoreBox3Test {
     @Test
     fun box3BuildsBoundsFromStridedAttributesAndTransformsEveryCorner() {
         val attribute = Float32BufferAttribute(floatArrayOf(-1f, -2f, -3f, 99f, 1f, 2f, 3f, 99f), 4)
