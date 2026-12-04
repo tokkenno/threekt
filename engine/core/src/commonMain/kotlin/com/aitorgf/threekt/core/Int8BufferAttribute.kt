@@ -32,7 +32,7 @@ open class Int8BufferAttribute(
     override fun readRaw(offset: Int): Double = array[offset].toDouble()
 
     override fun writeRaw(offset: Int, value: Double) {
-        array[offset] = toInt32(value).toByte()
+        array[offset] = doubleToInt(value).toByte()
     }
 
     /** Copies [value] into the array from element [offset]. Returns this attribute. */

@@ -118,7 +118,11 @@ abstract class BufferAttribute(
     /** Reads array element [offset] without normalization. */
     internal abstract fun readRaw(offset: Int): Double
 
-    /** Writes array element [offset] without normalization, converting as a JavaScript typed array does. */
+    /**
+     * Writes array element [offset] without normalization. Integer arrays convert with
+     * [doubleToInt], which truncates toward zero and keeps every signed and unsigned 32-bit
+     * value, and narrower types keep the low bits of the result.
+     */
     internal abstract fun writeRaw(offset: Int, value: Double)
 
     private fun denormalize(value: Double): Double {
@@ -284,11 +288,10 @@ abstract class BufferAttribute(
 }
 
 /**
- * Converts [value] to a 32-bit integer as JavaScript does when storing it in an integer typed array:
- * truncation toward zero, wrapping modulo 2³², and zero for NaN and infinities.
+ * Converts [value], written to an integer buffer attribute, into the 32-bit integer that its array stores;
+ * narrower arrays then keep the low bits of the result. The value is truncated toward zero, NaN and, in
+ * JavaScript, the infinities become zero, and values of both the signed and the unsigned 32-bit range keep
+ * their bits, so the result can be stored in signed and unsigned arrays alike. Outside those ranges the
+ * platforms differ: JavaScript wraps modulo 2³², as its typed arrays do, and the JVM saturates.
  */
-internal fun toInt32(value: Double): Int {
-    if (!value.isFinite()) return 0
-    val truncated = if (value < 0) -floor(-value) else floor(value)
-    return (truncated % 4294967296.0).toLong().toInt()
-}
+internal expect fun doubleToInt(value: Double): Int

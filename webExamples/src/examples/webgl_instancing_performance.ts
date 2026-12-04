@@ -1,5 +1,5 @@
 import {
-    BufferGeometry, BufferGeometryUtils, Color, Float32BufferAttribute, InstancedMesh, Mesh, MeshNormalMaterial,
+    BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, Mesh, MeshNormalMaterial,
     PerspectiveCamera, Scene,
 } from 'threekt';
 import { Matrix4, Quaternion, Vector3 } from 'threekt/math';
@@ -115,7 +115,7 @@ export async function createExample(canvas: HTMLCanvasElement) {
                 randomizeMatrix(matrix, position, quaternion, scale);
                 geometries.push(geometry.clone().applyMatrix4(matrix));
             }
-            merged = BufferGeometryUtils.getInstance().mergeGeometries(geometries)!;
+            merged = BufferGeometry.mergeGeometries(geometries)!;
             scene.add(new Mesh(merged, material));
             memory = geometryByteLength(merged);
         } else {

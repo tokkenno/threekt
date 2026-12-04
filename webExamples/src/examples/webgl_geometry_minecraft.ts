@@ -1,5 +1,5 @@
 import {
-    AmbientLight, BufferGeometry, BufferGeometryUtils, Color, DirectionalLight, Mesh, MeshLambertMaterial,
+    AmbientLight, BufferGeometry, Color, DirectionalLight, Mesh, MeshLambertMaterial,
     PerspectiveCamera, Scene, Side, TextureFilter,
 } from 'threekt';
 import { Vector3 } from 'threekt/math';
@@ -54,7 +54,7 @@ function createLandscape() {
             }
         }
     }
-    return { geometry: BufferGeometryUtils.getInstance().mergeGeometries(faces)!, startHeight: heightAt(half, half) * blockSize + 100 };
+    return { geometry: BufferGeometry.mergeGeometries(faces)!, startHeight: heightAt(half, half) * blockSize + 100 };
 }
 
 export async function createExample(canvas: HTMLCanvasElement) {

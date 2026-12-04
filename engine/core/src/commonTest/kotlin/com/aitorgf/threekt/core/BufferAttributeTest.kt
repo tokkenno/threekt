@@ -59,7 +59,7 @@ class BufferAttributeTest {
     }
 
     @Test
-    fun integerArraysConvertWrittenValuesAsJavaScriptTypedArrays() {
+    fun integerArraysConvertWrittenValuesAsTypedArrays() {
         val int8 = Int8BufferAttribute(ByteArray(3), 1)
         int8.setX(0, 130.0).setX(1, -1.7).setX(2, Double.NaN)
         assertEquals(listOf(-126.0, -1.0, 0.0), List(3) { int8.getX(it) })
@@ -71,9 +71,12 @@ class BufferAttributeTest {
         val uint16 = Uint16BufferAttribute(ShortArray(1), 1)
         uint16.setX(0, 65535.0)
         assertEquals(65535.0, uint16.getX(0))
-        val uint32 = Uint32BufferAttribute(IntArray(1), 1)
-        uint32.setX(0, 4294967295.0)
-        assertEquals(4294967295.0, uint32.getX(0))
+        val int32 = Int32BufferAttribute(IntArray(2), 1)
+        int32.setX(0, -2147483648.0).setX(1, 3e9)
+        assertEquals(listOf(-2147483648.0, -1294967296.0), List(2) { int32.getX(it) })
+        val uint32 = Uint32BufferAttribute(IntArray(2), 1)
+        uint32.setX(0, 4294967295.0).setX(1, -1.0)
+        assertEquals(listOf(4294967295.0, 4294967295.0), List(2) { uint32.getX(it) })
     }
 
     @Test
