@@ -25,5 +25,7 @@ dependencies {
     dokka(project(":engine:helpers"))
     dokka(project(":engine:loaders"))
     dokka(project(":engine:audio"))
+    dokka(project(":engine:serializers:json"))
+    dokka(project(":engine:serializers:cbor"))
     dokka(project(":engine:render:gl"))
 }

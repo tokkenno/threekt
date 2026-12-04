@@ -3,6 +3,10 @@ package com.aitorgf.threekt.scenes
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Euler
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -42,4 +46,25 @@ class Scene : Object3D() {
     }
 
     override fun clone(recursive: Boolean): Scene = Scene().copy(this, recursive)
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        background?.let { ValueNode("background", doubleArrayOf(it.r, it.g, it.b)) },
+        ObjectNode.property("environment", environment?.serialize()),
+        ValueNode("environmentIntensity", environmentIntensity),
+        ValueNode("environmentRotation", doubleArrayOf(environmentRotation.x, environmentRotation.y, environmentRotation.z)),
+        ValueNode("environmentRotationOrder", environmentRotation.order.name),
+        ObjectNode.property("fog", fog?.serialize()),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        background = o.doubles("background")?.let { Color(it[0], it[1], it[2]) }
+        environment = SerializableTypes.restore(o.objects("environment").firstOrNull(), environment)
+        environmentIntensity = o.read("environmentIntensity", environmentIntensity)
+        o.doubles("environmentRotation")?.let {
+            environmentRotation.set(it[0], it[1], it[2], o.enum("environmentRotationOrder", environmentRotation.order))
+        }
+        fog = SerializableTypes.restore(o.objects("fog").firstOrNull(), fog)
+    }
 }

@@ -1,19 +1,13 @@
 package com.aitorgf.threekt.objects
 
-import com.aitorgf.threekt.core.BufferGeometry
-import com.aitorgf.threekt.core.Float32BufferAttribute
-import com.aitorgf.threekt.core.Intersection
-import com.aitorgf.threekt.core.Object3D
-import com.aitorgf.threekt.core.Raycaster
+import com.aitorgf.threekt.core.*
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.materials.Material
-import com.aitorgf.threekt.math.CoreFrustum
-import com.aitorgf.threekt.math.CoreMutableVector
-import com.aitorgf.threekt.math.Frustum
-import com.aitorgf.threekt.math.Matrix4
-import com.aitorgf.threekt.math.Ray
-import com.aitorgf.threekt.math.Sphere
-import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.*
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /** A continuous line through the vertices of a [BufferGeometry], drawn with a [Material]. */
@@ -139,5 +133,23 @@ open class Line(
             if (distance < raycaster.near || distance > raycaster.far) return null
             return Intersection(distance, intersectPointOnSegment.copy().applyMatrix4(line.matrixWorld), line).also { it.index = i }
         }
+    }
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ObjectNode.property("geometry", geometry.serialize()),
+        ObjectNode.property("material", material.serialize()),
+        morphTargetInfluences?.let { ValueNode("morphTargetInfluences", it.copyOf()) },
+        morphTargetDictionary?.let { names -> ValueNode("morphTargetNames", names.entries.sortedBy { it.value }.map { it.key }.toTypedArray()) },
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        geometry = SerializableTypes.restore(o.objects("geometry").firstOrNull(), geometry) { BufferGeometry() } ?: geometry
+        material = SerializableTypes.restore(o.objects("material").firstOrNull(), material) ?: material
+        updateMorphTargets()
+        val influences = morphTargetInfluences
+        val values = o.doubles("morphTargetInfluences")
+        if (influences != null && values != null) values.copyInto(influences, endIndex = minOf(values.size, influences.size))
     }
 }

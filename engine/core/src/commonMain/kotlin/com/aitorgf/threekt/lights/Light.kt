@@ -2,6 +2,9 @@ package com.aitorgf.threekt.lights
 
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /** Base class for lights. The light's contribution is [color] multiplied by [intensity]. */
@@ -21,5 +24,17 @@ abstract class Light(color: Color, var intensity: Double) : Object3D() {
             intensity = source.intensity
         }
         return this
+    }
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("color", doubleArrayOf(color.r, color.g, color.b)),
+        ValueNode("intensity", intensity),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        o.doubles("color")?.let { color.set(it[0], it[1], it[2]) }
+        intensity = o.read("intensity", intensity)
     }
 }

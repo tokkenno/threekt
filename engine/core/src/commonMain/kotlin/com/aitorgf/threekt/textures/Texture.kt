@@ -1,9 +1,13 @@
 package com.aitorgf.threekt.textures
 
+import com.aitorgf.threekt.core.EventDispatcher
 import com.aitorgf.threekt.math.Matrix3
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.color.ColorSpace
-import com.aitorgf.threekt.core.EventDispatcher
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.Serializable
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 import kotlin.math.abs
 import kotlin.math.floor
@@ -13,7 +17,7 @@ import kotlin.math.floor
  * UV-transform settings that renderers apply when the texture is drawn.
  */
 @JsExport
-abstract class Texture : EventDispatcher() {
+abstract class Texture : EventDispatcher(), Serializable {
     /** Releases renderer resources. Using this object again recreates them. */
     fun dispose() = dispatchEvent("dispose")
 
@@ -121,5 +125,44 @@ abstract class Texture : EventDispatcher() {
             Wrapping.Repeat -> value - floor(value)
             Wrapping.MirroredRepeat -> if (abs(floor(value) % 2.0) == 1.0) 1.0 - (value - floor(value)) else value - floor(value)
         }
+    }
+
+    override fun serialize(): ObjectNode = ObjectNode(
+        this::class.simpleName ?: "Texture",
+        listOf(
+            ValueNode("colorSpace", colorSpace.name),
+            ValueNode("mapping", mapping.name),
+            ValueNode("wrapS", wrapS.name),
+            ValueNode("wrapT", wrapT.name),
+            ValueNode("minFilter", minFilter.name),
+            ValueNode("magFilter", magFilter.name),
+            ValueNode("anisotropy", anisotropy),
+            ValueNode("flipY", flipY),
+            ValueNode("generateMipmaps", generateMipmaps),
+            ValueNode("offset", doubleArrayOf(offset.x, offset.y)),
+            ValueNode("repeat", doubleArrayOf(repeat.x, repeat.y)),
+            ValueNode("center", doubleArrayOf(center.x, center.y)),
+            ValueNode("rotation", rotation),
+            ValueNode("matrixAutoUpdate", matrixAutoUpdate),
+        ),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        val o = ObjectNode.of(node)
+        colorSpace = o.enum("colorSpace", colorSpace)
+        mapping = o.enum("mapping", mapping)
+        wrapS = o.enum("wrapS", wrapS)
+        wrapT = o.enum("wrapT", wrapT)
+        minFilter = o.enum("minFilter", minFilter)
+        magFilter = o.enum("magFilter", magFilter)
+        anisotropy = o.read("anisotropy", anisotropy)
+        flipY = o.read("flipY", flipY)
+        generateMipmaps = o.read("generateMipmaps", generateMipmaps)
+        o.doubles("offset")?.let { offset.set(it[0], it[1]) }
+        o.doubles("repeat")?.let { repeat.set(it[0], it[1]) }
+        o.doubles("center")?.let { center.set(it[0], it[1]) }
+        rotation = o.read("rotation", rotation)
+        matrixAutoUpdate = o.read("matrixAutoUpdate", matrixAutoUpdate)
+        markUpdated()
     }
 }

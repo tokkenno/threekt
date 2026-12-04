@@ -1,15 +1,15 @@
-@file:OptIn(ThreektRendererApi::class)
+@file:OptIn(RendererApi::class)
 
 package com.aitorgf.threekt.core
 
-import com.aitorgf.threekt.ThreektRendererApi
+import com.aitorgf.threekt.renderers.RendererApi
 import kotlin.js.JsExport
 
 /**
  * Views [itemSize] consecutive components at [offset] within each stride of [data], without copying.
  * Extends [BufferAttribute] in Kotlin so both attribute types can be passed to [BufferGeometry].
  * Unlike Three.js, the typed array is accessed through the original array passed to [data], and
- * `toJSON()` is not available yet.
+ * [serialize] always de-interleaves the values.
  */
 @JsExport
 class InterleavedBufferAttribute(

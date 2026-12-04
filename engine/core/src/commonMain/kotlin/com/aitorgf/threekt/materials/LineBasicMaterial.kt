@@ -1,6 +1,10 @@
 package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -29,4 +33,20 @@ open class LineBasicMaterial(color: Color = Color(1.0, 1.0, 1.0)) : Material() {
 
     /** Whether the scene's fog affects this material. */
     var fog = true
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("color", doubleArrayOf(color.r, color.g, color.b)),
+        ObjectNode.property("map", map?.serialize()),
+        ValueNode("linewidth", linewidth),
+        ValueNode("fog", fog),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        o.doubles("color")?.let { color.set(it[0], it[1], it[2]) }
+        map = SerializableTypes.restore(o.objects("map").firstOrNull(), map)
+        linewidth = o.read("linewidth", linewidth)
+        fog = o.read("fog", fog)
+    }
 }

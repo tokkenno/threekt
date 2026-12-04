@@ -2,11 +2,15 @@ package com.aitorgf.threekt.lights
 
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.math.Vector2
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.Serializable
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /** Renderer-neutral settings for a light's shadow. The renderer owns the shadow depth texture. */
 @JsExport
-abstract class LightShadow(val camera: Camera) {
+abstract class LightShadow(val camera: Camera) : Serializable {
     /** Shadow strength. Zero leaves the receiver fully lit. */
     var intensity = 1.0
 
@@ -40,5 +44,29 @@ abstract class LightShadow(val camera: Camera) {
         blurSamples = source.blurSamples
         mapSize.copy(source.mapSize)
         return this
+    }
+
+    override fun serialize(): ObjectNode = ObjectNode(
+        this::class.simpleName ?: "LightShadow",
+        listOfNotNull(
+            ValueNode("intensity", intensity),
+            ValueNode("bias", bias),
+            ValueNode("normalBias", normalBias),
+            ValueNode("radius", radius),
+            ValueNode("blurSamples", blurSamples),
+            ValueNode("mapSize", doubleArrayOf(mapSize.x, mapSize.y)),
+            ObjectNode.property("camera", camera.serialize()),
+        ),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        val o = ObjectNode.of(node)
+        intensity = o.read("intensity", intensity)
+        bias = o.read("bias", bias)
+        normalBias = o.read("normalBias", normalBias)
+        radius = o.read("radius", radius)
+        blurSamples = o.read("blurSamples", blurSamples)
+        o.doubles("mapSize")?.let { mapSize.set(it[0], it[1]) }
+        o.objects("camera").firstOrNull()?.let { camera.deserialize(it) }
     }
 }

@@ -1,6 +1,7 @@
 package com.aitorgf.threekt.textures
 
-import kotlin.js.JsExport
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.ValueNode
 
 /**
  * Texture backed by a browser video element. Like Three.js it uses linear sampling without mipmaps.
@@ -25,4 +26,7 @@ class VideoTexture(private val video: dynamic) : Texture() {
             markUpdated()
         }
     }
+
+    override fun serialize(): ObjectNode =
+        super.serialize().append((video.src as? String)?.let { ValueNode("src", it) })
 }

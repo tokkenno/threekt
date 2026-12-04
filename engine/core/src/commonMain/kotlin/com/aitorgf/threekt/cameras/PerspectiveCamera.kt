@@ -1,12 +1,15 @@
 package com.aitorgf.threekt.cameras
 
+import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.MathUtils
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
+import kotlin.js.JsExport
 import kotlin.math.atan
 import kotlin.math.tan
-import com.aitorgf.threekt.core.Object3D
-import kotlin.js.JsExport
 
 /** Perspective camera with a vertical field of view in degrees. */
 @JsExport
@@ -103,4 +106,27 @@ open class PerspectiveCamera(
     }
 
     override fun clone(recursive: Boolean): PerspectiveCamera = PerspectiveCamera().copy(this, recursive)
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("fov", fov),
+        ValueNode("aspect", aspect),
+        ValueNode("near", near),
+        ValueNode("far", far),
+        ValueNode("focus", focus),
+        ValueNode("filmGauge", filmGauge),
+        ValueNode("filmOffset", filmOffset),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        fov = o.read("fov", fov)
+        aspect = o.read("aspect", aspect)
+        near = o.read("near", near)
+        far = o.read("far", far)
+        focus = o.read("focus", focus)
+        filmGauge = o.read("filmGauge", filmGauge)
+        filmOffset = o.read("filmOffset", filmOffset)
+        updateProjectionMatrix()
+    }
 }

@@ -2,6 +2,9 @@ package com.aitorgf.threekt.render.gl.materials
 
 import com.aitorgf.threekt.core.Uniforms
 import com.aitorgf.threekt.materials.Material
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /**
@@ -20,4 +23,18 @@ open class ShaderMaterial(
      * provides the legacy fragment output. [RawShaderMaterial] uses this as its exact version prefix.
      */
     var glslVersion: GLSLVersion? = null
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("vertexShader", vertexShader),
+        ValueNode("fragmentShader", fragmentShader),
+        glslVersion?.let { ValueNode("glslVersion", it.name) },
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        vertexShader = o.read("vertexShader", vertexShader)
+        fragmentShader = o.read("fragmentShader", fragmentShader)
+        glslVersion = (o.value("glslVersion") as? String)?.let { name -> enumValues<GLSLVersion>().firstOrNull { it.name == name } }
+    }
 }

@@ -1,19 +1,13 @@
 package com.aitorgf.threekt.objects
 
 import com.aitorgf.threekt.cameras.PerspectiveCamera
-import com.aitorgf.threekt.core.BufferGeometry
-import com.aitorgf.threekt.core.InterleavedBuffer
-import com.aitorgf.threekt.core.InterleavedBufferAttribute
-import com.aitorgf.threekt.core.Intersection
-import com.aitorgf.threekt.core.Object3D
-import com.aitorgf.threekt.core.Raycaster
+import com.aitorgf.threekt.core.*
 import com.aitorgf.threekt.materials.SpriteMaterial
-import com.aitorgf.threekt.math.CoreFrustum
-import com.aitorgf.threekt.math.Frustum
-import com.aitorgf.threekt.math.Matrix4
-import com.aitorgf.threekt.math.Triangle
-import com.aitorgf.threekt.math.Vector2
-import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.*
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 import kotlin.math.cos
 import kotlin.math.sin
@@ -128,4 +122,16 @@ class Sprite(var material: SpriteMaterial = SpriteMaterial()) : Object3D() {
     private val uvB = Vector2()
     private val uvC = Vector2()
     private val intersectPoint = Vector3()
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ObjectNode.property("material", material.serialize()),
+        ValueNode("center", doubleArrayOf(center.x, center.y)),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        material = SerializableTypes.restore(o.objects("material").firstOrNull(), material) ?: material
+        o.doubles("center")?.let { center.set(it[0], it[1]) }
+    }
 }

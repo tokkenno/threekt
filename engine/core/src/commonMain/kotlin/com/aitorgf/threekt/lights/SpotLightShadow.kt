@@ -1,6 +1,9 @@
 package com.aitorgf.threekt.lights
 
 import com.aitorgf.threekt.cameras.PerspectiveCamera
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /** Shadow settings for a [SpotLight]. */
@@ -21,4 +24,12 @@ class SpotLightShadow internal constructor() : LightShadow(PerspectiveCamera(50.
         return this
     }
 
+    override fun serialize(): ObjectNode = super.serialize().append(ValueNode("focus", focus), ValueNode("aspect", aspect))
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        focus = o.read("focus", focus)
+        aspect = o.read("aspect", aspect)
+    }
 }

@@ -1,6 +1,10 @@
 package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -32,5 +36,25 @@ class SpriteMaterial(color: Color = Color(1.0, 1.0, 1.0), var map: Texture? = nu
 
     init {
         transparent = true
+    }
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ObjectNode.property("map", map?.serialize()),
+        ValueNode("color", doubleArrayOf(color.r, color.g, color.b)),
+        ObjectNode.property("alphaMap", alphaMap?.serialize()),
+        ValueNode("rotation", rotation),
+        ValueNode("sizeAttenuation", sizeAttenuation),
+        ValueNode("fog", fog),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        map = SerializableTypes.restore(o.objects("map").firstOrNull(), map)
+        o.doubles("color")?.let { color.set(it[0], it[1], it[2]) }
+        alphaMap = SerializableTypes.restore(o.objects("alphaMap").firstOrNull(), alphaMap)
+        rotation = o.read("rotation", rotation)
+        sizeAttenuation = o.read("sizeAttenuation", sizeAttenuation)
+        fog = o.read("fog", fog)
     }
 }

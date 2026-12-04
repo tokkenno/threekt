@@ -2,6 +2,10 @@ package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Vector2
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -55,4 +59,42 @@ class MeshMatcapMaterial(color: Color = Color(1.0, 1.0, 1.0)) : Material() {
 
     /** Offset added to the displacement of every vertex. */
     var displacementBias = 0.0
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("color", doubleArrayOf(color.r, color.g, color.b)),
+        ObjectNode.property("matcap", matcap?.serialize()),
+        ValueNode("flatShading", flatShading),
+        ValueNode("fog", fog),
+        ValueNode("wireframeLinewidth", wireframeLinewidth),
+        ObjectNode.property("map", map?.serialize()),
+        ObjectNode.property("normalMap", normalMap?.serialize()),
+        ValueNode("normalMapType", normalMapType.name),
+        ValueNode("normalScale", doubleArrayOf(normalScale.x, normalScale.y)),
+        ObjectNode.property("bumpMap", bumpMap?.serialize()),
+        ValueNode("bumpScale", bumpScale),
+        ObjectNode.property("alphaMap", alphaMap?.serialize()),
+        ObjectNode.property("displacementMap", displacementMap?.serialize()),
+        ValueNode("displacementScale", displacementScale),
+        ValueNode("displacementBias", displacementBias),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        o.doubles("color")?.let { color.set(it[0], it[1], it[2]) }
+        matcap = SerializableTypes.restore(o.objects("matcap").firstOrNull(), matcap)
+        flatShading = o.read("flatShading", flatShading)
+        fog = o.read("fog", fog)
+        wireframeLinewidth = o.read("wireframeLinewidth", wireframeLinewidth)
+        map = SerializableTypes.restore(o.objects("map").firstOrNull(), map)
+        normalMap = SerializableTypes.restore(o.objects("normalMap").firstOrNull(), normalMap)
+        normalMapType = o.enum("normalMapType", normalMapType)
+        o.doubles("normalScale")?.let { normalScale.set(it[0], it[1]) }
+        bumpMap = SerializableTypes.restore(o.objects("bumpMap").firstOrNull(), bumpMap)
+        bumpScale = o.read("bumpScale", bumpScale)
+        alphaMap = SerializableTypes.restore(o.objects("alphaMap").firstOrNull(), alphaMap)
+        displacementMap = SerializableTypes.restore(o.objects("displacementMap").firstOrNull(), displacementMap)
+        displacementScale = o.read("displacementScale", displacementScale)
+        displacementBias = o.read("displacementBias", displacementBias)
+    }
 }

@@ -10,6 +10,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":engine:core"))
             api(project(":engine:geometry"))
+            implementation(project(":engine:serializers:json"))
         }
     }
 }

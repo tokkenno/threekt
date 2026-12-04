@@ -2,6 +2,10 @@ package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Euler
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -69,4 +73,45 @@ class MeshBasicMaterial(color: Color = Color(1.0, 1.0, 1.0), var map: Texture? =
 
     /** Whether the scene's fog affects this material. */
     var fog = true
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ObjectNode.property("map", map?.serialize()),
+        ValueNode("color", doubleArrayOf(color.r, color.g, color.b)),
+        ObjectNode.property("envMap", envMap?.serialize()),
+        ValueNode("envMapRotation", doubleArrayOf(envMapRotation.x, envMapRotation.y, envMapRotation.z)),
+        ValueNode("envMapRotationOrder", envMapRotation.order.name),
+        ValueNode("envMapIntensity", envMapIntensity),
+        ValueNode("combine", combine.name),
+        ValueNode("reflectivity", reflectivity),
+        ValueNode("refractionRatio", refractionRatio),
+        ObjectNode.property("specularMap", specularMap?.serialize()),
+        ObjectNode.property("alphaMap", alphaMap?.serialize()),
+        ObjectNode.property("lightMap", lightMap?.serialize()),
+        ValueNode("lightMapIntensity", lightMapIntensity),
+        ObjectNode.property("aoMap", aoMap?.serialize()),
+        ValueNode("aoMapIntensity", aoMapIntensity),
+        ValueNode("wireframeLinewidth", wireframeLinewidth),
+        ValueNode("fog", fog),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        map = SerializableTypes.restore(o.objects("map").firstOrNull(), map)
+        o.doubles("color")?.let { color.set(it[0], it[1], it[2]) }
+        envMap = SerializableTypes.restore(o.objects("envMap").firstOrNull(), envMap)
+        o.doubles("envMapRotation")?.let { envMapRotation.set(it[0], it[1], it[2], o.enum("envMapRotationOrder", envMapRotation.order)) }
+        envMapIntensity = o.read("envMapIntensity", envMapIntensity)
+        combine = o.enum("combine", combine)
+        reflectivity = o.read("reflectivity", reflectivity)
+        refractionRatio = o.read("refractionRatio", refractionRatio)
+        specularMap = SerializableTypes.restore(o.objects("specularMap").firstOrNull(), specularMap)
+        alphaMap = SerializableTypes.restore(o.objects("alphaMap").firstOrNull(), alphaMap)
+        lightMap = SerializableTypes.restore(o.objects("lightMap").firstOrNull(), lightMap)
+        lightMapIntensity = o.read("lightMapIntensity", lightMapIntensity)
+        aoMap = SerializableTypes.restore(o.objects("aoMap").firstOrNull(), aoMap)
+        aoMapIntensity = o.read("aoMapIntensity", aoMapIntensity)
+        wireframeLinewidth = o.read("wireframeLinewidth", wireframeLinewidth)
+        fog = o.read("fog", fog)
+    }
 }

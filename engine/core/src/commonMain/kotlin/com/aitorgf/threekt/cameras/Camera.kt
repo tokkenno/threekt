@@ -1,10 +1,13 @@
 package com.aitorgf.threekt.cameras
 
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Quaternion
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.CoordinateSystem
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /**
@@ -119,5 +122,28 @@ abstract class Camera : Object3D() {
             matrixWorldInverse.compose(viewPosition, viewRotation, unitScale)
         }
         matrixWorldInverse.invertAffine()
+    }
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("coordinateSystem", coordinateSystem.name),
+        ValueNode("reversedDepth", reversedDepth),
+        ValueNode("zoom", zoom),
+        viewOffset?.let {
+            ValueNode("viewOffset", intArrayOf(it.fullWidth, it.fullHeight, it.x, it.y, it.width, it.height))
+        },
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        coordinateSystem = o.enum("coordinateSystem", coordinateSystem)
+        reversedDepth = o.read("reversedDepth", reversedDepth)
+        zoom = o.read("zoom", zoom)
+        val view = o.ints("viewOffset")
+        if (view != null && view.size == 6) {
+            viewOffset = ViewOffset(view[0], view[1], view[2], view[3], view[4], view[5])
+        } else {
+            viewOffset = null
+        }
     }
 }

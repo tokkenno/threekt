@@ -1,13 +1,7 @@
 package com.aitorgf.threekt.render.gl
 
 import com.aitorgf.threekt.cameras.OrthographicCamera
-import com.aitorgf.threekt.core.BufferAttribute
-import com.aitorgf.threekt.core.BufferGeometry
-import com.aitorgf.threekt.core.Float16BufferAttribute
-import com.aitorgf.threekt.core.Float32BufferAttribute
-import com.aitorgf.threekt.core.Uint16BufferAttribute
-import com.aitorgf.threekt.core.Uint32BufferAttribute
-import com.aitorgf.threekt.extras.DataUtils
+import com.aitorgf.threekt.core.*
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.objects.Mesh
@@ -69,8 +63,9 @@ class BufferAttributeRenderingTest {
 
     @Test
     fun halfFloatPositionsAreDrawn() = withRenderer { renderer, gl ->
-        val half = ShortArray(corners.size) { DataUtils.toHalfFloat(corners[it].toDouble()).toShort() }
-        val geometry = BufferGeometry().setAttribute("position", Float16BufferAttribute(half, 3))
+        val half = Float16BufferAttribute(ShortArray(corners.size), 3)
+        corners.forEachIndexed { index, value -> half.setComponent(index / 3, index % 3, value.toDouble()) }
+        val geometry = BufferGeometry().setAttribute("position", half)
             .setIndex(intArrayOf(0, 1, 2, 0, 2, 3))
         assertNear(listOf(0, 255, 0, 255), draw(renderer, geometry, gl))
     }

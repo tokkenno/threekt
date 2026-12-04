@@ -2,15 +2,10 @@ package com.aitorgf.threekt.core
 
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.materials.Material
-import com.aitorgf.threekt.math.Euler
-import com.aitorgf.threekt.math.Frustum
-import com.aitorgf.threekt.math.MathUtils
-import com.aitorgf.threekt.math.Matrix3
-import com.aitorgf.threekt.math.Matrix4
-import com.aitorgf.threekt.math.Quaternion
-import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.*
 import com.aitorgf.threekt.renderers.Renderer
 import com.aitorgf.threekt.scenes.Scene
+import com.aitorgf.threekt.serializers.*
 import kotlin.js.JsExport
 
 /**
@@ -25,11 +20,13 @@ import kotlin.js.JsExport
  *   because the resulting cycle would make every traversal recurse forever.
  * - `getObjectByProperty()` and `getObjectsByProperty()`, which look up untyped properties by name, are
  *   replaced by [getObjectById], [getObjectByName] and the typed [getObjectsByName].
- * - `toJSON()`, `animations`, the shadow callbacks and the custom depth and distance materials are not
- *   available yet, because the object loader, the animation system and shadow maps have not been ported.
+ * - [serialize] replaces `toJSON()` and returns a tree of serialized nodes, independent of the file format,
+ *   that the serializers module writes as JSON. There is no object loader yet.
+ * - `animations`, the shadow callbacks and the custom depth and distance materials are not available yet,
+ *   because the animation system and shadow maps have not been ported.
  */
 @JsExport
-open class Object3D : EventDispatcher() {
+open class Object3D : EventDispatcher(), Serializable {
     /** Unique number of this node, assigned in creation order. */
     val id: Int = nextId++
 
@@ -619,4 +616,73 @@ open class Object3D : EventDispatcher() {
         /** Default [matrixWorldAutoUpdate] for new nodes. */
         var DEFAULT_MATRIX_WORLD_AUTO_UPDATE = true
     }
+
+    override fun serialize(): ObjectNode = ObjectNode(
+        this::class.simpleName ?: "Object3D",
+        listOfNotNull(
+            ValueNode("uuid", uuid),
+            ValueNode("name", name),
+            ValueNode("castShadow", castShadow),
+            ValueNode("receiveShadow", receiveShadow),
+            ValueNode("visible", visible),
+            ValueNode("frustumCulled", frustumCulled),
+            ValueNode("renderOrder", renderOrder),
+            ValueNode("static", static),
+            ValueNode("matrixAutoUpdate", matrixAutoUpdate),
+            ValueNode("layers", layers.mask),
+            ValueNode("matrix", matrix.toArray()),
+            ValueNode("up", doubleArrayOf(up.x, up.y, up.z)),
+            pivot?.let { ValueNode("pivot", doubleArrayOf(it.x, it.y, it.z)) },
+            ObjectNode.property("children", *children.map { it.serialize() }.toTypedArray()),
+        ),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        val o = ObjectNode.of(node)
+        uuid = o.read("uuid", uuid)
+        name = o.read("name", name)
+        castShadow = o.read("castShadow", castShadow)
+        receiveShadow = o.read("receiveShadow", receiveShadow)
+        visible = o.read("visible", visible)
+        frustumCulled = o.read("frustumCulled", frustumCulled)
+        renderOrder = o.read("renderOrder", renderOrder)
+        static = o.read("static", static)
+        matrixAutoUpdate = o.read("matrixAutoUpdate", matrixAutoUpdate)
+        layers.mask = o.read("layers", layers.mask)
+        o.doubles("up")?.let { up.set(it[0], it[1], it[2]) }
+        pivot = o.doubles("pivot")?.let { Vector3(it[0], it[1], it[2]) }
+        o.doubles("matrix")?.let { restoreMatrix(it) }
+        val current = children
+        val restored = o.objects("children").mapIndexed { index, child ->
+            SerializableTypes.restore(child, current.getOrNull(index)) { Object3D() }!!
+        }
+        clear()
+        restored.forEach { add(it) }
+        traverse { it.resolveReferences(this) }
+    }
+
+    /**
+     * Sets [matrix] from [elements] and [position], [quaternion] and [scale] from it, undoing the offset that
+     * [updateMatrix] adds for the [pivot].
+     */
+    private fun restoreMatrix(elements: DoubleArray) {
+        matrix.fromArray(elements)
+        matrix.decompose(position, quaternion, scale)
+        val pivot = pivot
+        if (pivot != null) {
+            val te = matrix.elements
+            position.set(
+                position.x - pivot.x + te[0] * pivot.x + te[4] * pivot.y + te[8] * pivot.z,
+                position.y - pivot.y + te[1] * pivot.x + te[5] * pivot.y + te[9] * pivot.z,
+                position.z - pivot.z + te[2] * pivot.x + te[6] * pivot.y + te[10] * pivot.z,
+            )
+        }
+        matrixWorldNeedsUpdate = true
+    }
+
+    /**
+     * Resolves references to other objects once [deserialize] has restored [root] and its descendants, such
+     * as the target of a light, which is serialized as its UUID. Does nothing by default.
+     */
+    internal open fun resolveReferences(root: Object3D) = Unit
 }

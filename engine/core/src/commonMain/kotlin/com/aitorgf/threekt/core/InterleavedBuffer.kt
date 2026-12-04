@@ -1,9 +1,9 @@
-@file:OptIn(ThreektRendererApi::class)
+@file:OptIn(RendererApi::class)
 
 package com.aitorgf.threekt.core
 
-import com.aitorgf.threekt.ThreektRendererApi
 import com.aitorgf.threekt.math.MathUtils
+import com.aitorgf.threekt.renderers.RendererApi
 import kotlin.js.JsExport
 import kotlin.js.JsName
 
@@ -43,7 +43,7 @@ open class InterleavedBuffer internal constructor(storage: BufferAttribute, stri
      * The typed array, viewed as a one-component attribute. Renderers upload and track this attribute in
      * place of the buffer.
      */
-    @ThreektRendererApi
+    @RendererApi
     var storage: BufferAttribute = storage
         private set
 
@@ -131,7 +131,7 @@ open class InterleavedBuffer internal constructor(storage: BufferAttribute, stri
         fun fromInt8Array(array: ByteArray, stride: Int): InterleavedBuffer =
             InterleavedBuffer(Int8BufferAttribute(array, 1), stride)
 
-        /** Returns a buffer that retains half floats, the bits produced by `DataUtils.toHalfFloat`. */
+        /** Returns a buffer that retains [array], which holds half-float bits as [Float16BufferAttribute] stores them. */
         fun fromFloat16Array(array: ShortArray, stride: Int): InterleavedBuffer =
             InterleavedBuffer(Float16BufferAttribute(array, 1), stride)
     }

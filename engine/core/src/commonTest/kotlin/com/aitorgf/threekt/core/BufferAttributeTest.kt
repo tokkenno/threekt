@@ -1,15 +1,10 @@
-@file:OptIn(ThreektRendererApi::class)
+@file:OptIn(RendererApi::class)
 
 package com.aitorgf.threekt.core
 
-import com.aitorgf.threekt.ThreektRendererApi
 import com.aitorgf.threekt.math.Color
-import com.aitorgf.threekt.extras.DataUtils
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import com.aitorgf.threekt.renderers.RendererApi
+import kotlin.test.*
 
 class BufferAttributeTest {
     @Test
@@ -92,11 +87,12 @@ class BufferAttributeTest {
     }
 
     @Test
-    fun halfFloatsRoundTripThroughDataUtils() {
-        assertEquals(0x3c00, DataUtils.toHalfFloat(1.0))
-        assertEquals(0xc000, DataUtils.toHalfFloat(-2.0))
-        assertEquals(0x7bff, DataUtils.toHalfFloat(1e9))
-        assertEquals(0.5, DataUtils.fromHalfFloat(0x3800))
+    fun halfFloatsStoreTheBitsOfThreeJs() {
+        val bits = Float16BufferAttribute(ShortArray(4), 1)
+        bits.setX(0, 1.0).setX(1, -2.0).setX(2, 1e9)
+        bits.array[3] = 0x3800
+        assertEquals(listOf(0x3c00, 0xc000, 0x7bff), (0 until 3).map { bits.array[it].toInt() and 0xffff })
+        assertEquals(0.5, bits.getX(3))
         val half = Float16BufferAttribute(ShortArray(3), 3)
         half.setXYZ(0, 1.5, -0.25, 1000.0)
         assertEquals(1.5, half.getX(0))

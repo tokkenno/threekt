@@ -1,19 +1,9 @@
-@file:OptIn(ThreektRendererApi::class)
+@file:OptIn(RendererApi::class)
 
 package com.aitorgf.threekt.render.gl.webgl
 
-import com.aitorgf.threekt.ThreektRendererApi
-import com.aitorgf.threekt.core.BufferAttribute
-import com.aitorgf.threekt.core.Float16BufferAttribute
-import com.aitorgf.threekt.core.Float32BufferAttribute
-import com.aitorgf.threekt.core.Int16BufferAttribute
-import com.aitorgf.threekt.core.Int32BufferAttribute
-import com.aitorgf.threekt.core.Int8BufferAttribute
-import com.aitorgf.threekt.core.InterleavedBufferAttribute
-import com.aitorgf.threekt.core.Uint16BufferAttribute
-import com.aitorgf.threekt.core.Uint32BufferAttribute
-import com.aitorgf.threekt.core.Uint8BufferAttribute
-import com.aitorgf.threekt.core.Uint8ClampedBufferAttribute
+import com.aitorgf.threekt.core.*
+import com.aitorgf.threekt.renderers.RendererApi
 
 /**
  * GPU buffers for [BufferAttribute]s, as Three.js `WebGLAttributes`. [update] uploads an attribute on

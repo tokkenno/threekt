@@ -1,10 +1,10 @@
 package com.aitorgf.threekt.core
 
-import com.aitorgf.threekt.math.CoreMutableVector
-import com.aitorgf.threekt.math.Matrix3
-import com.aitorgf.threekt.math.Matrix4
-import com.aitorgf.threekt.math.Vector2
-import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.*
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.Serializable
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 import kotlin.math.floor
 
@@ -17,7 +17,7 @@ import kotlin.math.floor
  * - Three.js has a single class that wraps any typed array; Threekt has one subclass per array type, each
  *   with a typed `array`, because Kotlin has no common type for its primitive arrays.
  * - [markUpdated] replaces the `needsUpdate = true` setter.
- * - `toJSON()` is not available yet, because the object loader has not been ported.
+ * - [serialize] replaces `toJSON()`.
  */
 @JsExport
 abstract class BufferAttribute(
@@ -28,7 +28,7 @@ abstract class BufferAttribute(
      * shaders and by [getComponent]. Has no effect on floating-point attributes.
      */
     var normalized: Boolean,
-) : EventDispatcher() {
+) : EventDispatcher(), Serializable {
     init {
         require(itemSize > 0) { "Items must have at least one component." }
     }
@@ -277,6 +277,31 @@ abstract class BufferAttribute(
     /** Validates that [size] holds a whole number of items. Call it from subclass initializers. */
     protected fun requireWholeItems() {
         require(size % itemSize == 0) { "The buffer must contain a whole number of items." }
+    }
+
+    override fun serialize(): ObjectNode = ObjectNode(
+        this::class.simpleName ?: "BufferAttribute",
+        listOf(
+            ValueNode("name", name),
+            ValueNode("itemSize", itemSize),
+            ValueNode("normalized", normalized),
+            ValueNode("usage", usage.name),
+            ValueNode("gpuType", gpuType.name),
+            ValueNode("array", DoubleArray(size) { readRaw(it) }),
+        ),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        val o = ObjectNode.of(node)
+        require(o.read("itemSize", itemSize) == itemSize) { "The attribute has $itemSize components per item." }
+        val elements = o.doubles("array")
+        require(elements == null || elements.size == size) { "The attribute has $size elements." }
+        name = o.read("name", name)
+        normalized = o.read("normalized", normalized)
+        setUsage(o.enum("usage", usage))
+        gpuType = o.enum("gpuType", gpuType)
+        elements?.forEachIndexed { offset, value -> writeRaw(offset, value) }
+        markUpdated()
     }
 
     companion object {

@@ -1,5 +1,8 @@
 package com.aitorgf.threekt.cameras
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /** Camera that projects objects at a constant apparent size regardless of their distance. */
@@ -54,4 +57,25 @@ class OrthographicCamera(
     }
 
     override fun clone(recursive: Boolean): OrthographicCamera = OrthographicCamera().copy(this, recursive)
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("left", left),
+        ValueNode("right", right),
+        ValueNode("top", top),
+        ValueNode("bottom", bottom),
+        ValueNode("near", near),
+        ValueNode("far", far),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        left = o.read("left", left)
+        right = o.read("right", right)
+        top = o.read("top", top)
+        bottom = o.read("bottom", bottom)
+        near = o.read("near", near)
+        far = o.read("far", far)
+        updateProjectionMatrix()
+    }
 }

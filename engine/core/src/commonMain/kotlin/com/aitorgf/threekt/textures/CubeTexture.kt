@@ -1,5 +1,8 @@
 package com.aitorgf.threekt.textures
 
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
 import kotlin.js.JsExport
 
 /**
@@ -18,5 +21,15 @@ class CubeTexture(images: Array<Texture>) : Texture() {
         require(faces.size == 6) { "A cube texture requires six faces." }
         mapping = TextureMapping.CubeReflection
         flipY = false
+    }
+
+    override fun serialize(): ObjectNode =
+        super.serialize().append(ObjectNode.property("images", *faces.map { it.serialize() }.toTypedArray()))
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        ObjectNode.of(node).objects("images").take(faces.size).forEachIndexed { index, face ->
+            faces[index] = SerializableTypes.restore(face, faces[index])!!
+        }
     }
 }

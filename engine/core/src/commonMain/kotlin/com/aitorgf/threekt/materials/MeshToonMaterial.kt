@@ -2,6 +2,10 @@ package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Vector2
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -84,4 +88,54 @@ class MeshToonMaterial(color: Color = Color(1.0, 1.0, 1.0)) : Material() {
 
     /** Whether the scene's fog affects this material. */
     var fog = true
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("color", doubleArrayOf(color.r, color.g, color.b)),
+        ObjectNode.property("map", map?.serialize()),
+        ObjectNode.property("gradientMap", gradientMap?.serialize()),
+        ObjectNode.property("lightMap", lightMap?.serialize()),
+        ValueNode("lightMapIntensity", lightMapIntensity),
+        ObjectNode.property("aoMap", aoMap?.serialize()),
+        ValueNode("aoMapIntensity", aoMapIntensity),
+        ValueNode("emissive", doubleArrayOf(emissive.r, emissive.g, emissive.b)),
+        ValueNode("emissiveIntensity", emissiveIntensity),
+        ObjectNode.property("emissiveMap", emissiveMap?.serialize()),
+        ObjectNode.property("bumpMap", bumpMap?.serialize()),
+        ValueNode("bumpScale", bumpScale),
+        ObjectNode.property("normalMap", normalMap?.serialize()),
+        ValueNode("normalMapType", normalMapType.name),
+        ValueNode("normalScale", doubleArrayOf(normalScale.x, normalScale.y)),
+        ObjectNode.property("displacementMap", displacementMap?.serialize()),
+        ValueNode("displacementScale", displacementScale),
+        ValueNode("displacementBias", displacementBias),
+        ObjectNode.property("alphaMap", alphaMap?.serialize()),
+        ValueNode("wireframeLinewidth", wireframeLinewidth),
+        ValueNode("fog", fog),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        o.doubles("color")?.let { color.set(it[0], it[1], it[2]) }
+        map = SerializableTypes.restore(o.objects("map").firstOrNull(), map)
+        gradientMap = SerializableTypes.restore(o.objects("gradientMap").firstOrNull(), gradientMap)
+        lightMap = SerializableTypes.restore(o.objects("lightMap").firstOrNull(), lightMap)
+        lightMapIntensity = o.read("lightMapIntensity", lightMapIntensity)
+        aoMap = SerializableTypes.restore(o.objects("aoMap").firstOrNull(), aoMap)
+        aoMapIntensity = o.read("aoMapIntensity", aoMapIntensity)
+        o.doubles("emissive")?.let { emissive.set(it[0], it[1], it[2]) }
+        emissiveIntensity = o.read("emissiveIntensity", emissiveIntensity)
+        emissiveMap = SerializableTypes.restore(o.objects("emissiveMap").firstOrNull(), emissiveMap)
+        bumpMap = SerializableTypes.restore(o.objects("bumpMap").firstOrNull(), bumpMap)
+        bumpScale = o.read("bumpScale", bumpScale)
+        normalMap = SerializableTypes.restore(o.objects("normalMap").firstOrNull(), normalMap)
+        normalMapType = o.enum("normalMapType", normalMapType)
+        o.doubles("normalScale")?.let { normalScale.set(it[0], it[1]) }
+        displacementMap = SerializableTypes.restore(o.objects("displacementMap").firstOrNull(), displacementMap)
+        displacementScale = o.read("displacementScale", displacementScale)
+        displacementBias = o.read("displacementBias", displacementBias)
+        alphaMap = SerializableTypes.restore(o.objects("alphaMap").firstOrNull(), alphaMap)
+        wireframeLinewidth = o.read("wireframeLinewidth", wireframeLinewidth)
+        fog = o.read("fog", fog)
+    }
 }

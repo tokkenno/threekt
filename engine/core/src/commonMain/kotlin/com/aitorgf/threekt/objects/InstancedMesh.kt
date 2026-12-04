@@ -1,15 +1,15 @@
 package com.aitorgf.threekt.objects
 
-import com.aitorgf.threekt.core.BufferGeometry
-import com.aitorgf.threekt.core.InstancedBufferAttribute
+import com.aitorgf.threekt.core.*
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.math.Box3
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Sphere
-import com.aitorgf.threekt.core.Object3D
-import com.aitorgf.threekt.core.Intersection
-import com.aitorgf.threekt.core.Raycaster
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /**
@@ -161,5 +161,21 @@ class InstancedMesh(
         val raycastMesh = Mesh()
         val raycastSphere = Sphere()
         val instanceIntersects = mutableListOf<Intersection>()
+    }
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("count", count),
+        ObjectNode.property("instanceMatrix", instanceMatrix.serialize()),
+        ObjectNode.property("instanceColor", instanceColor?.serialize()),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        o.objects("instanceMatrix").firstOrNull()?.let { instanceMatrix.deserialize(it) }
+        instanceColor = SerializableTypes.restore(o.objects("instanceColor").firstOrNull(), instanceColor)
+        count = o.read("count", count)
+        boundingBox = null
+        boundingSphere = null
     }
 }

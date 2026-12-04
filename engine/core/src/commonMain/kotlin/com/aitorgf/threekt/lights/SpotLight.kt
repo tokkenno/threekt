@@ -2,6 +2,9 @@ package com.aitorgf.threekt.lights
 
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 import kotlin.math.PI
 
@@ -55,4 +58,38 @@ class SpotLight(
     }
 
     override fun clone(recursive: Boolean): SpotLight = SpotLight().copy(this, recursive)
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("distance", distance),
+        ValueNode("angle", angle),
+        ValueNode("penumbra", penumbra),
+        ValueNode("decay", decay),
+        ValueNode("target", target.uuid),
+        ObjectNode.property("shadow", shadow.serialize()),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        distance = o.read("distance", distance)
+        angle = o.read("angle", angle)
+        penumbra = o.read("penumbra", penumbra)
+        decay = o.read("decay", decay)
+        o.objects("shadow").firstOrNull()?.let { shadow.deserialize(it) }
+        targetUuid = o.value("target") as? String
+        targetUuid?.let { if (target.parent == null) target.uuid = it }
+    }
+
+    /** UUID of the [target] read by [deserialize], until [resolveReferences] finds it in the restored tree. */
+    private var targetUuid: String? = null
+
+    override fun resolveReferences(root: Object3D) {
+        val uuid = targetUuid ?: return
+        var found: Object3D? = null
+        root.traverse { if (found == null && it.uuid == uuid) found = it }
+        found?.let {
+            target = it
+            targetUuid = null
+        }
+    }
 }

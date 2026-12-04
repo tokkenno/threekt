@@ -2,6 +2,9 @@ package com.aitorgf.threekt.lights
 
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 import kotlin.math.PI
 
@@ -35,4 +38,13 @@ class RectAreaLight(
     }
 
     override fun clone(recursive: Boolean): RectAreaLight = RectAreaLight().copy(this, recursive)
+
+    override fun serialize(): ObjectNode = super.serialize().append(ValueNode("width", width), ValueNode("height", height))
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        width = o.read("width", width)
+        height = o.read("height", height)
+    }
 }

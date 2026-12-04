@@ -2,11 +2,16 @@ package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.core.EventDispatcher
 import com.aitorgf.threekt.math.Plane
+import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.Serializable
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import kotlin.js.JsExport
 
 /** Settings shared by all materials that control face culling, blending, and depth testing. */
 @JsExport
-abstract class Material : EventDispatcher() {
+abstract class Material : EventDispatcher(), Serializable {
     /** Releases renderer resources. Using this object again recreates them. */
     fun dispose() = dispatchEvent("dispose")
 
@@ -85,5 +90,55 @@ abstract class Material : EventDispatcher() {
 
     private companion object {
         var nextId = 0
+    }
+
+    override fun serialize(): ObjectNode = ObjectNode(
+        this::class.simpleName ?: "Material",
+        listOfNotNull(
+            ValueNode("side", side.name),
+            shadowSide?.let { ValueNode("shadowSide", it.name) },
+            ValueNode("vertexColors", vertexColors),
+            ValueNode("opacity", opacity),
+            ValueNode("transparent", transparent),
+            ValueNode("blending", blending.name),
+            ValueNode("blendEquation", blendEquation.name),
+            ValueNode("blendSrc", blendSrc.name),
+            ValueNode("blendDst", blendDst.name),
+            ValueNode("premultipliedAlpha", premultipliedAlpha),
+            ValueNode("depthTest", depthTest),
+            ValueNode("depthWrite", depthWrite),
+            ValueNode("alphaTest", alphaTest),
+            ValueNode("alphaToCoverage", alphaToCoverage),
+            ValueNode("wireframe", wireframe),
+            ValueNode("clipIntersection", clipIntersection),
+            ValueNode("clipShadows", clipShadows),
+            clippingPlanes?.let { planes ->
+                ValueNode("clippingPlanes", planes.flatMap { listOf(it.normal.x, it.normal.y, it.normal.z, it.constant) }.toDoubleArray())
+            },
+        ),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        val o = ObjectNode.of(node)
+        side = o.enum("side", side)
+        shadowSide = (o.value("shadowSide") as? String)?.let { name -> enumValues<Side>().firstOrNull { it.name == name } }
+        vertexColors = o.read("vertexColors", vertexColors)
+        opacity = o.read("opacity", opacity)
+        transparent = o.read("transparent", transparent)
+        blending = o.enum("blending", blending)
+        blendEquation = o.enum("blendEquation", blendEquation)
+        blendSrc = o.enum("blendSrc", blendSrc)
+        blendDst = o.enum("blendDst", blendDst)
+        premultipliedAlpha = o.read("premultipliedAlpha", premultipliedAlpha)
+        depthTest = o.read("depthTest", depthTest)
+        depthWrite = o.read("depthWrite", depthWrite)
+        alphaTest = o.read("alphaTest", alphaTest)
+        alphaToCoverage = o.read("alphaToCoverage", alphaToCoverage)
+        wireframe = o.read("wireframe", wireframe)
+        clipIntersection = o.read("clipIntersection", clipIntersection)
+        clipShadows = o.read("clipShadows", clipShadows)
+        clippingPlanes = o.doubles("clippingPlanes")?.let { p ->
+            Array(p.size / 4) { Plane(Vector3(p[4 * it], p[4 * it + 1], p[4 * it + 2]), p[4 * it + 3]) }
+        }
     }
 }

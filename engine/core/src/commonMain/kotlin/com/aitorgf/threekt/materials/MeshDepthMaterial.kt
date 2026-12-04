@@ -1,5 +1,9 @@
 package com.aitorgf.threekt.materials
 
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -26,4 +30,26 @@ class MeshDepthMaterial : Material() {
 
     /** Offset added to the displacement of every vertex. */
     var displacementBias = 0.0
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("depthPacking", depthPacking.name),
+        ValueNode("wireframeLinewidth", wireframeLinewidth),
+        ObjectNode.property("map", map?.serialize()),
+        ObjectNode.property("alphaMap", alphaMap?.serialize()),
+        ObjectNode.property("displacementMap", displacementMap?.serialize()),
+        ValueNode("displacementScale", displacementScale),
+        ValueNode("displacementBias", displacementBias),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        depthPacking = o.enum("depthPacking", depthPacking)
+        wireframeLinewidth = o.read("wireframeLinewidth", wireframeLinewidth)
+        map = SerializableTypes.restore(o.objects("map").firstOrNull(), map)
+        alphaMap = SerializableTypes.restore(o.objects("alphaMap").firstOrNull(), alphaMap)
+        displacementMap = SerializableTypes.restore(o.objects("displacementMap").firstOrNull(), displacementMap)
+        displacementScale = o.read("displacementScale", displacementScale)
+        displacementBias = o.read("displacementBias", displacementBias)
+    }
 }

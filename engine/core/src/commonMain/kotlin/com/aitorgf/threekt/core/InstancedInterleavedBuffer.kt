@@ -1,8 +1,8 @@
-@file:OptIn(ThreektRendererApi::class)
+@file:OptIn(RendererApi::class)
 
 package com.aitorgf.threekt.core
 
-import com.aitorgf.threekt.ThreektRendererApi
+import com.aitorgf.threekt.renderers.RendererApi
 import kotlin.js.JsExport
 import kotlin.js.JsName
 

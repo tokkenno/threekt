@@ -2,6 +2,10 @@ package com.aitorgf.threekt.materials
 
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Vector2
+import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
+import com.aitorgf.threekt.serializers.SerializedNode
+import com.aitorgf.threekt.serializers.ValueNode
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
@@ -122,4 +126,83 @@ class MeshPhysicalMaterial(color: Color = Color(1.0, 1.0, 1.0)) : MeshStandardMa
         set(value) {
             ior = (1 + 0.4 * value) / (1 - 0.4 * value)
         }
+
+    override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("ior", ior),
+        ValueNode("specularIntensity", specularIntensity),
+        ValueNode("specularColor", doubleArrayOf(specularColor.r, specularColor.g, specularColor.b)),
+        ValueNode("clearcoat", clearcoat),
+        ValueNode("clearcoatRoughness", clearcoatRoughness),
+        ValueNode("transmission", transmission),
+        ObjectNode.property("transmissionMap", transmissionMap?.serialize()),
+        ValueNode("thickness", thickness),
+        ObjectNode.property("thicknessMap", thicknessMap?.serialize()),
+        ValueNode("attenuationDistance", attenuationDistance),
+        ValueNode("attenuationColor", doubleArrayOf(attenuationColor.r, attenuationColor.g, attenuationColor.b)),
+        ValueNode("iridescence", iridescence),
+        ObjectNode.property("iridescenceMap", iridescenceMap?.serialize()),
+        ValueNode("iridescenceIOR", iridescenceIOR),
+        ValueNode("iridescenceThicknessMinimum", iridescenceThicknessMinimum),
+        ValueNode("iridescenceThicknessMaximum", iridescenceThicknessMaximum),
+        ObjectNode.property("iridescenceThicknessMap", iridescenceThicknessMap?.serialize()),
+        ValueNode("anisotropy", anisotropy),
+        ValueNode("anisotropyRotation", anisotropyRotation),
+        ObjectNode.property("anisotropyMap", anisotropyMap?.serialize()),
+        ValueNode("dispersion", dispersion),
+        ValueNode("sheen", sheen),
+        ValueNode("sheenColor", doubleArrayOf(sheenColor.r, sheenColor.g, sheenColor.b)),
+        ObjectNode.property("sheenColorMap", sheenColorMap?.serialize()),
+        ValueNode("sheenRoughness", sheenRoughness),
+        ObjectNode.property("sheenRoughnessMap", sheenRoughnessMap?.serialize()),
+        ValueNode("diffuseRoughness", diffuseRoughness),
+        ObjectNode.property("diffuseRoughnessMap", diffuseRoughnessMap?.serialize()),
+        ValueNode("retroreflectivity", retroreflectivity),
+        ObjectNode.property("clearcoatMap", clearcoatMap?.serialize()),
+        ObjectNode.property("clearcoatRoughnessMap", clearcoatRoughnessMap?.serialize()),
+        ObjectNode.property("clearcoatNormalMap", clearcoatNormalMap?.serialize()),
+        ValueNode("clearcoatNormalScale", doubleArrayOf(clearcoatNormalScale.x, clearcoatNormalScale.y)),
+        ObjectNode.property("specularIntensityMap", specularIntensityMap?.serialize()),
+        ObjectNode.property("specularColorMap", specularColorMap?.serialize()),
+        ValueNode("reflectivity", reflectivity),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        super.deserialize(node)
+        val o = ObjectNode.of(node)
+        ior = o.read("ior", ior)
+        specularIntensity = o.read("specularIntensity", specularIntensity)
+        o.doubles("specularColor")?.let { specularColor.set(it[0], it[1], it[2]) }
+        clearcoat = o.read("clearcoat", clearcoat)
+        clearcoatRoughness = o.read("clearcoatRoughness", clearcoatRoughness)
+        transmission = o.read("transmission", transmission)
+        transmissionMap = SerializableTypes.restore(o.objects("transmissionMap").firstOrNull(), transmissionMap)
+        thickness = o.read("thickness", thickness)
+        thicknessMap = SerializableTypes.restore(o.objects("thicknessMap").firstOrNull(), thicknessMap)
+        attenuationDistance = o.read("attenuationDistance", attenuationDistance)
+        o.doubles("attenuationColor")?.let { attenuationColor.set(it[0], it[1], it[2]) }
+        iridescence = o.read("iridescence", iridescence)
+        iridescenceMap = SerializableTypes.restore(o.objects("iridescenceMap").firstOrNull(), iridescenceMap)
+        iridescenceIOR = o.read("iridescenceIOR", iridescenceIOR)
+        iridescenceThicknessMinimum = o.read("iridescenceThicknessMinimum", iridescenceThicknessMinimum)
+        iridescenceThicknessMaximum = o.read("iridescenceThicknessMaximum", iridescenceThicknessMaximum)
+        iridescenceThicknessMap = SerializableTypes.restore(o.objects("iridescenceThicknessMap").firstOrNull(), iridescenceThicknessMap)
+        anisotropy = o.read("anisotropy", anisotropy)
+        anisotropyRotation = o.read("anisotropyRotation", anisotropyRotation)
+        anisotropyMap = SerializableTypes.restore(o.objects("anisotropyMap").firstOrNull(), anisotropyMap)
+        dispersion = o.read("dispersion", dispersion)
+        sheen = o.read("sheen", sheen)
+        o.doubles("sheenColor")?.let { sheenColor.set(it[0], it[1], it[2]) }
+        sheenColorMap = SerializableTypes.restore(o.objects("sheenColorMap").firstOrNull(), sheenColorMap)
+        sheenRoughness = o.read("sheenRoughness", sheenRoughness)
+        sheenRoughnessMap = SerializableTypes.restore(o.objects("sheenRoughnessMap").firstOrNull(), sheenRoughnessMap)
+        diffuseRoughness = o.read("diffuseRoughness", diffuseRoughness)
+        diffuseRoughnessMap = SerializableTypes.restore(o.objects("diffuseRoughnessMap").firstOrNull(), diffuseRoughnessMap)
+        retroreflectivity = o.read("retroreflectivity", retroreflectivity)
+        clearcoatMap = SerializableTypes.restore(o.objects("clearcoatMap").firstOrNull(), clearcoatMap)
+        clearcoatRoughnessMap = SerializableTypes.restore(o.objects("clearcoatRoughnessMap").firstOrNull(), clearcoatRoughnessMap)
+        clearcoatNormalMap = SerializableTypes.restore(o.objects("clearcoatNormalMap").firstOrNull(), clearcoatNormalMap)
+        o.doubles("clearcoatNormalScale")?.let { clearcoatNormalScale.set(it[0], it[1]) }
+        specularIntensityMap = SerializableTypes.restore(o.objects("specularIntensityMap").firstOrNull(), specularIntensityMap)
+        specularColorMap = SerializableTypes.restore(o.objects("specularColorMap").firstOrNull(), specularColorMap)
+    }
 }

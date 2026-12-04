@@ -1,19 +1,10 @@
-@file:OptIn(ThreektRendererApi::class, ExperimentalJsStatic::class)
+@file:OptIn(RendererApi::class, ExperimentalJsStatic::class)
 
 package com.aitorgf.threekt.core
 
-import com.aitorgf.threekt.ThreektRendererApi
-import com.aitorgf.threekt.math.Box3
-import com.aitorgf.threekt.math.CoreBox3
-import com.aitorgf.threekt.math.CoreMutableVector
-import com.aitorgf.threekt.math.MathUtils
-import com.aitorgf.threekt.math.Matrix3
-import com.aitorgf.threekt.math.Matrix4
-import com.aitorgf.threekt.math.MutableVector
-import com.aitorgf.threekt.math.Quaternion
-import com.aitorgf.threekt.math.Sphere
-import com.aitorgf.threekt.math.Vector2
-import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.*
+import com.aitorgf.threekt.renderers.RendererApi
+import com.aitorgf.threekt.serializers.*
 import kotlin.js.ExperimentalJsStatic
 import kotlin.js.JsExport
 import kotlin.js.JsName
@@ -31,10 +22,10 @@ import kotlin.math.sqrt
  * - A `drawRange.count` of [Int.MAX_VALUE] stands for `Infinity`.
  * - [clone] returns a plain [BufferGeometry]; Three.js creates an instance of the subclass, with its
  *   default parameters, and copies the data into it.
- * - `toJSON()` and the WebGPU-only `indirect` draws are not available yet.
+ * - [serialize] replaces `toJSON()`, and the WebGPU-only `indirect` draws are not available yet.
  */
 @JsExport
-open class BufferGeometry : EventDispatcher() {
+open class BufferGeometry : EventDispatcher(), Serializable {
     /** Unique number of this geometry, assigned in creation order. */
     val id: Int = nextId++
 
@@ -555,6 +546,62 @@ open class BufferGeometry : EventDispatcher() {
         return false
     }
 
+    override fun serialize(): ObjectNode = ObjectNode(
+        this::class.simpleName ?: "BufferGeometry",
+        listOfNotNull(
+            ValueNode("uuid", uuid),
+            ValueNode("name", name),
+            ObjectNode.property("index", index?.serialize()),
+            ObjectNode.property(
+                "attributes",
+                *attributes.map { (key, attribute) -> attribute.serialize().append(ValueNode("key", key)) }.toTypedArray(),
+            ),
+            ObjectNode.property(
+                "morphAttributes",
+                *morphAttributes.flatMap { (key, targets) ->
+                    targets.map { it.serialize().append(ValueNode("key", key)) }
+                }.toTypedArray(),
+            ),
+            ValueNode("morphTargetsRelative", morphTargetsRelative),
+            if (drawGroups.isEmpty()) null else ValueNode(
+                "groups",
+                drawGroups.flatMap { listOf(it.start, it.count, it.materialIndex) }.toIntArray(),
+            ),
+            ValueNode("drawRange", intArrayOf(drawRange.start, drawRange.count)),
+        ),
+    )
+
+    override fun deserialize(node: SerializedNode) {
+        val o = ObjectNode.of(node)
+        uuid = o.read("uuid", uuid)
+        name = o.read("name", name)
+        setIndex(o.objects("index").firstOrNull()?.let { restoreAttribute(it, index) })
+        val restored = o.objects("attributes").map { it.read("key", "") to restoreAttribute(it, attributes[it.read("key", "")]) }
+        attributes.clear()
+        restored.forEach { (key, attribute) -> setAttribute(key, attribute) }
+        morphAttributes.clear()
+        for ((key, targets) in o.objects("morphAttributes").groupBy { it.read("key", "") }) {
+            morphAttributes[key] = targets.map { restoreAttribute(it, null) }
+        }
+        morphTargetsRelative = o.read("morphTargetsRelative", morphTargetsRelative)
+        clearGroups()
+        o.ints("groups")?.let { groups -> for (i in 0 until groups.size / 3) addGroup(groups[3 * i], groups[3 * i + 1], groups[3 * i + 2]) }
+        o.ints("drawRange")?.let { setDrawRange(it[0], it[1]) }
+        boundingBox = null
+        boundingSphere = null
+    }
+
+    /**
+     * Restores the attribute [node] into [current] when it has the same class, item size and size, and
+     * otherwise into a new attribute. Attributes of unregistered classes, such as interleaved ones, become a
+     * [Float32BufferAttribute].
+     */
+    private fun restoreAttribute(node: ObjectNode, current: BufferAttribute?): BufferAttribute {
+        val itemSize = node.read("itemSize", 1)
+        val size = node.doubles("array")?.size ?: 0
+        val reusable = current?.takeIf { it.itemSize == itemSize && it.size == size }
+        return SerializableTypes.restore(node, reusable) { Float32BufferAttribute(FloatArray(size), itemSize) }!!
+    }
     companion object {
         private var nextId = 0
 
