@@ -85,6 +85,8 @@
                        data-description="Change how Bézier patches are tessellated and switch between six shading modes.">Utah teapot</a></li>
                 <li><a href="?example=webgl_modifier_curve"
                        data-description="Drag the handles to reshape a closed path that bends and moves text.">Curve deformation</a></li>
+                <li><a href="?example=webgl_modifier_tessellation" data-new
+                       data-description="Watch a shader separate the colored triangles of subdivided text.">Tessellated text</a></li>
                 <li><a href="?example=webgl_modifier_curve_instanced"
                        data-description="Move eight text instances along two independently editable paths.">Instanced curve deformation</a></li>
                 <li><a href="?example=webgl_clipping"
@@ -171,6 +173,8 @@
                        data-description="Project three textures from a moving spotlight onto the Lucy sculpture and adjust the cone and its shadows.">Spotlight projection</a></li>
                 <li><a href="?example=webgl_lightprobe"
                        data-description="Orbit a sphere in the Pisa panorama and adjust diffuse light from a probe, direct light and environment reflections.">Light probe</a></li>
+                <li><a href="?example=webgl_lightprobe_cubecamera" data-new
+                       data-description="Capture six views of Pisa and visualize the diffuse light reconstructed from their pixels.">Light probe from a cube camera</a></li>
                 <li><a href="?example=webgl_materials_toon"
                        data-description="Orbit a grid of outlined spheres with stepped lighting and an animated light source.">Toon shading and outlines</a></li>
                 <li><a href="?example=webgl_materials_bumpmap"
@@ -424,60 +428,68 @@
         <section>
             <h2>Lighting and shadows</h2>
             <ul>
-                <li><a href="?example=webgl_lights_rectarealight" data-new
+                <li><a href="?example=webgl_lights_rectarealight"
                        data-description="Three color panels illuminate a rotating torus knot above a roughness checkerboard.">Rectangular area lights</a></li>
-                <li><a href="?example=webgl_lights_spotlights" data-new
+                <li><a href="?example=webgl_lights_spotlights"
                        data-description="Animated spotlights sweep their colored cones and shadows across a floating box.">Three moving spotlights</a></li>
-                <li><a href="?example=webgl_lights_physical" data-new
+                <li><a href="?example=webgl_lights_physical"
                        data-description="Compare bulb power in lumens and ambient illuminance while adjusting exposure and shadows.">Physical light units</a></li>
-                <li><a href="?example=webgl_shadowmap_pointlight" data-new
+                <li><a href="?example=webgl_shadowmap_pointlight"
                        data-description="Two striped spheres cast colored shadows from moving light sources inside a room.">Point-light shadows</a></li>
-                <li><a href="?example=webgl_shadowmap_vsm" data-new
+                <li><a href="?example=webgl_shadowmap_vsm"
                        data-description="Adjust blur radius and samples for the spot and directional shadows around a torus knot.">Variance shadow maps</a></li>
-                <li><a href="?example=webgl_shadowmesh" data-new
+                <li><a href="?example=webgl_shadow_contact" data-new
+                       data-description="Blur a depth-derived shadow underneath three rotating shapes and adjust how it blends with the ground.">Contact shadows</a></li>
+                <li><a href="?example=webgl_shadowmesh"
                        data-description="Project five animated shapes onto a ground plane and compare point and directional light.">Projected shadow meshes</a></li>
             </ul>
         </section>
         <section>
             <h2>Batched rendering</h2>
             <ul>
-                <li><a href="?example=webgl_mesh_batch" data-new
+                <li><a href="?example=webgl_mesh_batch"
                        data-description="Compare cones, cubes and spheres drawn as a batch or as individual meshes, with controls for sorting and culling.">Batched versus regular meshes</a></li>
             </ul>
         </section>
         <section>
             <h2>HDR and physical materials</h2>
             <ul>
-                <li><a href="?example=webgl_loader_texture_hdr" data-new
+                <li><a href="?example=webgl_loader_texture_hdr"
                        data-description="Inspect the original memorial HDR image while adjusting exposure.">Radiance HDR texture</a></li>
-                <li><a href="?example=webgl_pmrem_cubemap" data-new
+                <li><a href="?example=webgl_pmrem_cubemap"
                        data-description="Compare roughness and metalness across a grid of spheres lit by the Pisa cubemap.">HDR cubemap prefiltering</a></li>
-                <li><a href="?example=webgl_pmrem_test" data-new
+                <li><a href="?example=webgl_pmrem_equirectangular" data-new
+                       data-description="Compare roughness and metalness on spheres lit by the Royal Esplanade panorama.">Panorama prefiltering</a></li>
+                <li><a href="?example=webgl_pmrem_test"
                        data-description="Compare a single HDR texel with a directional light across three rows of materials.">PMREM versus directional light</a></li>
-                <li><a href="?example=webgl_materials_envmaps" data-new
+                <li><a href="?example=webgl_materials_envmaps"
                        data-description="Switch between the Bridge cubemap and an equirectangular panorama, with reflection, refraction and rotation controls.">Environment mapping modes</a></li>
-                <li><a href="?example=webgl_materials_envmaps_hdr" data-new
+                <li><a href="?example=webgl_materials_envmaps_hdr"
                        data-description="Compare HDR, LDR and generated environment maps on a torus knot.">HDR and LDR environments</a></li>
-                <li><a href="?example=webgl_materials_cubemap_dynamic" data-new
+                <li><a href="?example=webgl_materials_cubemap_dynamic"
                        data-description="Moving objects appear in the reflections of a sphere as its environment is captured again.">Dynamic cubemap reflections</a></li>
-                <li><a href="?example=webgl_materials_physical_clearcoat" data-new
+                <li><a href="?example=webgl_materials_physical_clearcoat"
                        data-description="A moving light shows distinct clearcoat and normal map responses on four materials.">Clearcoat surfaces</a></li>
-                <li><a href="?example=webgl_materials_physical_transmission" data-new
+                <li><a href="?example=webgl_materials_physical_transmission"
                        data-description="Tune the glass surface of a striped sphere against the Royal Esplanade panorama.">Physical material transmission</a></li>
+                <li><a href="?example=webgl_materials_physical_transmission_alpha" data-new
+                       data-description="Adjust the dragon's glass and opacity over a transparent canvas with colored bands.">Transmission and canvas transparency</a></li>
             </ul>
         </section>
         <section>
             <h2>glTF materials and instancing</h2>
             <ul>
-                <li><a href="?example=webgl_loader_gltf_sheen" data-new
+                <li><a href="?example=webgl_loader_gltf_sheen"
                        data-description="Adjust the sheen of the Sheen Chair upholstery under studio lighting.">glTF fabric sheen</a></li>
-                <li><a href="?example=webgl_loader_gltf_dispersion" data-new
+                <li><a href="?example=webgl_loader_gltf_variants" data-new
+                       data-description="Switch the original shoe between its Midnight, Beach and Street material sets.">glTF material variants</a></li>
+                <li><a href="?example=webgl_loader_gltf_dispersion"
                        data-description="Orbit the original comparison grid of transmissive materials with varying dispersion.">glTF dispersion</a></li>
-                <li><a href="?example=webgl_loader_gltf_iridescence" data-new
+                <li><a href="?example=webgl_loader_gltf_iridescence"
                        data-description="Inspect the thin-film colors of the Iridescence Lamp under a Venice sunset.">glTF iridescence</a></li>
-                <li><a href="?example=webgl_loader_gltf_anisotropy" data-new
+                <li><a href="?example=webgl_loader_gltf_anisotropy"
                        data-description="Orbit a barn lamp with directional highlights from its anisotropy texture.">glTF anisotropy</a></li>
-                <li><a href="?example=webgl_loader_gltf_instancing" data-new
+                <li><a href="?example=webgl_loader_gltf_instancing"
                        data-description="Draw the Damaged Helmet array with transforms from EXT_mesh_gpu_instancing.">glTF GPU instancing</a></li>
             </ul>
         </section>

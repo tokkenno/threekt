@@ -206,6 +206,12 @@ const examples = new Map<string, () => Promise<ExampleModule>>([
     ['webgl_loader_gltf_iridescence', () => import('./examples/webgl_loader_gltf_iridescence')],
     ['webgl_loader_gltf_anisotropy', () => import('./examples/webgl_loader_gltf_anisotropy')],
     ['webgl_loader_gltf_instancing', () => import('./examples/webgl_loader_gltf_instancing')],
+    ['webgl_lightprobe_cubecamera', () => import('./examples/webgl_lightprobe_cubecamera')],
+    ['webgl_pmrem_equirectangular', () => import('./examples/webgl_pmrem_equirectangular')],
+    ['webgl_shadow_contact', () => import('./examples/webgl_shadow_contact')],
+    ['webgl_loader_gltf_variants', () => import('./examples/webgl_loader_gltf_variants')],
+    ['webgl_materials_physical_transmission_alpha', () => import('./examples/webgl_materials_physical_transmission_alpha')],
+    ['webgl_modifier_tessellation', () => import('./examples/webgl_modifier_tessellation')],
 ]);
 
 const gallery = document.querySelector<HTMLElement>('#gallery')!;
