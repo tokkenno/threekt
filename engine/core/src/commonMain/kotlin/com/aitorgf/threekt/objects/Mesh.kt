@@ -81,7 +81,7 @@ open class Mesh(
      * Writes the position of vertex [index] to [target], with the current morph target influences applied,
      * and returns it.
      */
-    fun getVertexPosition(index: Int, target: Vector3): Vector3 {
+    open fun getVertexPosition(index: Int, target: Vector3): Vector3 {
         val position = geometry.getAttribute("position")!!
         CoreMutableVector.fromBufferAttribute(target, position, index)
         val morphPosition = geometry.morphAttributes["position"]

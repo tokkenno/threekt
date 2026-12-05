@@ -15,10 +15,7 @@ import com.aitorgf.threekt.cameras.PerspectiveCamera
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.lights.*
 import com.aitorgf.threekt.materials.*
-import com.aitorgf.threekt.objects.Line
-import com.aitorgf.threekt.objects.Mesh
-import com.aitorgf.threekt.objects.Points
-import com.aitorgf.threekt.objects.Sprite
+import com.aitorgf.threekt.objects.*
 import com.aitorgf.threekt.textures.Texture
 
 /**
@@ -36,11 +33,13 @@ internal object CoreProperties {
 
     /**
      * Returns the object [name] of [node], such as its material, or null when the core does not know it.
-     * `materials` is returned as an array, to be indexed by the track name.
+     * `materials` and the `bones` of the skeleton of a [SkinnedMesh] are returned as arrays, to be indexed by
+     * the track name; bones can also be indexed by name.
      */
     fun child(node: Any, name: String): Any? = when (name) {
         "material" -> material(node)
         "materials" -> (node as? Mesh)?.materials
+        "bones" -> (node as? SkinnedMesh)?.skeleton?.bones
         "map" -> (node as? Material)?.let(::map) ?: material(node)?.let(::map)
         else -> null
     }

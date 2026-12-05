@@ -4,6 +4,8 @@ package com.aitorgf.threekt.animation
 
 import co.touchlab.kermit.Logger
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.objects.Bone
+import com.aitorgf.threekt.objects.SkinnedMesh
 import kotlin.js.ExperimentalJsStatic
 import kotlin.js.JsExport
 import kotlin.js.JsStatic
@@ -21,9 +23,8 @@ import kotlin.js.JsStatic
  *   [AnimatedProperty] by the resolvers added with [addPropertyResolver], and then by those of the core
  *   classes: the transform, `visible` and the other flags of `Object3D`, `morphTargetInfluences`, the
  *   numbers, flags and colors of the built-in materials, lights and cameras, and the UV transform of
- *   textures. Objects named in the path, such as `material`, `materials` and `map`, are resolved the same
- *   way, with [addObjectResolver].
- * - `bones` cannot be bound yet, because skeletons have not been ported.
+ *   textures. Objects named in the path, such as `material`, `materials`, `bones` and `map`, are resolved
+ *   the same way, with [addObjectResolver].
  * - Materials have no version to increase after a change, so only objects get `matrixWorldNeedsUpdate`.
  * - [ParsedPath] replaces the untyped object returned by [parseTrackName], and the [AnimationBinding]
  *   interface is the common type of a binding and a [Composite].
@@ -115,7 +116,13 @@ class PropertyBinding(
                 return
             }
             if (objectIndex != null) {
-                val index = objectIndex.toIntOrNull()
+                // support resolving bone names into indices.
+                val boneIndex = if (objectName == "bones" && targetObject is Array<*>) {
+                    targetObject.indexOfFirst { (it as? Bone)?.name == objectIndex }.takeIf { it >= 0 }
+                } else {
+                    null
+                }
+                val index = boneIndex ?: objectIndex.toIntOrNull()
                 targetObject = when (targetObject) {
                     is Array<*> -> index?.let { targetObject.getOrNull(it) }
                     is List<*> -> index?.let { targetObject.getOrNull(it) }
@@ -291,6 +298,11 @@ class PropertyBinding(
         fun findNode(root: Object3D, nodeName: String?): Object3D? {
             if (nodeName == null || nodeName == "" || nodeName == "." || nodeName == root.name || nodeName == root.uuid) {
                 return root
+            }
+            // search into skeleton bones.
+            if (root is SkinnedMesh) {
+                val bone = root.skeleton?.getBoneByName(nodeName)
+                if (bone != null) return bone
             }
             // search into node subtree.
             fun searchNodeSubtree(children: List<Object3D>): Object3D? {

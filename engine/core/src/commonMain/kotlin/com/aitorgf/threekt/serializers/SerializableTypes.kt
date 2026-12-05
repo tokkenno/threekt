@@ -71,8 +71,13 @@ object SerializableTypes {
     private fun coreFactories(): List<Pair<String, (ObjectNode) -> Serializable>> = listOf(
         "Object3D" to { _ -> Object3D() },
         "Group" to { _ -> Group() },
+        "ClippingGroup" to { _ -> ClippingGroup() },
+        "LOD" to { _ -> LOD() },
         "Scene" to { _ -> Scene() },
         "Mesh" to { _ -> Mesh() },
+        "SkinnedMesh" to { _ -> SkinnedMesh() },
+        "Bone" to { _ -> Bone() },
+        "Skeleton" to { _ -> Skeleton() },
         "InstancedMesh" to { node ->
             val matrices = node.objects("instanceMatrix").firstOrNull()?.let(::attributeSize) ?: 0
             InstancedMesh(BufferGeometry(), MeshBasicMaterial(), matrices / 16)

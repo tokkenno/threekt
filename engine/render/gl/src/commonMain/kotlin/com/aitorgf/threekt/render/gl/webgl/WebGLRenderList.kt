@@ -9,10 +9,7 @@ import com.aitorgf.threekt.materials.MeshPhysicalMaterial
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.objects.Line
-import com.aitorgf.threekt.objects.Mesh
-import com.aitorgf.threekt.objects.Points
-import com.aitorgf.threekt.objects.Sprite
+import com.aitorgf.threekt.objects.*
 
 /**
  * Meshes, lines, points and sprites of a scene in drawing order for one view, as in Three.js `WebGLRenderList`. Opaque objects are
@@ -75,7 +72,8 @@ internal class WebGLRenderList {
 
     /**
      * Fills the lists with the meshes, lines, points and sprites under [root] that [camera] can see, using
-     * their depth under [projScreenMatrix], and sorts them, as `projectObject` does in Three.js. Hidden
+     * their depth under [projScreenMatrix], and sorts them, as `projectObject` does in Three.js. Each [LOD]
+     * with [LOD.autoUpdate] set chooses its level for [camera] before its children are visited. Hidden
      * objects and their descendants are skipped. Objects that share no layer with [camera] are skipped
      * without their descendants, and so are objects with [Object3D.frustumCulled] set that
      * [Object3D.intersectsFrustum] reports outside [frustum]. World matrices must be current.
@@ -87,6 +85,7 @@ internal class WebGLRenderList {
             val z = { vector.setFromMatrixPosition(node.matrixWorld).applyMatrix4(projScreenMatrix).z }
             val culled = node.frustumCulled && !node.intersectsFrustum(frustum)
             when (node) {
+                is LOD -> if (node.autoUpdate) node.update(camera)
                 is Light -> lights.add(node)
                 is Mesh -> if (!culled) {
                     val materials = node.materials
