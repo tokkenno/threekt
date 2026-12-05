@@ -2,6 +2,7 @@ package com.aitorgf.threekt.render.gl.webgl
 
 import com.aitorgf.threekt.render.gl.materials.GLSLVersion
 import com.aitorgf.threekt.render.gl.materials.ShaderMaterial
+import com.aitorgf.threekt.render.gl.shaders.ToneMappingShader
 
 /**
  * Linked shader program with the locations of its active attributes and uniforms. Array uniforms are
@@ -58,6 +59,7 @@ internal class WebGLProgram(private val gl: GLContext, vertexSource: String, fra
             material: ShaderMaterial,
             instancing: Boolean = false,
             instancingColor: Boolean = false,
+            neutralToneMapping: Boolean = false,
         ): Pair<String, String> {
             val vertexPrefix = """
                 #version 300 es
@@ -104,8 +106,10 @@ internal class WebGLProgram(private val gl: GLContext, vertexSource: String, fra
             val output = if (material.glslVersion == GLSLVersion.GLSL3) "" else
                 "layout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n"
             val useColor = if (material.vertexColors) "#define USE_COLOR\n" else ""
+            val toneMapping = if (neutralToneMapping) "#define TONE_MAPPING\n${ToneMappingShader.neutral}\n" else ""
+            val fragment = material.fragmentShader.replace("#include <tonemapping_fragment>", ToneMappingShader.fragment)
             return "$vertexPrefix\n$color${material.vertexShader}" to
-                "$fragmentPrefix\n$output$useColor${material.fragmentShader}"
+                "$fragmentPrefix\n$output$useColor$toneMapping$fragment"
         }
     }
 

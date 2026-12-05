@@ -6,16 +6,19 @@ import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.core.Usage
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.LineSegments
-import com.aitorgf.threekt.math.CoordinateSystem
 import kotlin.js.JsExport
 
 /** Displays a camera's frustum in world space. Add it to the scene root and call [update] after camera changes. */
 @JsExport
 class CameraHelper(val camera: Camera) : LineSegments(
     BufferGeometry().setAttribute("position", Float32BufferAttribute(FloatArray(18 * 6), 3).setUsage(Usage.DynamicDraw)),
-    LineBasicMaterial(Color(0xffaa00)).apply { fog = false },
+    LineBasicMaterial(Color(0xffaa00)).apply {
+        fog = false
+        toneMapped = false
+    },
 ) {
     private val positions = geometry.getAttribute("position") as Float32BufferAttribute
     private val points = Array(9) { Vector3() }

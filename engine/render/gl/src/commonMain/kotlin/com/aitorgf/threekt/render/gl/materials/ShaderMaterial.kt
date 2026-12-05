@@ -11,6 +11,9 @@ import kotlin.js.JsExport
  * Draws with custom shaders and named [uniforms]. The renderer provides standard matrices, camera
  * uniforms, and the position, normal, UV and enabled vertex color attributes. Shader source is
  * supplied as constructor arguments in Threekt instead of a Three.js parameters object.
+ *
+ * Include `#include <tonemapping_fragment>` after writing the linear fragment color to
+ * `gl_FragColor` to apply the renderer's tone mapping. The shader handles any output encoding.
  */
 @JsExport
 open class ShaderMaterial(

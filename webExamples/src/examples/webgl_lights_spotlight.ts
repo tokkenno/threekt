@@ -17,7 +17,7 @@ import {PlaneGeometry} from 'threekt/geometry';
 import {CameraHelper} from 'threekt/helpers';
 import {PLYLoader} from 'threekt/loaders';
 import {Vector3} from 'threekt/math';
-import {ShadowMapType, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {ShadowMapType, ToneMapping, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import lucyUrl from './assets/ply/Lucy100k.ply?url';
 import disturbUrl from './assets/disturb.jpg?url';
 import colorsUrl from './assets/colors.png?url';
@@ -41,7 +41,8 @@ function createCone() {
     const geometry = new BufferGeometry()
         .setAttribute('position', new Float32BufferAttribute(new Float32Array(positions), 3));
     const material = new LineBasicMaterial();
-    material.fog = false;
+    material.fog = false
+    material.toneMapped = false;
     return { cone: new LineSegments(geometry, material), material };
 }
 
@@ -103,6 +104,8 @@ export async function createExample(canvas: HTMLCanvasElement) {
     controls.update();
 
     const renderer = new WebGLRenderer(new WebGL2Context(canvas));
+    renderer.toneMapping = ToneMapping.Neutral;
+    renderer.toneMappingExposure = 1;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = ShadowMapType.PCF;
 

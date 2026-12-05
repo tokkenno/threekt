@@ -70,6 +70,9 @@ abstract class Material : EventDispatcher(), Serializable {
     /** Opacity in `[0, 1]`, used by built-in materials when [transparent] is set. */
     var opacity = 1.0
 
+    /** Whether the renderer applies its tone mapping to this material's display color. */
+    var toneMapped = true
+
     /** Draws the three edges of each mesh triangle instead of its face. */
     var wireframe = false
 
@@ -99,6 +102,7 @@ abstract class Material : EventDispatcher(), Serializable {
             shadowSide?.let { ValueNode("shadowSide", it.name) },
             ValueNode("vertexColors", vertexColors),
             ValueNode("opacity", opacity),
+            ValueNode("toneMapped", toneMapped),
             ValueNode("transparent", transparent),
             ValueNode("blending", blending.name),
             ValueNode("blendEquation", blendEquation.name),
@@ -124,6 +128,7 @@ abstract class Material : EventDispatcher(), Serializable {
         shadowSide = (o.value("shadowSide") as? String)?.let { name -> enumValues<Side>().firstOrNull { it.name == name } }
         vertexColors = o.read("vertexColors", vertexColors)
         opacity = o.read("opacity", opacity)
+        toneMapped = o.read("toneMapped", toneMapped)
         transparent = o.read("transparent", transparent)
         blending = o.enum("blending", blending)
         blendEquation = o.enum("blendEquation", blendEquation)

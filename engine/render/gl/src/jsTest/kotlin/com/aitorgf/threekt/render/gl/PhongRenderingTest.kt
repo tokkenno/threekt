@@ -18,6 +18,7 @@ import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.ClippingGroup
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.objects.SkinnedMesh
+import com.aitorgf.threekt.render.gl.materials.ShaderMaterial
 import com.aitorgf.threekt.render.gl.webgl.ShadowMapType
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
@@ -60,6 +61,62 @@ class PhongRenderingTest {
 
     private fun assertGray(expected: Int, actual: List<Int>, tolerance: Int = 2) {
         assertTrue((0..2).all { abs(actual[it] - expected) <= tolerance } && actual[3] == 255, "Expected gray $expected, got $actual")
+    }
+
+    @Test
+    fun neutralToneMappingCompressesHighlightsBeforeDisplayEncoding() = withScene { renderer, gl, scene, _, camera ->
+        val mesh = scene.children.first() as Mesh
+        val material = MeshLambertMaterial(Color(3.0, 1.0, 0.25))
+        mesh.material = material
+        scene.add(AmbientLight(intensity = PI))
+
+        renderer.render(scene, camera)
+        val unclamped = listOf(255, 255, 137, 255)
+        assertEquals(unclamped, read(gl))
+
+        renderer.toneMapping = ToneMapping.Neutral
+        renderer.render(scene, camera)
+        assertEquals(listOf(252, 182, 144, 255), read(gl))
+        val programCount = renderer.programCount
+
+        renderer.toneMappingExposure = 0.5
+        renderer.render(scene, camera)
+        assertEquals(listOf(248, 158, 97, 255), read(gl))
+        assertEquals(programCount, renderer.programCount)
+
+        val target = WebGLRenderTarget(1, 1, RenderTargetType.Float)
+        renderer.setRenderTarget(target)
+        try {
+            renderer.render(scene, camera)
+            val color = FloatArray(4)
+            renderer.readRenderTargetPixels(target, 0, 0, 1, 1, color)
+            assertEquals(3.0f, color[0], 0.0001f)
+            assertEquals(1.0f, color[1], 0.0001f)
+            assertEquals(0.25f, color[2], 0.0001f)
+        } finally {
+            renderer.setRenderTarget(null)
+            target.dispose()
+        }
+
+        material.toneMapped = false
+        renderer.render(scene, camera)
+        assertEquals(unclamped, read(gl))
+    }
+
+    @Test
+    fun shaderMaterialCanApplyNeutralToneMappingThroughItsChunk() = withScene { renderer, gl, scene, _, camera ->
+        (scene.children.first() as Mesh).material = ShaderMaterial(
+            "void main() { gl_Position = vec4( position, 1.0 ); }",
+            """
+                void main() {
+                    gl_FragColor = vec4( 3.0, 1.0, 0.25, 1.0 );
+                    #include <tonemapping_fragment>
+                }
+            """.trimIndent(),
+        )
+        renderer.toneMapping = ToneMapping.Neutral
+        renderer.render(scene, camera)
+        assertEquals(listOf(249, 119, 71, 255), read(gl))
     }
 
     @Test

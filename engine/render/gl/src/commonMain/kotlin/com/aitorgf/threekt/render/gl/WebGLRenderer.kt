@@ -60,6 +60,12 @@ class WebGLRenderer(context: GLContext) : Renderer {
     private var cubeLinearOutput: Boolean? = null
     private val linearOutput get() = cubeLinearOutput ?: (renderTarget != null)
 
+    /** Tone mapping for the drawing buffer. Offscreen passes retain their original color range. */
+    var toneMapping = ToneMapping.None
+
+    /** Exposure multiplier applied in linear space by the selected tone mapping curve. */
+    var toneMappingExposure = 1.0
+
     /** Limits and optional features of this renderer's WebGL2 context. */
     val capabilities = WebGLCapabilities(gl)
 
@@ -694,6 +700,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
         ) {
             setSurfaceMaterialUniforms(program, geometry, material)
         }
+        if (useNeutralToneMapping(material)) {
+            program.uniforms["toneMappingExposure"]?.let { gl.uniform1f(it.location, toneMappingExposure) }
+        }
         if (legacyEnvironment != null) setLegacyEnvironmentUniforms(program, legacyEnvironment)
         if (!shadowPass) setShadowUniforms(program)
         if (material is LineDashedMaterial) {
@@ -970,7 +979,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 val versionString = material.glslVersion?.let { "#version ${it.version}\n" } ?: ""
                 (versionString + material.vertexShader) to (versionString + material.fragmentShader)
             }
-            is ShaderMaterial -> WebGLProgram.shaderMaterialSource(material, instancing, instancingColor)
+            is ShaderMaterial -> WebGLProgram.shaderMaterialSource(
+                material, instancing, instancingColor, useNeutralToneMapping(material),
+            )
             else -> throw IllegalArgumentException("WebGLRenderer cannot draw ${material::class.simpleName}.")
         }
         if (batching && capabilities.multiDraw && "#define USE_BATCHING\n" in vertexGlsl) {
@@ -1000,6 +1011,11 @@ class WebGLRenderer(context: GLContext) : Renderer {
         }
     }
 
+    private fun useNeutralToneMapping(material: Material): Boolean =
+        toneMapping == ToneMapping.Neutral && material.toneMapped && renderTarget == null &&
+            cubeLinearOutput == null && !shadowPass && material !is RawShaderMaterial &&
+            material !is MeshDepthMaterial && material !is MeshDistanceMaterial && material !is MeshNormalMaterial
+
     /** Prepends `#version 300 es` and the defines of the material's features, as Three.js `WebGLProgram` does. */
     private fun builtInSource(
         vertexShader: String, fragmentShader: String, material: Material, map: Texture?, geometry: BufferGeometry,
@@ -1008,6 +1024,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val defines = buildList {
             addAll(extraDefines)
             if (linearOutput) add("#define LINEAR_OUTPUT")
+            if (useNeutralToneMapping(material)) add("#define TONE_MAPPING")
             val localCount = if (localClippingEnabled) material.clippingPlanes?.size ?: 0 else 0
             val globalCount = if (shadowPass) 0 else clippingPlanes.size
             val planeCount = globalCount + localCount

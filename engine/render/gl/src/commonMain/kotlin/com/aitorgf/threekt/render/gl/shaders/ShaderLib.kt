@@ -231,6 +231,10 @@ internal object ShaderLib {
 
         out vec4 pc_fragColor;
 
+        #ifdef TONE_MAPPING
+        ${ToneMappingShader.neutral}
+        #endif
+
         vec4 sRGBTransferOETF( in vec4 value ) {
             return vec4( mix( pow( value.rgb, vec3( 0.41666 ) ) * 1.055 - vec3( 0.055 ), value.rgb * 12.92, vec3( lessThanEqual( value.rgb, vec3( 0.0031308 ) ) ) ), value.a );
         }
@@ -262,8 +266,8 @@ internal object ShaderLib {
     """.trimIndent()
 
     /**
-     * Writes the color with full alpha for opaque materials, encodes it as sRGB, blends in the fog, whose
-     * color is already sRGB, and premultiplies the alpha when requested, in the order Three.js uses.
+     * Writes the color with full alpha for opaque materials, applies tone mapping, encodes it as sRGB,
+     * blends in the fog, and premultiplies the alpha when requested, in the order Three.js uses.
      * Expects `outgoingLight` and `diffuseColor`.
      */
     private val outputFragment = """
@@ -277,10 +281,12 @@ internal object ShaderLib {
         diffuseColor.a *= transmissionAlpha;
         #endif
 
-        #ifdef LINEAR_OUTPUT
-            pc_fragColor = vec4( outgoingLight, diffuseColor.a );
-        #else
-            pc_fragColor = sRGBTransferOETF( vec4( outgoingLight, diffuseColor.a ) );
+        pc_fragColor = vec4( outgoingLight, diffuseColor.a );
+        #ifdef TONE_MAPPING
+        pc_fragColor.rgb = toneMapping( pc_fragColor.rgb );
+        #endif
+        #ifndef LINEAR_OUTPUT
+        pc_fragColor = sRGBTransferOETF( pc_fragColor );
         #endif
 
         #ifdef USE_FOG
