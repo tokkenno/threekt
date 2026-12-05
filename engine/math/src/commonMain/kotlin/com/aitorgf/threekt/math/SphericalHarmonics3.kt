@@ -1,15 +1,30 @@
 package com.aitorgf.threekt.math
 
+import kotlin.js.ExperimentalJsStatic
+import kotlin.js.JsExport
+import kotlin.js.JsName
+import kotlin.js.JsStatic
+
 /**
  * Represents a third-order spherical harmonics (SH). Light probes use this class to encode lighting
  * information. - Primary reference: https://graphics.stanford.edu/papers/envmap/envmap.pdf - Secondary
  * reference: https://www.ppsloan.org/publications/StupidSH36.pdf
  */
+@JsExport
 class SphericalHarmonics3 {
     /** Nine mutable RGB coefficients, ordered by band. */
+    @JsExport.Ignore
     val coefficients = List(9) { Vector3() }
 
+    /** Returns the same nine mutable RGB vectors in a JavaScript-compatible array. */
+    val coefficientArray: Array<Vector3> get() = coefficients.toTypedArray()
+
+    /** Copies the supplied coefficient values. JavaScript uses an array of vectors. */
+    @JsName("set")
+    fun setFromArray(coefficients: Array<Vector3>): SphericalHarmonics3 = set(coefficients.asList())
+
     /** Sets the given SH coefficients to this instance by copying the values. Returns this instance. */
+    @JsExport.Ignore
     fun set(coefficients: List<Vector3>): SphericalHarmonics3 = apply {
         for (index in this.coefficients.indices) this.coefficients[index].copy(coefficients[index])
     }
@@ -74,6 +89,7 @@ class SphericalHarmonics3 {
     fun copy(sh: SphericalHarmonics3): SphericalHarmonics3 = set(sh.coefficients)
 
     /** Returns a new instance with the same values. */
+    @JsName("clone")
     fun copy(): SphericalHarmonics3 = SphericalHarmonics3().copy(this)
 
     /** Sets the SH coefficients of this instance from the given array. */
@@ -93,6 +109,8 @@ class SphericalHarmonics3 {
     companion object {
 
         /** Computes the SH basis for the given normal vector. */
+        @OptIn(ExperimentalJsStatic::class)
+        @JsStatic
         fun getBasisAt(normal: Vector3, target: DoubleArray): DoubleArray {
             val x = normal.x
             val y = normal.y

@@ -400,7 +400,6 @@ internal object PhysicalMaterialShader {
     val transmissionParsFragment = """
         #if defined( ENVMAP_TYPE_PMREM ) || defined( USE_TRANSMISSION )
         uniform sampler2D dfgLUT;
-        uniform mat4 viewMatrix;
         #endif
         #ifdef USE_TRANSMISSION
         uniform float transmission;

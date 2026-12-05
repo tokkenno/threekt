@@ -123,6 +123,7 @@ interface GLContext {
     fun uniform1ui(location: Any?, x: Int)
     fun uniform2f(location: Any?, x: Double, y: Double)
     fun uniform2i(location: Any?, x: Int, y: Int)
+    fun uniform3fv(location: Any?, value: FloatArray)
     fun uniform3f(location: Any?, x: Double, y: Double, z: Double)
     fun uniform4f(location: Any?, x: Double, y: Double, z: Double, w: Double)
     fun uniform4fv(location: Any?, value: FloatArray)

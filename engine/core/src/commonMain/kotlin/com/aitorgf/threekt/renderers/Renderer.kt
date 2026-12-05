@@ -11,7 +11,10 @@ import kotlin.js.JsExport
  */
 @JsExport
 interface Renderer {
-    /** Draws [scene] as seen by [camera], updating world matrices first. */
+    /**
+     * Draws [scene] as seen by [camera], updating world matrices first. Implementations log an
+     * error when they encounter an unsupported object type, including when they draw a fallback.
+     */
     fun render(scene: Scene, camera: Camera)
 
     /** Releases the GPU resources held by the renderer. */

@@ -3,6 +3,8 @@ package com.aitorgf.threekt.serializers
 import com.aitorgf.threekt.cameras.*
 import com.aitorgf.threekt.core.*
 import com.aitorgf.threekt.lights.*
+import com.aitorgf.threekt.lights.webgpu.IESSpotLight
+import com.aitorgf.threekt.lights.webgpu.ProjectorLight
 import com.aitorgf.threekt.materials.*
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.objects.*
@@ -108,6 +110,9 @@ object SerializableTypes {
         "PointLight" to { _ -> PointLight() },
         "RectAreaLight" to { _ -> RectAreaLight() },
         "SpotLight" to { _ -> SpotLight() },
+        "LightProbe" to { _ -> LightProbe() },
+        "IESSpotLight" to { _ -> IESSpotLight() },
+        "ProjectorLight" to { _ -> ProjectorLight() },
         "BufferGeometry" to { _ -> BufferGeometry() },
         "InstancedBufferGeometry" to { _ -> InstancedBufferGeometry() },
         "Float32BufferAttribute" to { node -> Float32BufferAttribute(FloatArray(attributeSize(node)), itemSize(node)) },

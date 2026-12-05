@@ -1,14 +1,22 @@
 package com.aitorgf.threekt.render.gl
 
+import co.touchlab.kermit.LogWriter
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.geometries.BoxGeometry
 import com.aitorgf.threekt.lights.*
+import com.aitorgf.threekt.lights.webgpu.IESSpotLight
+import com.aitorgf.threekt.lights.webgpu.ProjectorLight
 import com.aitorgf.threekt.materials.*
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.math.SphericalHarmonics3
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.objects.ClippingGroup
 import com.aitorgf.threekt.objects.Mesh
+import com.aitorgf.threekt.objects.SkinnedMesh
 import com.aitorgf.threekt.render.gl.webgl.ShadowMapType
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
@@ -68,6 +76,30 @@ class PhongRenderingTest {
     }
 
     @Test
+    fun probesSumWorldSpaceIrradianceAndStopContributingWhenRemoved() = withScene { renderer, gl, scene, _, camera ->
+        val sh = SphericalHarmonics3().apply { coefficients[2].setScalar(1.0) }
+        val probe = LightProbe(sh, 0.25)
+        val second = LightProbe(sh, 0.75)
+        scene.add(probe)
+        scene.add(second)
+
+        renderer.render(scene, camera)
+        val expected = (255 * Color().setScalar(sh.getIrradianceAt(Vector3(0.0, 0.0, 1.0), Vector3()).x / PI)
+            .convertLinearToSRGB().r).toInt()
+        assertGray(expected, read(gl))
+
+        // Rotating the view changes the view-space normal but leaves the world-space lighting intact.
+        camera.rotateY(PI / 6)
+        renderer.render(scene, camera)
+        assertGray(expected, read(gl))
+
+        scene.remove(probe)
+        scene.remove(second)
+        renderer.render(scene, camera)
+        assertGray(0, read(gl))
+    }
+
+    @Test
     fun directionalLightsFollowLambertsCosineLaw() = withScene { renderer, gl, scene, _, camera ->
         val light = DirectionalLight(Color(1.0, 1.0, 1.0), PI).apply { position.set(0.0, 0.0, 1.0) }
         scene.add(light)
@@ -80,6 +112,37 @@ class PhongRenderingTest {
         light.position.set(0.0, 0.0, -1.0)
         renderer.render(scene, camera)
         assertGray(0, read(gl))
+    }
+
+    @Test
+    fun unsupportedObjectsLogAnErrorOncePerTypeAcrossFrames() = withScene { renderer, _, scene, _, camera ->
+        val errors = mutableListOf<String>()
+        val writers = Logger.config.logWriterList
+        val severity = Logger.config.minSeverity
+        Logger.setMinSeverity(Severity.Error)
+        Logger.setLogWriters(object : LogWriter() {
+            override fun log(severity: Severity, message: String, tag: String, throwable: Throwable?) {
+                if (severity == Severity.Error && tag == "engine:render:gl/WebGLRenderer") errors.add(message)
+            }
+        })
+        try {
+            val spot = SpotLight()
+            scene.add(spot)
+            renderer.render(scene, camera)
+            assertTrue(errors.isEmpty())
+
+            val mesh = scene.children.first() as Mesh
+            val skinned = SkinnedMesh(mesh.geometry, mesh.material).apply { frustumCulled = false }
+            scene.add(ProjectorLight(), ProjectorLight(), IESSpotLight(), ClippingGroup(), skinned)
+            spot.map = Uint8DataTexture(byteArrayOf(-1, -1, -1, -1), 1, 1)
+            repeat(2) { renderer.render(scene, camera) }
+
+            val types = errors.map { it.removePrefix("WebGLRenderer: ").substringBefore(' ') }
+            assertEquals(listOf("ClippingGroup", "IESSpotLight", "ProjectorLight", "SkinnedMesh", "SpotLight"), types.sorted())
+        } finally {
+            Logger.setLogWriters(writers)
+            Logger.setMinSeverity(severity)
+        }
     }
 
     @Test

@@ -1,14 +1,9 @@
 package com.aitorgf.threekt.render.gl.webgl
 
-import com.aitorgf.threekt.lights.AmbientLight
-import com.aitorgf.threekt.lights.DirectionalLight
-import com.aitorgf.threekt.lights.HemisphereLight
-import com.aitorgf.threekt.lights.Light
-import com.aitorgf.threekt.lights.PointLight
-import com.aitorgf.threekt.lights.RectAreaLight
-import com.aitorgf.threekt.lights.SpotLight
+import com.aitorgf.threekt.lights.*
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Matrix4
+import com.aitorgf.threekt.math.SphericalHarmonics3
 import com.aitorgf.threekt.math.Vector3
 import kotlin.math.cos
 
@@ -71,6 +66,11 @@ internal class WebGLLights {
     /** Sum of the ambient lights. */
     val ambient = Color(0.0, 0.0, 0.0)
 
+    /** Sum of the probe coefficients in world space. */
+    val probe = SphericalHarmonics3()
+    var numLightProbes = 0
+        private set
+
     /** One entry per directional light, in the order of the lights passed to [setup]. */
     val directional = mutableListOf<DirectionalUniforms>()
 
@@ -80,6 +80,8 @@ internal class WebGLLights {
 
     fun setup(lights: List<Light>, shadowMap: WebGLShadowMap) {
         ambient.set(0.0, 0.0, 0.0)
+        probe.zero()
+        numLightProbes = 0
         var directionalLength = 0
         var hemisphereLength = 0
         var pointLength = 0
@@ -93,6 +95,10 @@ internal class WebGLLights {
                     ambient.r += color.r * intensity
                     ambient.g += color.g * intensity
                     ambient.b += color.b * intensity
+                }
+                is LightProbe -> {
+                    probe.addScaledSH(light.sh, intensity)
+                    numLightProbes++
                 }
                 is DirectionalLight -> {
                     if (directional.size == directionalLength) directional.add(DirectionalUniforms())

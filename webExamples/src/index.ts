@@ -42,6 +42,7 @@ const examples = new Map<string, () => Promise<ExampleModule>>([
     ['webgl_custom_attributes_points3', () => import('./examples/webgl_custom_attributes_points3')],
     ['webgl_materials_blending', () => import('./examples/webgl_materials_blending')],
     ['webgl_materials_wireframe', () => import('./examples/webgl_materials_wireframe')],
+    ['webgl_lightprobe', () => import('./examples/webgl_lightprobe')],
     ['webgl_materials_toon', () => import('./examples/webgl_materials_toon')],
     ['webgl_panorama_equirectangular', () => import('./examples/webgl_panorama_equirectangular')],
     ['webgl_loader_obj', () => import('./examples/webgl_loader_obj')],

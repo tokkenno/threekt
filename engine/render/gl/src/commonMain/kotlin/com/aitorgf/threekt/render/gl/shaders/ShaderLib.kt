@@ -710,6 +710,47 @@ internal object ShaderLib {
         #endif
         uniform vec3 ambientLightColor;
 
+        #ifdef USE_LIGHT_PROBES
+        uniform vec3 lightProbe[ 9 ];
+
+        // get the irradiance (radiance convolved with cosine lobe) at the point 'normal' on the unit sphere
+        // source: https://graphics.stanford.edu/papers/envmap/envmap.pdf
+        vec3 shGetIrradianceAt( in vec3 normal, in vec3 shCoefficients[ 9 ] ) {
+
+            // normal is assumed to have unit length
+
+            float x = normal.x, y = normal.y, z = normal.z;
+
+            // band 0
+            vec3 result = shCoefficients[ 0 ] * 0.886227;
+
+            // band 1
+            result += shCoefficients[ 1 ] * 2.0 * 0.511664 * y;
+            result += shCoefficients[ 2 ] * 2.0 * 0.511664 * z;
+            result += shCoefficients[ 3 ] * 2.0 * 0.511664 * x;
+
+            // band 2
+            result += shCoefficients[ 4 ] * 2.0 * 0.429043 * x * y;
+            result += shCoefficients[ 5 ] * 2.0 * 0.429043 * y * z;
+            result += shCoefficients[ 6 ] * ( 0.743125 * z * z - 0.247708 );
+            result += shCoefficients[ 7 ] * 2.0 * 0.429043 * x * z;
+            result += shCoefficients[ 8 ] * 0.429043 * ( x * x - y * y );
+
+            return result;
+
+        }
+
+        vec3 getLightProbeIrradiance( const in vec3 lightProbe[ 9 ], const in vec3 normal ) {
+
+            vec3 worldNormal = normalize( normal * mat3( viewMatrix ) );
+
+            vec3 irradiance = shGetIrradianceAt( worldNormal, lightProbe );
+
+            return irradiance;
+
+        }
+        #endif
+
         #if NUM_DIR_LIGHTS > 0
         struct DirectionalLight {
         #if NUM_SHADOW_VIEWS > 0
@@ -782,7 +823,6 @@ internal object ShaderLib {
         #ifdef USE_LEGACY_ENVMAP
         uniform highp samplerCube envMap;
         uniform mat3 envMapRotation;
-        uniform mat4 viewMatrix;
         uniform bool isOrthographic;
         uniform float envMapIntensity;
         uniform float reflectivity;
@@ -857,6 +897,9 @@ internal object ShaderLib {
         |#endif
         |
         |${MeshMaterialMaps.mapParsFragment}
+        |#ifdef USE_LEGACY_ENVMAP
+        |uniform mat4 viewMatrix;
+        |#endif
         |$legacyEnvironmentPars
         |#ifdef USE_LEGACY_ENVMAP
         |in vec3 vViewPosition;
@@ -1284,6 +1327,9 @@ internal object ShaderLib {
         #endif
 
         vec3 irradiance = ambientLightColor;
+        #ifdef USE_LIGHT_PROBES
+        irradiance += getLightProbeIrradiance( lightProbe, geometryNormal );
+        #endif
         #if NUM_HEMI_LIGHTS > 0
         for ( int i = 0; i < NUM_HEMI_LIGHTS; i++ ) {
             irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );
@@ -1466,6 +1512,7 @@ internal object ShaderLib {
         |uniform float alphaTest;
         |#endif
         |$bsdfs
+        |uniform mat4 viewMatrix;
         |$lightsParsBegin
         |$shadowMapParsFragment
         |$lightsPhysicalParsFragment
@@ -1555,6 +1602,7 @@ internal object ShaderLib {
         |in vec3 vViewPosition;
         |in vec3 vNormal;
         |$bsdfs
+        |uniform mat4 viewMatrix;
         |$lightsParsBegin
         |$shadowMapParsFragment
         |$fogParsFragment

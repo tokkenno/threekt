@@ -20,7 +20,7 @@ import com.aitorgf.threekt.objects.*
  * It holds no platform state, so it lives in common code even though Three.js keeps it in the WebGL
  * renderer. Transmissive objects are sorted back to front and drawn before ordinary transparent objects.
  */
-internal class WebGLRenderList {
+internal class WebGLRenderList(private val checkSupport: ((Object3D) -> Unit)? = null) {
     /** An object with its geometry, material, and the clip-space depth of its origin. */
     class RenderItem(
         val obj: Object3D,
@@ -82,6 +82,7 @@ internal class WebGLRenderList {
         init()
         root.traverseVisible { node ->
             if (!node.layers.test(camera.layers)) return@traverseVisible
+            checkSupport?.invoke(node)
             val z = { vector.setFromMatrixPosition(node.matrixWorld).applyMatrix4(projScreenMatrix).z }
             val culled = node.frustumCulled && !node.intersectsFrustum(frustum)
             when (node) {

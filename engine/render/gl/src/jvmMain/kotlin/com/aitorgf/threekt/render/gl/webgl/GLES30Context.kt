@@ -184,6 +184,7 @@ class GLES30Context(width: Int, height: Int) : GLContext {
         name(location)?.let { GLES20.glUniform2f(it, x.toFloat(), y.toFloat()) }
     }
     override fun uniform2i(location: Any?, x: Int, y: Int) { name(location)?.let { GLES20.glUniform2i(it, x, y) } }
+    override fun uniform3fv(location: Any?, value: FloatArray) { name(location)?.let { GLES20.glUniform3fv(it, value) } }
     override fun uniform3f(location: Any?, x: Double, y: Double, z: Double) {
         name(location)?.let { GLES20.glUniform3f(it, x.toFloat(), y.toFloat(), z.toFloat()) }
     }

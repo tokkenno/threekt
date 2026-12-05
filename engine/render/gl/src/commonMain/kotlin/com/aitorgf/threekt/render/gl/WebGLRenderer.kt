@@ -2,11 +2,15 @@
 
 package com.aitorgf.threekt.render.gl
 
+import co.touchlab.kermit.Logger
 import com.aitorgf.threekt.cameras.ArrayCamera
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.CubeCamera
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.core.*
+import com.aitorgf.threekt.lights.SpotLight
+import com.aitorgf.threekt.lights.webgpu.IESSpotLight
+import com.aitorgf.threekt.lights.webgpu.ProjectorLight
 import com.aitorgf.threekt.materials.*
 import com.aitorgf.threekt.math.*
 import com.aitorgf.threekt.objects.*
@@ -160,7 +164,8 @@ class WebGLRenderer(context: GLContext) : Renderer {
         texture.minFilter = TextureFilter.LinearMipmapLinear
     }
 
-    private val renderList = WebGLRenderList()
+    private val reportedUnsupportedObjects = mutableSetOf<String>()
+    private val renderList = WebGLRenderList(::checkObjectSupport)
 
     /**
      * Whether [render] clears the color and depth buffers before drawing. Turn it off to draw several
@@ -388,6 +393,20 @@ class WebGLRenderer(context: GLContext) : Renderer {
             gl.depthMask(true)
             gl.clearDepth(if (reversedDepth) 0.0 else 1.0)
             gl.clear(GL.COLOR_BUFFER_BIT or GL.DEPTH_BUFFER_BIT)
+        }
+    }
+
+    private fun checkObjectSupport(obj: Object3D) {
+        val message = when (obj) {
+            is ProjectorLight -> "ProjectorLight projection is unsupported. Rendering as SpotLight."
+            is IESSpotLight -> "IESSpotLight attenuation is unsupported. Rendering as SpotLight."
+            is SkinnedMesh -> "SkinnedMesh skinning is unsupported. Rendering the bind pose."
+            is ClippingGroup -> "ClippingGroup is unsupported. Rendering its descendants without group clipping."
+            is SpotLight -> if (obj.map != null) "SpotLight texture projection is unsupported." else return
+            else -> return
+        }
+        if (reportedUnsupportedObjects.add(message)) {
+            Logger.e(tag = "engine:render:gl/WebGLRenderer") { message }
         }
     }
 
@@ -810,6 +829,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
             add("#define NUM_POINT_LIGHTS ${lights.point.size}")
             add("#define NUM_SPOT_LIGHTS ${lights.spot.size}")
             add("#define NUM_HEMI_LIGHTS ${lights.hemisphere.size}")
+            if (lights.numLightProbes > 0) add("#define USE_LIGHT_PROBES")
             add("#define NUM_SHADOW_VIEWS $shadowViews")
             if (shadowViews > 0) {
                 when (shadowMap.renderedType) {
@@ -1228,8 +1248,18 @@ class WebGLRenderer(context: GLContext) : Renderer {
     }
 
     /** Sets the ambient, directional, point and hemisphere light uniforms of the current view. */
+    private val lightProbeValues = FloatArray(27)
+
     private fun setLightUniforms(program: WebGLProgram) {
         val programUniforms = program.uniforms
+        programUniforms["lightProbe"]?.let { uniform ->
+            lights.probe.coefficients.forEachIndexed { index, coefficient ->
+                lightProbeValues[index * 3] = coefficient.x.toFloat()
+                lightProbeValues[index * 3 + 1] = coefficient.y.toFloat()
+                lightProbeValues[index * 3 + 2] = coefficient.z.toFloat()
+            }
+            gl.uniform3fv(uniform.location, lightProbeValues)
+        }
         val ambient = lights.ambient
         programUniforms["ambientLightColor"]?.let { gl.uniform3f(it.location, ambient.r, ambient.g, ambient.b) }
         for ((index, light) in lights.point.withIndex()) {

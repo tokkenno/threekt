@@ -3,8 +3,10 @@ package com.aitorgf.threekt.lights
 import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.serializers.ObjectNode
+import com.aitorgf.threekt.serializers.SerializableTypes
 import com.aitorgf.threekt.serializers.SerializedNode
 import com.aitorgf.threekt.serializers.ValueNode
+import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 import kotlin.math.PI
 
@@ -13,7 +15,7 @@ import kotlin.math.PI
  * Threekt takes a [Color] and supports direct illumination and shadow maps from the cone.
  */
 @JsExport
-class SpotLight(
+open class SpotLight(
     color: Color = Color(1.0, 1.0, 1.0),
     intensity: Double = 1.0,
     /** Maximum range, or zero for no limit. */
@@ -30,6 +32,9 @@ class SpotLight(
 
     /** Object the light points at. Add it to the scene to update its world position with the scene. */
     var target = Object3D()
+
+    /** Optional texture projected by renderers with spotlight texture support. */
+    var map: Texture? = null
 
     init {
         position.copy(DEFAULT_UP)
@@ -53,6 +58,7 @@ class SpotLight(
             penumbra = source.penumbra
             decay = source.decay
             target = source.target.clone()
+            map = source.map
         }
         return this
     }
@@ -66,6 +72,7 @@ class SpotLight(
         ValueNode("decay", decay),
         ValueNode("target", target.uuid),
         ObjectNode.property("shadow", shadow.serialize()),
+        ObjectNode.property("map", map?.serialize()),
     )
 
     override fun deserialize(node: SerializedNode) {
@@ -76,6 +83,7 @@ class SpotLight(
         penumbra = o.read("penumbra", penumbra)
         decay = o.read("decay", decay)
         o.objects("shadow").firstOrNull()?.let { shadow.deserialize(it) }
+        map = SerializableTypes.restore(o.objects("map").firstOrNull(), map)
         targetUuid = o.value("target") as? String
         targetUuid?.let { if (target.parent == null) target.uuid = it }
     }
