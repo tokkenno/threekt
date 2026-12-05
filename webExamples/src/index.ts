@@ -212,6 +212,9 @@ const examples = new Map<string, () => Promise<ExampleModule>>([
     ['webgl_loader_gltf_variants', () => import('./examples/webgl_loader_gltf_variants')],
     ['webgl_materials_physical_transmission_alpha', () => import('./examples/webgl_materials_physical_transmission_alpha')],
     ['webgl_modifier_tessellation', () => import('./examples/webgl_modifier_tessellation')],
+    ['webgl_lights_hemisphere', () => import('./examples/webgl_lights_hemisphere')],
+    ['webgl_shadowmap_viewer', () => import('./examples/webgl_shadowmap_viewer')],
+    ['webgl_modifier_edgesplit', () => import('./examples/webgl_modifier_edgesplit')],
 ]);
 
 const gallery = document.querySelector<HTMLElement>('#gallery')!;

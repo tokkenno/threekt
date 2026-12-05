@@ -10,10 +10,12 @@ import com.aitorgf.threekt.lights.*
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.Vector4
 import com.aitorgf.threekt.render.gl.RenderTargetType
 import com.aitorgf.threekt.render.gl.WebGLRenderTarget
 import com.aitorgf.threekt.renderers.RendererApi
 import com.aitorgf.threekt.scenes.Scene
+import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
 /**
@@ -62,6 +64,20 @@ class WebGLShadowMap internal constructor() {
     internal fun indexOf(light: Light): Int = firstViews[light] ?: -1
 
     internal fun viewOf(light: Light): View? = views.getOrNull(indexOf(light))
+
+    /**
+     * Returns the renderer-owned depth texture for the light's first rendered shadow view. Writes
+     * the normalized atlas bounds as x, y, width and height into [bounds]. Returns null before a
+     * view is rendered or when the light has no view. Retrieve it again after rendering.
+     */
+    fun getDepthView(light: Light, bounds: Vector4): Texture? {
+        val view = viewOf(light) ?: return null
+        bounds.set(
+            view.x.toDouble() / target.width, view.y.toDouble() / target.height,
+            view.width.toDouble() / target.width, view.height.toDouble() / target.height,
+        )
+        return target.depthTexture
+    }
 
     internal fun render(
         scene: Scene, camera: Camera, lights: List<Light>, maxSize: Int,

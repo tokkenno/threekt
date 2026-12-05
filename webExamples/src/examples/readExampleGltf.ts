@@ -8,7 +8,7 @@ export type ExampleGltf = {
         attributes: { POSITION: number; NORMAL?: number; TEXCOORD_0?: number; TANGENT?: number; COLOR_0?: number };
         indices: number;
         material?: number;
-        targets?: { POSITION: number; NORMAL: number }[];
+        targets?: { POSITION: number; NORMAL?: number }[];
     }[] }[];
     nodes: { mesh: number; name: string; rotation: [number, number, number, number]; scale: [number, number, number];
         children?: number[]; matrix?: number[]; translation?: [number, number, number] }[];
@@ -52,7 +52,9 @@ export function readExampleGltfGeometry(document: ExampleGltf, binary: ArrayBuff
     if (primitive.targets) {
         geometry.morphTargetsRelative = true;
         geometry.setMorphAttribute('position', primitive.targets.map(target => readVector(target.POSITION)));
-        geometry.setMorphAttribute('normal', primitive.targets.map(target => readVector(target.NORMAL)));
+        if (primitive.targets.every(target => target.NORMAL !== undefined)) {
+            geometry.setMorphAttribute('normal', primitive.targets.map(target => readVector(target.NORMAL!)));
+        }
     }
     return geometry;
 }

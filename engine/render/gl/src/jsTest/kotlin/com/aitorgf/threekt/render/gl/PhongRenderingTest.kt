@@ -15,6 +15,7 @@ import com.aitorgf.threekt.materials.*
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.SphericalHarmonics3
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.math.Vector4
 import com.aitorgf.threekt.objects.ClippingGroup
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.objects.SkinnedMesh
@@ -26,10 +27,7 @@ import com.aitorgf.threekt.textures.CubeTexture
 import com.aitorgf.threekt.textures.Uint8DataTexture
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class PhongRenderingTest {
     private fun withScene(block: (renderer: WebGLRenderer, gl: dynamic, scene: Scene, material: MeshPhongMaterial, camera: OrthographicCamera) -> Unit) {
@@ -315,6 +313,33 @@ class PhongRenderingTest {
         light.rotation.y = PI
         renderer.render(scene, camera)
         assertGray(0, read(gl))
+    }
+
+    @Test
+    fun shadowDepthViewsShareTheAtlasAndReportTheirOwnNormalizedBounds() = withScene { renderer, _, scene, _, camera ->
+        val directional = DirectionalLight().apply {
+            castShadow = true
+            shadow.mapSize.set(32.0, 64.0)
+        }
+        val spot = SpotLight().apply {
+            castShadow = true
+            shadow.mapSize.set(32.0, 32.0)
+        }
+        scene.add(directional, spot)
+        val directionalBounds = Vector4()
+        val spotBounds = Vector4()
+        assertNull(renderer.shadowMap.getDepthView(directional, directionalBounds))
+        renderer.shadowMap.enabled = true
+        renderer.render(scene, camera)
+
+        val atlas = assertNotNull(renderer.shadowMap.getDepthView(directional, directionalBounds))
+        assertSame(atlas, renderer.shadowMap.getDepthView(spot, spotBounds))
+        assertEquals(Vector4(0.0, 0.0, 0.5, 1.0), directionalBounds)
+        assertEquals(Vector4(0.5, 0.0, 0.5, 0.5), spotBounds)
+
+        renderer.shadowMap.enabled = false
+        renderer.render(scene, camera)
+        assertNull(renderer.shadowMap.getDepthView(spot, spotBounds))
     }
 
     @Test
