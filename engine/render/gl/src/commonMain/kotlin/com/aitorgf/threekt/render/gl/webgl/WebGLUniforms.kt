@@ -1,12 +1,6 @@
 package com.aitorgf.threekt.render.gl.webgl
 
-import com.aitorgf.threekt.math.Color
-import com.aitorgf.threekt.math.Matrix3
-import com.aitorgf.threekt.math.Matrix4
-import com.aitorgf.threekt.math.Quaternion
-import com.aitorgf.threekt.math.Vector2
-import com.aitorgf.threekt.math.Vector3
-import com.aitorgf.threekt.math.Vector4
+import com.aitorgf.threekt.math.*
 import com.aitorgf.threekt.textures.Texture
 
 /**
@@ -49,7 +43,7 @@ internal class WebGLUniforms(private val gl: GLContext, private val textures: We
             }
             GL.FLOAT_MAT3 -> gl.uniformMatrix3fv(location, false, floats(expect<Matrix3>(uniform, value).elements, matrix3))
             GL.FLOAT_MAT4 -> gl.uniformMatrix4fv(location, false, floats(expect<Matrix4>(uniform, value).elements, matrix4))
-            GL.SAMPLER_2D -> setSampler2D(uniform, value)
+            GL.SAMPLER_2D, GL.INT_SAMPLER_2D, GL.UNSIGNED_INT_SAMPLER_2D -> setSampler2D(uniform, value)
             else -> throw IllegalArgumentException("Uniform '${uniform.name}' has an unsupported GLSL type.")
         }
     }

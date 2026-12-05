@@ -82,6 +82,20 @@ interface GLContext {
     fun drawArraysInstanced(mode: Int, first: Int, count: Int, instanceCount: Int)
     fun drawElementsInstanced(mode: Int, count: Int, type: Int, offset: Int, instanceCount: Int)
 
+    /**
+     * Draws the first [drawCount] ranges of [firsts] and [counts] in one call, as
+     * `WEBGL_multi_draw.multiDrawArraysWEBGL`, with `gl_DrawID` set to the range's position. Call it only when
+     * `hasExtension("WEBGL_multi_draw")` returns true.
+     */
+    fun multiDrawArrays(mode: Int, firsts: IntArray, counts: IntArray, drawCount: Int)
+
+    /**
+     * Draws the first [drawCount] index ranges of [counts], starting at the byte [offsets], in one call, as
+     * `WEBGL_multi_draw.multiDrawElementsWEBGL`. Call it only when `hasExtension("WEBGL_multi_draw")` returns
+     * true.
+     */
+    fun multiDrawElements(mode: Int, counts: IntArray, type: Int, offsets: IntArray, drawCount: Int)
+
     fun createShader(type: Int): Any
     fun shaderSource(shader: Any, source: String)
     fun compileShader(shader: Any)
@@ -133,11 +147,25 @@ interface GLContext {
         target: Int, level: Int, internalformat: Int, width: Int, height: Int, depth: Int, border: Int,
         format: Int, type: Int, data: FloatArray,
     )
-    /** Uploads or replaces tightly packed RGBA8 pixels. */
-    fun texImage2DBytes(internalformat: Int, width: Int, height: Int, data: ByteArray)
-    /** Uploads RGBA half-float texels with their binary16 bits preserved. */
-    fun texImage2DHalfFloats(width: Int, height: Int, data: ShortArray)
-    fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, data: ByteArray)
+    /**
+     * Uploads tightly packed unsigned bytes in [format] to level zero of the bound 2D texture, with an unpack
+     * alignment of one. The typed variants below do the same for the other array types.
+     */
+    fun texImage2DBytes(internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray)
+    /** Uploads 16-bit texels of [type] `HALF_FLOAT` or `UNSIGNED_SHORT`, keeping their bits. */
+    fun texImage2DShorts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray)
+    /** Uploads 32-bit integer texels of [type] `INT` or `UNSIGNED_INT`, keeping their bits. */
+    fun texImage2DInts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: IntArray)
+    /** Uploads 32-bit float texels. */
+    fun texImage2DFloats(internalformat: Int, width: Int, height: Int, format: Int, data: FloatArray)
+    /** Replaces a region of level zero of the bound 2D texture with unsigned bytes, as [texImage2DBytes]. */
+    fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, format: Int, data: ByteArray)
+    /** Replaces a region with 16-bit texels, as [texImage2DShorts]. */
+    fun texSubImage2DShorts(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray)
+    /** Replaces a region with 32-bit integer texels, as [texImage2DInts]. */
+    fun texSubImage2DInts(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: IntArray)
+    /** Replaces a region with 32-bit float texels. */
+    fun texSubImage2DFloats(x: Int, y: Int, width: Int, height: Int, format: Int, data: FloatArray)
     fun copyTexSubImage2D(x: Int, y: Int, width: Int, height: Int)
     fun readPixelsFloat(x: Int, y: Int, width: Int, height: Int, target: FloatArray)
     fun generateMipmap(target: Int)

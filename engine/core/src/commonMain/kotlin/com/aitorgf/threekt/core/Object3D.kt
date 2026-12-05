@@ -174,6 +174,32 @@ open class Object3D : EventDispatcher(), Serializable {
     ) = Unit
 
     /**
+     * Called by the renderer just before this object is drawn into the shadow map of a light, whose
+     * [shadowCamera] renders it with [depthMaterial] while [camera] renders the scene. [obj] is this object.
+     * Does nothing by default.
+     */
+    open fun onBeforeShadow(
+        renderer: Renderer,
+        obj: Object3D,
+        camera: Camera,
+        shadowCamera: Camera,
+        geometry: BufferGeometry,
+        depthMaterial: Material,
+        group: BufferGeometry.Group?,
+    ) = Unit
+
+    /** Called by the renderer just after this object is drawn into a shadow map. Does nothing by default. */
+    open fun onAfterShadow(
+        renderer: Renderer,
+        obj: Object3D,
+        camera: Camera,
+        shadowCamera: Camera,
+        geometry: BufferGeometry,
+        depthMaterial: Material,
+        group: BufferGeometry.Group?,
+    ) = Unit
+
+    /**
      * Applies [matrix] on top of the current local transform and updates [position], [quaternion] and
      * [scale] from the result. With a [pivot], the position is adjusted so that the pivot stays fixed.
      */
@@ -584,8 +610,11 @@ open class Object3D : EventDispatcher(), Serializable {
         return this
     }
 
-    /** Dispatches a `dispose` event so that renderers and listeners can release resources for this object. */
-    fun dispose() {
+    /**
+     * Dispatches a `dispose` event so that renderers and listeners can release resources for this object.
+     * Subclasses that own resources, such as `BatchedMesh`, also release them.
+     */
+    open fun dispose() {
         dispatchEvent(DispatchedEvent(DISPOSE))
     }
 

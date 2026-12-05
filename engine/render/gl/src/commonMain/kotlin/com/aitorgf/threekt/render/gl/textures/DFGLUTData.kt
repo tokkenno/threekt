@@ -1,5 +1,10 @@
 package com.aitorgf.threekt.render.gl.textures
 
+import com.aitorgf.threekt.textures.Float16DataTexture
+import com.aitorgf.threekt.textures.TextureFilter
+import com.aitorgf.threekt.textures.TextureFormat
+import com.aitorgf.threekt.textures.Wrapping
+
 /** The Three.js 16 × 16 split-sum DFG scale and bias, stored as binary16 values. */
 internal object DFGLUTData {
     val texture by lazy {
@@ -48,11 +53,12 @@ internal object DFGLUTData {
             0x3bb7, 0x031c, 0x3b79, 0x047c, 0x3b1d, 0x05d4, 0x3aa0, 0x06d5, 0x3a08, 0x075a, 0x395d, 0x075e,
             0x38aa, 0x06f7, 0x37f4, 0x0648, 0x36ac, 0x0576, 0x3586, 0x049f,
         )
-        val rgba = ShortArray(16 * 16 * 4)
-        for (index in 0 until 16 * 16) {
-            rgba[index * 4] = channels[index * 2]
-            rgba[index * 4 + 1] = channels[index * 2 + 1]
+        Float16DataTexture(channels, 16, 16, TextureFormat.RG).also {
+            it.minFilter = TextureFilter.Linear
+            it.magFilter = TextureFilter.Linear
+            it.wrapS = Wrapping.ClampToEdge
+            it.wrapT = Wrapping.ClampToEdge
+            it.markUpdated()
         }
-        HalfFloatDataTexture(16, 16, rgba)
     }
 }

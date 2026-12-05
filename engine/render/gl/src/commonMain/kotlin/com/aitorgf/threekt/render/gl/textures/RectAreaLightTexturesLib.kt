@@ -1,5 +1,7 @@
 package com.aitorgf.threekt.render.gl.textures
 
+import com.aitorgf.threekt.textures.Float16DataTexture
+import com.aitorgf.threekt.textures.TextureFilter
 import kotlin.io.encoding.Base64
 
 /**
@@ -11,14 +13,18 @@ internal object RectAreaLightTexturesLib {
     val ltc1 by lazy { decode(table1) }
     val ltc2 by lazy { decode(table2) }
 
-    private fun decode(table: String): HalfFloatDataTexture {
+    private fun decode(table: String): Float16DataTexture {
         val bytes = Base64.Mime.decode(table)
         val data = ShortArray(bytes.size / 2) { index ->
             val low = bytes[index * 2].toInt() and 0xff
             val high = bytes[index * 2 + 1].toInt() and 0xff
             ((high shl 8) or low).toShort()
         }
-        return HalfFloatDataTexture(64, 64, data)
+        return Float16DataTexture(data, 64, 64).also {
+            it.minFilter = TextureFilter.Linear
+            it.magFilter = TextureFilter.Linear
+            it.markUpdated()
+        }
     }
 
     private const val table1 = """

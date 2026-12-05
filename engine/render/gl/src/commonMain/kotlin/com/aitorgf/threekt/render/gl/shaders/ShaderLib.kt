@@ -26,7 +26,7 @@ internal object ShaderLib {
     """.trimIndent()
 
     private val colorParsVertex = """
-        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR ) || defined( USE_BATCHING_COLOR )
         out vec4 vColor;
         #endif
         #ifdef USE_COLOR
@@ -39,7 +39,7 @@ internal object ShaderLib {
     """.trimIndent()
 
     private val colorVertex = """
-        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR ) || defined( USE_BATCHING_COLOR )
         vColor = vec4( 1.0 );
         #endif
         #ifdef USE_COLOR
@@ -47,6 +47,9 @@ internal object ShaderLib {
         #endif
         #ifdef USE_INSTANCING_COLOR
         vColor.xyz *= instanceColor.xyz;
+        #endif
+        #ifdef USE_BATCHING_COLOR
+        vColor *= getBatchingColor( getIndirectIndex( gl_DrawID ) );
         #endif
     """.trimIndent()
 
@@ -58,11 +61,72 @@ internal object ShaderLib {
     """.trimIndent()
 
     /**
-     * Transforms `objectNormal` by the instance matrix, dividing by the squared axis scales so that
+     * Per-instance transforms and colors of `BatchedMesh`, read from data textures by the instance id that the
+     * indirect texture holds for each draw, as `batching_pars_vertex`. Without `GL_ANGLE_multi_draw` the
+     * renderer sets `_gl_DrawID` before each draw.
+     */
+    private val batchingParsVertex = """
+        #ifdef USE_BATCHING
+        #if ! defined( GL_ANGLE_multi_draw )
+        #define gl_DrawID _gl_DrawID
+        uniform int _gl_DrawID;
+        #endif
+
+        uniform highp sampler2D batchingTexture;
+        uniform highp usampler2D batchingIdTexture;
+        mat4 getBatchingMatrix( const in float i ) {
+            int size = textureSize( batchingTexture, 0 ).x;
+            int j = int( i ) * 4;
+            int x = j % size;
+            int y = j / size;
+            vec4 v1 = texelFetch( batchingTexture, ivec2( x, y ), 0 );
+            vec4 v2 = texelFetch( batchingTexture, ivec2( x + 1, y ), 0 );
+            vec4 v3 = texelFetch( batchingTexture, ivec2( x + 2, y ), 0 );
+            vec4 v4 = texelFetch( batchingTexture, ivec2( x + 3, y ), 0 );
+            return mat4( v1, v2, v3, v4 );
+        }
+
+        float getIndirectIndex( const in int i ) {
+            int size = textureSize( batchingIdTexture, 0 ).x;
+            int x = i % size;
+            int y = i / size;
+            return float( texelFetch( batchingIdTexture, ivec2( x, y ), 0 ).r );
+        }
+        #endif
+
+        #ifdef USE_BATCHING_COLOR
+        uniform highp sampler2D batchingColorTexture;
+        vec4 getBatchingColor( const in float i ) {
+            int size = textureSize( batchingColorTexture, 0 ).x;
+            int j = int( i );
+            int x = j % size;
+            int y = j / size;
+            return texelFetch( batchingColorTexture, ivec2( x, y ), 0 );
+        }
+        #endif
+    """.trimIndent()
+
+    /** Reads the matrix of the instance that this draw renders, as `batching_vertex`. */
+    private val batchingVertex = """
+        #ifdef USE_BATCHING
+        mat4 batchingMatrix = getBatchingMatrix( getIndirectIndex( gl_DrawID ) );
+        #endif
+    """.trimIndent()
+
+    /**
+     * Transforms `objectNormal` by the batching and instance matrices, dividing by the squared axis scales so that
      * non-uniform scaling keeps normals perpendicular, then by `normalMatrix`, as `defaultnormal_vertex`.
      */
     private val defaultnormalVertex = """
         vec3 objectNormal = vec3( normal );
+        #ifdef USE_BATCHING
+        // this is in lieu of a per-instance normal-matrix
+        // non-uniform scaling in the instance matrix is supported
+        // shear transforms are not supported
+        mat3 bm = mat3( batchingMatrix );
+        objectNormal /= vec3( dot( bm[ 0 ], bm[ 0 ] ), dot( bm[ 1 ], bm[ 1 ] ), dot( bm[ 2 ], bm[ 2 ] ) );
+        objectNormal = bm * objectNormal;
+        #endif
         #ifdef USE_INSTANCING
         mat3 im = mat3( instanceMatrix );
         objectNormal /= vec3( dot( im[ 0 ], im[ 0 ] ), dot( im[ 1 ], im[ 1 ] ), dot( im[ 2 ], im[ 2 ] ) );
@@ -106,6 +170,9 @@ internal object ShaderLib {
 
     private val projectVertex = """
         vec4 mvPosition = vec4( transformed, 1.0 );
+        #ifdef USE_BATCHING
+        mvPosition = batchingMatrix * mvPosition;
+        #endif
         #ifdef USE_INSTANCING
         mvPosition = instanceMatrix * mvPosition;
         #endif
@@ -170,13 +237,13 @@ internal object ShaderLib {
     """.trimIndent()
 
     private val colorParsFragment = """
-        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR ) || defined( USE_BATCHING_COLOR )
         in vec4 vColor;
         #endif
     """.trimIndent()
 
     private val colorFragment = """
-        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR ) || defined( USE_BATCHING_COLOR )
         diffuseColor *= vColor;
         #endif
     """.trimIndent()
@@ -754,6 +821,7 @@ internal object ShaderLib {
         |
         |$colorParsVertex
         |$instancingParsVertex
+        |$batchingParsVertex
         |$morphtargetParsVertex
         |$fogParsVertex
         |
@@ -770,6 +838,7 @@ internal object ShaderLib {
         |    vMapUv = ( mapTransform * vec3( uv, 1 ) ).xy;
         |    #endif
         |
+        |    $batchingVertex
         |    $colorVertex
         |    $beginMorphtargetVertex
         |    $projectVertex
@@ -981,6 +1050,7 @@ internal object ShaderLib {
         |
         |$colorParsVertex
         |$instancingParsVertex
+        |$batchingParsVertex
         |$morphtargetParsVertex
         |$fogParsVertex
         |
@@ -1000,6 +1070,9 @@ internal object ShaderLib {
         |    #ifdef USE_ANISOTROPY
         |    #ifdef USE_TANGENT
         |    vec3 objectTangent = tangent.xyz;
+        |    #ifdef USE_BATCHING
+        |    objectTangent = mat3( batchingMatrix ) * objectTangent;
+        |    #endif
         |    #ifdef USE_INSTANCING
         |    objectTangent = mat3( instanceMatrix ) * objectTangent;
         |    #endif
@@ -1015,6 +1088,7 @@ internal object ShaderLib {
         |    #endif
         |    vTransmissionScale = vec3( length( volumeMatrix[0].xyz ), length( volumeMatrix[1].xyz ), length( volumeMatrix[2].xyz ) );
         |    #endif
+        |    $batchingVertex
         |    $colorVertex
         |
         |    $defaultnormalVertex
@@ -1030,6 +1104,9 @@ internal object ShaderLib {
         |    #endif
         |    #ifdef DISTANCE
         |    vec4 worldPosition = vec4( transformed, 1.0 );
+        |    #ifdef USE_BATCHING
+        |    worldPosition = batchingMatrix * worldPosition;
+        |    #endif
         |    #ifdef USE_INSTANCING
         |    worldPosition = instanceMatrix * worldPosition;
         |    #endif

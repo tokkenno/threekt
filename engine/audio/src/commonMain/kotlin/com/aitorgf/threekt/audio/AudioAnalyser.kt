@@ -6,7 +6,8 @@ import kotlin.js.JsExport
  * Reads the frequency spectrum of an [Audio].
  *
  * Threekt deviation: [data] is a [ByteArray] (an `Int8Array` in JavaScript) instead of a `Uint8Array`, so that it
- * can back a `DataTexture`. Its bytes hold unsigned magnitudes from 0 to 255.
+ * can back a `Uint8DataTexture`, for example with the `Red` format. Its bytes hold unsigned magnitudes from 0
+ * to 255.
  */
 @JsExport
 class AudioAnalyser(audio: Audio, fftSize: Int = 2048) {

@@ -42,7 +42,9 @@ import kotlin.math.sin
  * [MeshPhongMaterial] and [MeshLambertMaterial] are lit by ambient, hemisphere, directional, spot and
  * point lights. [MeshStandardMaterial] also supports rectangular lights and prefiltered environments.
  * Built-in lit materials can receive shadows. [RawShaderMaterial] uses its own shaders.
- * [InstancedMesh]es and [InstancedBufferGeometry] are drawn with instanced draw calls. Opaque objects are
+ * [InstancedMesh]es and [InstancedBufferGeometry] are drawn with instanced draw calls, and [BatchedMesh]es
+ * with one `WEBGL_multi_draw` call, or one draw per instance where the extension is missing, as on the JVM;
+ * [ShaderMaterial]s cannot draw batched meshes. Opaque objects are
  * drawn before transparent ones, which are blended back to front.
  */
 @JsExport
@@ -133,7 +135,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
     fun copyTextureToTexture(source: DataTexture, destination: Texture, x: Int, y: Int) {
         require(x >= 0 && y >= 0 && destination !is RenderTargetTexture)
         textures.bind(destination, 0)
-        gl.texSubImage2DBytes(x, y, source.width, source.height, source.data)
+        textures.uploadSubData(source, x, y)
         if (destination.generateMipmaps) gl.generateMipmap(GL.TEXTURE_2D)
     }
     private val enabledAttributes = mutableSetOf<Int>()
@@ -508,9 +510,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 if (shadowMap.type == ShadowMapType.VSM) vsm.render(target, views)
             }) { view, shadowCamera, casters ->
                 gl.viewport(view.x, view.y, view.width, view.height)
-                for (item in casters.opaque) renderShadowObject(item, scene, shadowCamera)
-                for (item in casters.transmissive) renderShadowObject(item, scene, shadowCamera)
-                for (item in casters.transparent) renderShadowObject(item, scene, shadowCamera)
+                for (item in casters.opaque) renderShadowObject(item, scene, camera, shadowCamera)
+                for (item in casters.transmissive) renderShadowObject(item, scene, camera, shadowCamera)
+                for (item in casters.transparent) renderShadowObject(item, scene, camera, shadowCamera)
             }
         } finally {
             shadowPass = false
@@ -524,7 +526,12 @@ class WebGLRenderer(context: GLContext) : Renderer {
         shadowViewWorld.copy(camera.matrixWorldInverse).invert()
     }
 
-    private fun renderShadowObject(item: WebGLRenderList.RenderItem, scene: Scene, camera: Camera) {
+    /**
+     * Draws [item] into the shadow map of [shadowCamera], between its [Object3D.onBeforeShadow] and
+     * [Object3D.onAfterShadow] callbacks, as Three.js `WebGLShadowMap` does; [viewCamera] is the camera of
+     * the frame.
+     */
+    private fun renderShadowObject(item: WebGLRenderList.RenderItem, scene: Scene, viewCamera: Camera, camera: Camera) {
         val obj = item.obj
         val variance = shadowMap.type == ShadowMapType.VSM
         if (!obj.castShadow && !(variance && obj.receiveShadow)) return
@@ -559,7 +566,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
         // Camera uniforms read this object's matrices directly, so instancing and morph targets
         // follow the same depth geometry as the color pass.
         obj.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, obj.matrixWorld)
+        obj.onBeforeShadow(this, obj, viewCamera, camera, item.geometry, shadowMaterial, item.group)
         renderBufferDirect(obj, item.geometry, shadowMaterial, scene, camera, item.group)
+        obj.onAfterShadow(this, obj, viewCamera, camera, item.geometry, shadowMaterial, item.group)
     }
 
     /**
@@ -632,6 +641,12 @@ class WebGLRenderer(context: GLContext) : Renderer {
 
         uniforms.reset()
         setBuiltInUniforms(program, obj, camera)
+        if (obj is BatchedMesh) {
+            program.uniforms["batchingTexture"]?.let { uniforms.set(it, obj.matricesTexture) }
+            program.uniforms["batchingIdTexture"]?.let { uniforms.set(it, obj.indirectTexture) }
+            val colorsTexture = obj.colorsTexture
+            if (colorsTexture != null) program.uniforms["batchingColorTexture"]?.let { uniforms.set(it, colorsTexture) }
+        }
         if (material !is ShaderMaterial) {
             program.uniforms["clippingPlanes"]?.let {
                 clipping.setState(it.location, if (shadowPass) emptyArray() else clippingPlanes, material.clippingPlanes.takeIf { localClippingEnabled }, camera)
@@ -708,7 +723,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
             gl.lineWidth(width * pixelRatio)
         }
         if (obj is Line && material is LineBasicMaterial) gl.lineWidth(material.linewidth * pixelRatio)
-        if (index == null) {
+        if (obj is BatchedMesh) {
+            renderMultiDraw(obj, program, mode, index)
+        } else if (index == null) {
             if (instanceCount < 0) gl.drawArrays(mode, drawStart.toInt(), drawCount.toInt())
             else gl.drawArraysInstanced(mode, drawStart.toInt(), drawCount.toInt(), instanceCount)
         } else {
@@ -717,6 +734,32 @@ class WebGLRenderer(context: GLContext) : Renderer {
             val offset = drawStart.toInt() * indexBuffer.bytesPerElement
             if (instanceCount < 0) gl.drawElements(mode, drawCount.toInt(), indexBuffer.type, offset)
             else gl.drawElementsInstanced(mode, drawCount.toInt(), indexBuffer.type, offset, instanceCount)
+        }
+    }
+
+    /**
+     * Draws the ranges that [BatchedMesh.onBeforeRender] or [BatchedMesh.onBeforeShadow] listed, in one
+     * `WEBGL_multi_draw` call, or one draw each with `_gl_DrawID` set to its position, as Three.js does.
+     */
+    private fun renderMultiDraw(obj: BatchedMesh, program: WebGLProgram, mode: Int, index: BufferAttribute?) {
+        val starts = obj.multiDrawStarts
+        val counts = obj.multiDrawCounts
+        val drawCount = obj.multiDrawCount
+        if (drawCount == 0) return
+        val indexBuffer = index?.let {
+            attributes.update(it, GL.ELEMENT_ARRAY_BUFFER)
+            attributes.get(it)!!
+        }
+        if (capabilities.multiDraw) {
+            if (indexBuffer == null) gl.multiDrawArrays(mode, starts, counts, drawCount)
+            else gl.multiDrawElements(mode, counts, indexBuffer.type, starts, drawCount)
+        } else {
+            val drawId = program.uniforms["_gl_DrawID"]
+            for (i in 0 until drawCount) {
+                drawId?.let { gl.uniform1i(it.location, i) }
+                if (indexBuffer == null) gl.drawArrays(mode, starts[i], counts[i])
+                else gl.drawElements(mode, counts[i], indexBuffer.type, starts[i])
+            }
         }
     }
 
@@ -753,9 +796,13 @@ class WebGLRenderer(context: GLContext) : Renderer {
     ): WebGLProgram {
         val instancing = obj is InstancedMesh
         val instancingColor = obj is InstancedMesh && obj.instanceColor != null
+        val batching = obj is BatchedMesh
+        val batchingColor = obj is BatchedMesh && obj.colorsTexture != null
         val instancingDefines = buildList {
             if (instancing) add("#define USE_INSTANCING")
             if (instancingColor) add("#define USE_INSTANCING_COLOR")
+            if (batching) add("#define USE_BATCHING")
+            if (batchingColor) add("#define USE_BATCHING_COLOR")
         }
         val shadowViews = if (obj.receiveShadow) shadowMap.views.size else 0
         val lightDefines = buildList {
@@ -785,7 +832,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 add("#define ENVMAP_REFRACTION")
             }
         }
-        val (vertexGlsl, fragmentGlsl) = when (material) {
+        var (vertexGlsl, fragmentGlsl) = when (material) {
             is MeshBasicMaterial -> {
                 val maps = surfaceDefines(material)
                 val vertex = if (maps.isEmpty() && envDefines.isEmpty()) ShaderLib.basicVertex else ShaderLib.phongVertex
@@ -900,6 +947,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
             }
             is ShaderMaterial -> WebGLProgram.shaderMaterialSource(material, instancing, instancingColor)
             else -> throw IllegalArgumentException("WebGLRenderer cannot draw ${material::class.simpleName}.")
+        }
+        if (batching && capabilities.multiDraw && "#define USE_BATCHING\n" in vertexGlsl) {
+            // gl_DrawID comes from the extension, which only the vertex shader enables, as Three.js does.
+            vertexGlsl = vertexGlsl.replaceFirst("#version 300 es\n", "#version 300 es\n#extension GL_ANGLE_multi_draw : require\n")
         }
         val key = vertexGlsl to fragmentGlsl
         val program = programs.getOrPut(key) { WebGLProgram(gl, vertexGlsl, fragmentGlsl) }

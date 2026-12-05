@@ -2,11 +2,7 @@ package com.aitorgf.threekt.render.gl
 
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
-import com.aitorgf.threekt.core.BufferGeometry
-import com.aitorgf.threekt.core.Float32BufferAttribute
-import com.aitorgf.threekt.core.Usage
-import com.aitorgf.threekt.core.InterleavedBuffer
-import com.aitorgf.threekt.core.InterleavedBufferAttribute
+import com.aitorgf.threekt.core.*
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.materials.PointsMaterial
 import com.aitorgf.threekt.math.Color
@@ -15,8 +11,8 @@ import com.aitorgf.threekt.objects.Points
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Fog
 import com.aitorgf.threekt.scenes.Scene
-import com.aitorgf.threekt.textures.DataTexture
 import com.aitorgf.threekt.textures.ImageTexture
+import com.aitorgf.threekt.textures.Uint8DataTexture
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -157,7 +153,7 @@ class PointsRenderingTest {
     @Test
     fun pointAlphaMapsSpanEachPoint() = withRenderer { renderer, gl ->
         // Opaque left half, transparent right half.
-        val alpha = DataTexture(byteArrayOf(0, -1, 0, -1, 0, 0, 0, -1), 2, 1)
+        val alpha = Uint8DataTexture(byteArrayOf(0, -1, 0, -1, 0, 0, 0, -1), 2, 1)
         val material = PointsMaterial(Color(1.0, 0.0, 0.0)).apply {
             size = 32.0
             sizeAttenuation = false

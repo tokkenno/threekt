@@ -13,7 +13,7 @@ import com.aitorgf.threekt.objects.*
 import com.aitorgf.threekt.scenes.FogExp2
 import com.aitorgf.threekt.scenes.Scene
 import com.aitorgf.threekt.textures.CubeTexture
-import com.aitorgf.threekt.textures.DataTexture
+import com.aitorgf.threekt.textures.Uint8DataTexture
 import com.aitorgf.threekt.textures.Wrapping
 import kotlin.math.abs
 import kotlin.test.*
@@ -34,7 +34,7 @@ class DeserializeTest {
         }
     }
 
-    private fun texture(seed: Int) = DataTexture(ByteArray(2 * 2 * 4) { (it * seed).toByte() }, 2, 2)
+    private fun texture(seed: Int) = Uint8DataTexture(ByteArray(2 * 2 * 4) { (it * seed).toByte() }, 2, 2)
 
     private fun geometry(): BufferGeometry {
         val geometry = BufferGeometry()
@@ -223,6 +223,6 @@ class DeserializeTest {
         assertFailsWith<IllegalArgumentException> {
             attribute.deserialize(Float32BufferAttribute(FloatArray(6), 3).serialize())
         }
-        assertFailsWith<IllegalArgumentException> { texture(1).deserialize(DataTexture(ByteArray(4), 1, 1).serialize()) }
+        assertFailsWith<IllegalArgumentException> { texture(1).deserialize(Uint8DataTexture(ByteArray(4), 1, 1).serialize()) }
     }
 }

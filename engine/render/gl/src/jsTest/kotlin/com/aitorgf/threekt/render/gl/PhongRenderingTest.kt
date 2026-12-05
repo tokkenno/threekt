@@ -3,23 +3,9 @@ package com.aitorgf.threekt.render.gl
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
-import com.aitorgf.threekt.lights.AmbientLight
-import com.aitorgf.threekt.lights.DirectionalLight
 import com.aitorgf.threekt.geometries.BoxGeometry
-import com.aitorgf.threekt.lights.PointLight
-import com.aitorgf.threekt.lights.RectAreaLight
-import com.aitorgf.threekt.lights.SpotLight
-import com.aitorgf.threekt.materials.MeshBasicMaterial
-import com.aitorgf.threekt.materials.DepthPacking
-import com.aitorgf.threekt.materials.MeshToonMaterial
-import com.aitorgf.threekt.materials.MeshMatcapMaterial
-import com.aitorgf.threekt.materials.MeshDistanceMaterial
-import com.aitorgf.threekt.materials.MeshDepthMaterial
-import com.aitorgf.threekt.materials.MeshPhongMaterial
-import com.aitorgf.threekt.materials.MeshPhysicalMaterial
-import com.aitorgf.threekt.materials.MeshStandardMaterial
-import com.aitorgf.threekt.materials.ShadowMaterial
-import com.aitorgf.threekt.materials.Side
+import com.aitorgf.threekt.lights.*
+import com.aitorgf.threekt.materials.*
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.Mesh
@@ -27,10 +13,9 @@ import com.aitorgf.threekt.render.gl.webgl.ShadowMapType
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
 import com.aitorgf.threekt.textures.CubeTexture
-import com.aitorgf.threekt.textures.DataTexture
+import com.aitorgf.threekt.textures.Uint8DataTexture
 import kotlin.math.PI
 import kotlin.math.abs
-import com.aitorgf.threekt.materials.MeshNormalMaterial
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -148,8 +133,8 @@ class PhongRenderingTest {
         mesh.geometry.setAttribute("uv", Float32BufferAttribute(FloatArray(6), 2))
         mesh.material = MeshStandardMaterial().apply {
             metalness = 1.0
-            roughnessMap = DataTexture(byteArrayOf(0, -1, 0, -1), 1, 1)
-            metalnessMap = DataTexture(byteArrayOf(0, 0, -1, -1), 1, 1)
+            roughnessMap = Uint8DataTexture(byteArrayOf(0, -1, 0, -1), 1, 1)
+            metalnessMap = Uint8DataTexture(byteArrayOf(0, 0, -1, -1), 1, 1)
         }
         scene.add(DirectionalLight(intensity = PI).apply { position.set(0.0, 0.0, 1.0) })
         renderer.render(scene, camera)
@@ -295,7 +280,7 @@ class PhongRenderingTest {
     fun pmremPanoramaUsesSceneIntensityAndMaterialOverride() = withScene { renderer, gl, scene, _, camera ->
         val material = MeshStandardMaterial()
         (scene.children.first() as Mesh).material = material
-        val source = DataTexture(byteArrayOf(-1, 0, 0, -1, -1, 0, 0, -1), 2, 1)
+        val source = Uint8DataTexture(byteArrayOf(-1, 0, 0, -1, -1, 0, 0, -1), 2, 1)
         val generator = PMREMGenerator(renderer)
         val environment = generator.fromEquirectangular(source, 32)
         try {
@@ -325,8 +310,8 @@ class PhongRenderingTest {
             metalness = 1.0
         }
         (scene.children.first() as Mesh).material = metal
-        val dark = DataTexture(byteArrayOf(0, 0, 0, -1), 1, 1)
-        val front = DataTexture(byteArrayOf(-1, 0, 0, -1), 1, 1)
+        val dark = Uint8DataTexture(byteArrayOf(0, 0, 0, -1), 1, 1)
+        val front = Uint8DataTexture(byteArrayOf(-1, 0, 0, -1), 1, 1)
         val cube = CubeTexture(arrayOf(dark, dark, dark, dark, front, dark))
         scene.environment = cube
         renderer.render(scene, camera)
@@ -426,10 +411,10 @@ class PhongRenderingTest {
 
         glass.geometry.setAttribute("uv", Float32BufferAttribute(FloatArray(6), 2))
         material.side = Side.Double
-        material.thicknessMap = DataTexture(byteArrayOf(-1, 0, -1, -1), 1, 1)
+        material.thicknessMap = Uint8DataTexture(byteArrayOf(-1, 0, -1, -1), 1, 1)
         renderer.render(scene, camera)
         assertGray(255, read(gl))
-        material.transmissionMap = DataTexture(byteArrayOf(0, -1, -1, -1), 1, 1)
+        material.transmissionMap = Uint8DataTexture(byteArrayOf(0, -1, -1, -1), 1, 1)
         renderer.render(scene, camera)
         assertGray(0, read(gl))
     }
@@ -448,10 +433,10 @@ class PhongRenderingTest {
         val film = read(gl)
         assertTrue(film.take(3).distinct().size > 1, "Expected colored interference, got $film")
 
-        material.iridescenceThicknessMap = DataTexture(byteArrayOf(-1, 0, -1, -1), 1, 1)
+        material.iridescenceThicknessMap = Uint8DataTexture(byteArrayOf(-1, 0, -1, -1), 1, 1)
         renderer.render(scene, camera)
         assertTrue(read(gl) != film)
-        material.iridescenceMap = DataTexture(byteArrayOf(0, -1, -1, -1), 1, 1)
+        material.iridescenceMap = Uint8DataTexture(byteArrayOf(0, -1, -1, -1), 1, 1)
         renderer.render(scene, camera)
         val withoutFilm = read(gl)
         assertGray(withoutFilm[0], withoutFilm)
@@ -476,7 +461,7 @@ class PhongRenderingTest {
         assertTrue(alongX > alongY + 10, "Expected directional GGX response, got $alongX and $alongY")
 
         material.anisotropyRotation = 0.0
-        material.anisotropyMap = DataTexture(byteArrayOf(-128, -1, -1, -1), 1, 1)
+        material.anisotropyMap = Uint8DataTexture(byteArrayOf(-128, -1, -1, -1), 1, 1)
         renderer.render(scene, camera)
         assertTrue(abs(read(gl)[0] - alongY) <= 2)
     }
@@ -511,7 +496,7 @@ class PhongRenderingTest {
     fun surfaceMapsChangeTheShadedResult() = withScene { renderer, gl, scene, material, camera ->
         val mesh = scene.children.first() as Mesh
         mesh.geometry.setAttribute("uv", Float32BufferAttribute(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), 2))
-        fun gray(value: Int) = value.toByte().let { DataTexture(byteArrayOf(it, it, it, -1), 1, 1) }
+        fun gray(value: Int) = value.toByte().let { Uint8DataTexture(byteArrayOf(it, it, it, -1), 1, 1) }
 
         // Without lights, only the emissive color, scaled by its map, reaches the output. Data textures have no
         // color space, so the texel is the linear value 0.5, which encodes to sRGB 188.
@@ -550,14 +535,14 @@ class PhongRenderingTest {
         val mesh = scene.children.first() as Mesh
         mesh.geometry.setAttribute("uv", Float32BufferAttribute(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), 2))
         mesh.material = MeshMatcapMaterial().apply {
-            matcap = DataTexture(byteArrayOf(0, -1, 0, -1), 1, 1)
-            normalMap = DataTexture(byteArrayOf(-128, -128, -1, -1), 1, 1)
+            matcap = Uint8DataTexture(byteArrayOf(0, -1, 0, -1), 1, 1)
+            normalMap = Uint8DataTexture(byteArrayOf(-128, -128, -1, -1), 1, 1)
         }
         renderer.render(scene, camera)
         assertEquals(listOf(0, 255, 0, 255), read(gl))
 
         mesh.material = MeshToonMaterial().apply {
-            gradientMap = DataTexture(byteArrayOf(-128, 0, 0, -1), 1, 1)
+            gradientMap = Uint8DataTexture(byteArrayOf(-128, 0, 0, -1), 1, 1)
         }
         scene.add(DirectionalLight(intensity = PI).apply { position.set(1.0, 0.0, 1.0) })
         renderer.render(scene, camera)
@@ -568,13 +553,13 @@ class PhongRenderingTest {
     fun physicalLayerMapsAndDispersionComposeWithDirectLight() = withScene { renderer, gl, scene, _, camera ->
         val mesh = scene.children.first() as Mesh
         mesh.geometry.setAttribute("uv", Float32BufferAttribute(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), 2))
-        val white = DataTexture(byteArrayOf(-1, -1, -1, -1), 1, 1)
+        val white = Uint8DataTexture(byteArrayOf(-1, -1, -1, -1), 1, 1)
         val material = MeshPhysicalMaterial().apply {
             clearcoat = 0.8
             clearcoatMap = white
             clearcoatRoughness = 0.5
             clearcoatRoughnessMap = white
-            clearcoatNormalMap = DataTexture(byteArrayOf(-128, -128, -1, -1), 1, 1)
+            clearcoatNormalMap = Uint8DataTexture(byteArrayOf(-128, -128, -1, -1), 1, 1)
             sheen = 0.7
             sheenColor.set(1.0, 0.4, 0.2)
             sheenColorMap = white

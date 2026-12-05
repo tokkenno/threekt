@@ -3,11 +3,7 @@ package com.aitorgf.threekt.render.gl.webgl
 import com.aitorgf.threekt.core.DispatchedEvent
 import com.aitorgf.threekt.math.color.ColorSpace
 import com.aitorgf.threekt.render.gl.RenderTargetTexture
-import com.aitorgf.threekt.render.gl.textures.HalfFloatDataTexture
-import com.aitorgf.threekt.textures.DataTexture
-import com.aitorgf.threekt.textures.Texture
-import com.aitorgf.threekt.textures.TextureFilter
-import com.aitorgf.threekt.textures.Wrapping
+import com.aitorgf.threekt.textures.*
 
 /**
  * GPU textures for [Texture]s with an [Texture.image]. Pixels are uploaded on first use and again after
@@ -85,16 +81,12 @@ internal class WebGLTextures(
     }
 
     private fun upload(texture: Texture) {
-        if (texture is HalfFloatDataTexture) {
-            gl.texImage2DHalfFloats(texture.width, texture.height, texture.data)
-            return
-        }
-        val internalFormat = if (texture.colorSpace == ColorSpace.SRGB) GL.SRGB8_ALPHA8 else GL.RGBA8
         if (texture is DataTexture) {
-            gl.texImage2DBytes(internalFormat, texture.width, texture.height, texture.data)
+            uploadData(texture)
             if (texture.generateMipmaps) gl.generateMipmap(GL.TEXTURE_2D)
             return
         }
+        val internalFormat = if (texture.colorSpace == ColorSpace.SRGB) GL.SRGB8_ALPHA8 else GL.RGBA8
         val mipmaps = texture.mipmaps
         if (mipmaps.isNotEmpty()) {
             for ((level, image) in mipmaps.withIndex()) {
@@ -108,6 +100,99 @@ internal class WebGLTextures(
         gl.texImage2D(GL.TEXTURE_2D, 0, internalFormat, GL.RGBA, GL.UNSIGNED_BYTE, image, flipY = texture.flipY)
         gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAX_LEVEL, if (texture.generateMipmaps) 1000 else 0)
         if (texture.generateMipmaps) gl.generateMipmap(GL.TEXTURE_2D)
+    }
+
+    /** Uploads the texels of [texture] to level zero of the bound texture, in its format and type. */
+    private fun uploadData(texture: DataTexture) {
+        val glFormat = WebGLUtils.convert(texture.format)
+        val glType = WebGLUtils.convert(texture.type)
+        val internalFormat = getInternalFormat(glFormat, glType, texture.colorSpace)
+        val width = texture.width
+        val height = texture.height
+        when (texture) {
+            is Uint8DataTexture -> gl.texImage2DBytes(internalFormat, width, height, glFormat, texture.data)
+            is Float16DataTexture -> gl.texImage2DShorts(internalFormat, width, height, glFormat, glType, texture.data)
+            is Float32DataTexture -> gl.texImage2DFloats(internalFormat, width, height, glFormat, texture.data)
+            is Int32DataTexture -> gl.texImage2DInts(internalFormat, width, height, glFormat, glType, texture.data)
+            is Uint32DataTexture -> gl.texImage2DInts(internalFormat, width, height, glFormat, glType, texture.data)
+            else -> throw IllegalArgumentException("Cannot upload a ${texture::class.simpleName}.")
+        }
+    }
+
+    /**
+     * Replaces the texels of the bound texture from ([x], [y]), counted from its bottom-left corner, with
+     * those of [source], which must have the format and a type compatible with the destination.
+     */
+    fun uploadSubData(source: DataTexture, x: Int, y: Int) {
+        val glFormat = WebGLUtils.convert(source.format)
+        val glType = WebGLUtils.convert(source.type)
+        val width = source.width
+        val height = source.height
+        when (source) {
+            is Uint8DataTexture -> gl.texSubImage2DBytes(x, y, width, height, glFormat, source.data)
+            is Float16DataTexture -> gl.texSubImage2DShorts(x, y, width, height, glFormat, glType, source.data)
+            is Float32DataTexture -> gl.texSubImage2DFloats(x, y, width, height, glFormat, source.data)
+            is Int32DataTexture -> gl.texSubImage2DInts(x, y, width, height, glFormat, glType, source.data)
+            is Uint32DataTexture -> gl.texSubImage2DInts(x, y, width, height, glFormat, glType, source.data)
+            else -> throw IllegalArgumentException("Cannot upload a ${source::class.simpleName}.")
+        }
+    }
+
+    /**
+     * Returns the sized internal format for texels of [glFormat] and [glType], as `getInternalFormat` does
+     * in Three.js. Combinations without a sized format keep [glFormat], as Three.js does. Threekt
+     * deviation: the normalized 16-bit formats of `EXT_texture_norm16` and the packed types are not ported.
+     */
+    private fun getInternalFormat(glFormat: Int, glType: Int, colorSpace: ColorSpace): Int {
+        var internalFormat = glFormat
+        if (glFormat == GL.RED) {
+            if (glType == GL.FLOAT) internalFormat = GL.R32F
+            if (glType == GL.HALF_FLOAT) internalFormat = GL.R16F
+            if (glType == GL.UNSIGNED_BYTE) internalFormat = GL.R8
+        }
+        if (glFormat == GL.RED_INTEGER) {
+            if (glType == GL.UNSIGNED_BYTE) internalFormat = GL.R8UI
+            if (glType == GL.UNSIGNED_SHORT) internalFormat = GL.R16UI
+            if (glType == GL.UNSIGNED_INT) internalFormat = GL.R32UI
+            if (glType == GL.BYTE) internalFormat = GL.R8I
+            if (glType == GL.SHORT) internalFormat = GL.R16I
+            if (glType == GL.INT) internalFormat = GL.R32I
+        }
+        if (glFormat == GL.RG) {
+            if (glType == GL.FLOAT) internalFormat = GL.RG32F
+            if (glType == GL.HALF_FLOAT) internalFormat = GL.RG16F
+            if (glType == GL.UNSIGNED_BYTE) internalFormat = GL.RG8
+        }
+        if (glFormat == GL.RG_INTEGER) {
+            if (glType == GL.UNSIGNED_BYTE) internalFormat = GL.RG8UI
+            if (glType == GL.UNSIGNED_SHORT) internalFormat = GL.RG16UI
+            if (glType == GL.UNSIGNED_INT) internalFormat = GL.RG32UI
+            if (glType == GL.BYTE) internalFormat = GL.RG8I
+            if (glType == GL.SHORT) internalFormat = GL.RG16I
+            if (glType == GL.INT) internalFormat = GL.RG32I
+        }
+        if (glFormat == GL.RGB_INTEGER) {
+            if (glType == GL.UNSIGNED_BYTE) internalFormat = GL.RGB8UI
+            if (glType == GL.UNSIGNED_SHORT) internalFormat = GL.RGB16UI
+            if (glType == GL.UNSIGNED_INT) internalFormat = GL.RGB32UI
+            if (glType == GL.BYTE) internalFormat = GL.RGB8I
+            if (glType == GL.SHORT) internalFormat = GL.RGB16I
+            if (glType == GL.INT) internalFormat = GL.RGB32I
+        }
+        if (glFormat == GL.RGBA_INTEGER) {
+            if (glType == GL.UNSIGNED_BYTE) internalFormat = GL.RGBA8UI
+            if (glType == GL.UNSIGNED_SHORT) internalFormat = GL.RGBA16UI
+            if (glType == GL.UNSIGNED_INT) internalFormat = GL.RGBA32UI
+            if (glType == GL.BYTE) internalFormat = GL.RGBA8I
+            if (glType == GL.SHORT) internalFormat = GL.RGBA16I
+            if (glType == GL.INT) internalFormat = GL.RGBA32I
+        }
+        if (glFormat == GL.RGBA) {
+            if (glType == GL.FLOAT) internalFormat = GL.RGBA32F
+            if (glType == GL.HALF_FLOAT) internalFormat = GL.RGBA16F
+            if (glType == GL.UNSIGNED_BYTE) internalFormat = if (colorSpace == ColorSpace.SRGB) GL.SRGB8_ALPHA8 else GL.RGBA8
+        }
+        return internalFormat
     }
 
     private fun release(texture: Texture) {

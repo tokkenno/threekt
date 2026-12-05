@@ -1,9 +1,9 @@
-import { ColorSpace, DataTexture, Uniform, Uniforms } from 'threekt';
-import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
-import { createPostprocessingCloud } from './createPostprocessingCloud';
-import { addToggle, examplePanel } from './exampleControls';
-import { fitPerspective } from './fitPerspective';
-import { fullscreenPass } from './fullscreenPass';
+import {ColorSpace, Uint8DataTexture, Uniform, Uniforms} from 'threekt';
+import {WebGL2Context, WebGLRenderer, WebGLRenderTarget} from 'threekt/render-gl';
+import {createPostprocessingCloud} from './createPostprocessingCloud';
+import {addToggle, examplePanel} from './exampleControls';
+import {fitPerspective} from './fitPerspective';
+import {fullscreenPass} from './fullscreenPass';
 import glitch from './shaders/DigitalGlitch.glsl?raw';
 
 export function createExample(canvas: HTMLCanvasElement) {
@@ -15,7 +15,7 @@ export function createExample(canvas: HTMLCanvasElement) {
         const value = Math.random() * 256;
         noise.set([value, value, value, 255], i);
     }
-    const displacement = new DataTexture(noise, 64, 64);
+    const displacement = new Uint8DataTexture(noise, 64, 64);
     displacement.colorSpace = ColorSpace.None;
     const byp = new Uniform(1);
     const amount = new Uniform(0);

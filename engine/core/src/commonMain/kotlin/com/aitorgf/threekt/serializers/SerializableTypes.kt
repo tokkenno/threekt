@@ -9,9 +9,7 @@ import com.aitorgf.threekt.objects.*
 import com.aitorgf.threekt.scenes.Fog
 import com.aitorgf.threekt.scenes.FogExp2
 import com.aitorgf.threekt.scenes.Scene
-import com.aitorgf.threekt.textures.CubeTexture
-import com.aitorgf.threekt.textures.DataTexture
-import com.aitorgf.threekt.textures.Texture
+import com.aitorgf.threekt.textures.*
 import kotlin.js.JsExport
 
 /**
@@ -68,6 +66,14 @@ object SerializableTypes {
 
     private fun itemSize(node: ObjectNode): Int = node.read("itemSize", 1)
 
+    /** Creates a data texture with the size and format of [node], passing the number of values to [create]. */
+    private fun dataTexture(node: ObjectNode, create: (Int, Int, Int, TextureFormat) -> DataTexture): DataTexture {
+        val width = node.read("width", 1)
+        val height = node.read("height", 1)
+        val format = node.enum("format", TextureFormat.RGBA)
+        return create(width * height * format.components, width, height, format)
+    }
+
     private fun coreFactories(): List<Pair<String, (ObjectNode) -> Serializable>> = listOf(
         "Object3D" to { _ -> Object3D() },
         "Group" to { _ -> Group() },
@@ -76,6 +82,10 @@ object SerializableTypes {
         "Scene" to { _ -> Scene() },
         "Mesh" to { _ -> Mesh() },
         "SkinnedMesh" to { _ -> SkinnedMesh() },
+        "BatchedMesh" to { node ->
+            val maxVertexCount = node.read("maxVertexCount", 0)
+            BatchedMesh(node.read("maxInstanceCount", 0), maxVertexCount, node.read("maxIndexCount", maxVertexCount * 2))
+        },
         "Bone" to { _ -> Bone() },
         "Skeleton" to { _ -> Skeleton() },
         "InstancedMesh" to { node ->
@@ -129,11 +139,11 @@ object SerializableTypes {
         "PointsMaterial" to { _ -> PointsMaterial() },
         "ShadowMaterial" to { _ -> ShadowMaterial() },
         "SpriteMaterial" to { _ -> SpriteMaterial() },
-        "DataTexture" to { node ->
-            val width = node.read("width", 1)
-            val height = node.read("height", 1)
-            DataTexture(ByteArray(width * height * 4), width, height)
-        },
+        "Uint8DataTexture" to { node -> dataTexture(node) { size, w, h, format -> Uint8DataTexture(ByteArray(size), w, h, format) } },
+        "Float16DataTexture" to { node -> dataTexture(node) { size, w, h, format -> Float16DataTexture(ShortArray(size), w, h, format) } },
+        "Float32DataTexture" to { node -> dataTexture(node) { size, w, h, format -> Float32DataTexture(FloatArray(size), w, h, format) } },
+        "Int32DataTexture" to { node -> dataTexture(node) { size, w, h, format -> Int32DataTexture(IntArray(size), w, h, format) } },
+        "Uint32DataTexture" to { node -> dataTexture(node) { size, w, h, format -> Uint32DataTexture(IntArray(size), w, h, format) } },
         "CubeTexture" to { node ->
             CubeTexture(
                 node.objects("images").map { face ->

@@ -8,6 +8,9 @@ class WebGLCapabilities internal constructor(gl: GLContext) {
     /** Whether the context supports anisotropic filtering. */
     internal val anisotropicFiltering: Boolean = gl.hasExtension("EXT_texture_filter_anisotropic")
 
+    /** Whether `WEBGL_multi_draw` is available, which draws a `BatchedMesh` in one call. */
+    internal val multiDraw: Boolean = gl.hasExtension("WEBGL_multi_draw")
+
     private val maxAnisotropy: Int =
         if (anisotropicFiltering) gl.getParameterFloat(GL.MAX_TEXTURE_MAX_ANISOTROPY_EXT).toInt() else 1
 

@@ -5,10 +5,10 @@ import com.aitorgf.threekt.geometries.PlaneGeometry
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.objects.Mesh
+import com.aitorgf.threekt.render.gl.textures.FramebufferTexture
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
-import com.aitorgf.threekt.textures.DataTexture
-import com.aitorgf.threekt.render.gl.textures.FramebufferTexture
+import com.aitorgf.threekt.textures.Uint8DataTexture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -64,7 +64,7 @@ class RenderTargetRenderingTest {
         scene.add(quad)
         try {
             renderer.setSize(8, 8)
-            val red = DataTexture(byteArrayOf(-1, 0, 0, -1), 1, 1)
+            val red = Uint8DataTexture(byteArrayOf(-1, 0, 0, -1), 1, 1)
             val copy = FramebufferTexture(1, 1)
             material.map = red
             renderer.render(scene, camera)
@@ -76,7 +76,7 @@ class RenderTargetRenderingTest {
             assertEquals(255, pixels[0].unsafeCast<Int>())
             assertEquals(0, pixels[1].unsafeCast<Int>())
 
-            renderer.copyTextureToTexture(DataTexture(byteArrayOf(0, -1, 0, -1), 1, 1), copy, 0, 0)
+            renderer.copyTextureToTexture(Uint8DataTexture(byteArrayOf(0, -1, 0, -1), 1, 1), copy, 0, 0)
             val second = MeshBasicMaterial(map = copy)
             quad.material = second
             renderer.render(scene, camera)

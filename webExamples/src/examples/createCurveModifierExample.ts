@@ -1,16 +1,29 @@
-import { BoxGeometry, CatmullRomCurve3 } from 'threekt/geometry';
+import {BoxGeometry, CatmullRomCurve3} from 'threekt/geometry';
 import {
-    BufferGeometry, Color, ColorSpace, DataTexture, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh,
-    LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Uniform, Uniforms,
+    BufferGeometry,
+    Color,
+    ColorSpace,
+    Float32BufferAttribute,
+    InstancedBufferAttribute,
+    InstancedMesh,
+    LineBasicMaterial,
+    LineLoop,
+    Mesh,
+    MeshBasicMaterial,
+    PerspectiveCamera,
+    Scene,
+    Uint8DataTexture,
+    Uniform,
+    Uniforms,
 } from 'threekt';
-import { Vector3 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { FontLoader, TextGeometry } from 'threekt/loaders';
+import {Vector3} from 'threekt/math';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {ShaderMaterial, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {FontLoader, TextGeometry} from 'threekt/loaders';
 import fontUrl from './assets/fonts/helvetiker_regular.typeface.json?url';
-import { dragMeshes } from './dragMeshes';
-import { fitPerspective } from './fitPerspective';
-import { encodeSrgb } from './fullscreenPass';
+import {dragMeshes} from './dragMeshes';
+import {fitPerspective} from './fitPerspective';
+import {encodeSrgb} from './fullscreenPass';
 
 const samples = 256;
 
@@ -45,7 +58,7 @@ export async function createCurveModifierExample(canvas: HTMLCanvasElement, inst
         return { curve, handles, attribute, length: 1, range: 1, center: new Vector3() };
     });
     const bytes = new Int8Array(samples * 8 * curves.length * 4);
-    const texture = new DataTexture(bytes, samples, 8 * curves.length);
+    const texture = new Uint8DataTexture(bytes, samples, 8 * curves.length);
     texture.colorSpace = ColorSpace.None;
 
     const pack = (sample: number, row: number, vector: Vector3) => {

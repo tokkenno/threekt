@@ -3,7 +3,9 @@ package com.aitorgf.threekt.render.gl.webgl
 import com.aitorgf.threekt.core.Usage
 import com.aitorgf.threekt.materials.BlendEquation
 import com.aitorgf.threekt.materials.BlendFactor
+import com.aitorgf.threekt.textures.TextureDataType
 import com.aitorgf.threekt.textures.TextureFilter
+import com.aitorgf.threekt.textures.TextureFormat
 import com.aitorgf.threekt.textures.Wrapping
 
 /**
@@ -59,5 +61,25 @@ internal object WebGLUtils {
         Wrapping.Repeat -> GL.REPEAT
         Wrapping.ClampToEdge -> GL.CLAMP_TO_EDGE
         Wrapping.MirroredRepeat -> GL.MIRRORED_REPEAT
+    }
+
+    fun convert(format: TextureFormat): Int = when (format) {
+        TextureFormat.Alpha -> GL.ALPHA
+        TextureFormat.RGB -> GL.RGB
+        TextureFormat.RGBA -> GL.RGBA
+        TextureFormat.Red -> GL.RED
+        TextureFormat.RedInteger -> GL.RED_INTEGER
+        TextureFormat.RG -> GL.RG
+        TextureFormat.RGInteger -> GL.RG_INTEGER
+        TextureFormat.RGBInteger -> GL.RGB_INTEGER
+        TextureFormat.RGBAInteger -> GL.RGBA_INTEGER
+    }
+
+    fun convert(type: TextureDataType): Int = when (type) {
+        TextureDataType.UnsignedByte -> GL.UNSIGNED_BYTE
+        TextureDataType.HalfFloat -> GL.HALF_FLOAT
+        TextureDataType.Float -> GL.FLOAT
+        TextureDataType.Int -> GL.INT
+        TextureDataType.UnsignedInt -> GL.UNSIGNED_INT
     }
 }

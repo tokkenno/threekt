@@ -1,16 +1,16 @@
-import { DataTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, TextureFilter } from 'threekt';
-import { PlaneGeometry } from 'threekt/geometry';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, TextureFilter, Uint8DataTexture} from 'threekt';
+import {PlaneGeometry} from 'threekt/geometry';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import checkerboard from './assets/FloorsCheckerboard_S_Diffuse.jpg';
-import { fitPerspective } from './fitPerspective';
-import { loadImageTexture } from './loadImageTexture';
+import {fitPerspective} from './fitPerspective';
+import {loadImageTexture} from './loadImageTexture';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const texture = await loadImageTexture(checkerboard);
     texture.minFilter = TextureFilter.Linear;
     texture.generateMipmaps = false;
     const pixels = new Int8Array(32 * 32 * 4);
-    const patch = new DataTexture(pixels, 32, 32);
+    const patch = new Uint8DataTexture(pixels, 32, 32);
     const material = new MeshBasicMaterial();
     material.map = texture;
     const scene = new Scene();

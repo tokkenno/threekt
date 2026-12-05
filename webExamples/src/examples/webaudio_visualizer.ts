@@ -1,14 +1,14 @@
-import { DataTexture, Uniform, Uniforms } from 'threekt';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { Audio, AudioAnalyser, AudioListener, AudioLoader } from 'threekt/audio';
-import { badCatSound, exampleAudio } from './exampleAudio';
-import { fullscreenPass } from './fullscreenPass';
+import {TextureFormat, Uint8DataTexture, Uniform, Uniforms} from 'threekt';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {Audio, AudioAnalyser, AudioListener, AudioLoader} from 'threekt/audio';
+import {badCatSound, exampleAudio} from './exampleAudio';
+import {fullscreenPass} from './fullscreenPass';
 
 export function createExample(canvas: HTMLCanvasElement) {
     const fftSize = 128;
-    // DataTexture is RGBA, so the magnitudes of the analyser go to the red channel.
-    const pixels = new Int8Array(fftSize / 2 * 4);
-    const texture = new DataTexture(pixels, fftSize / 2, 1);
+    // The analyser is created once the audio starts, so its magnitudes are copied into this texture.
+    const pixels = new Int8Array(fftSize / 2);
+    const texture = new Uint8DataTexture(pixels, fftSize / 2, 1, TextureFormat.Red);
     let analyser: AudioAnalyser | undefined;
     const audio = exampleAudio(canvas, async () => {
         const listener = new AudioListener();
@@ -35,7 +35,7 @@ export function createExample(canvas: HTMLCanvasElement) {
             renderer.setSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
             if (analyser && audio.running) {
                 const data = analyser.getFrequencyData();
-                for (let i = 0; i < data.length; i++) pixels[i * 4] = data[i];
+                pixels.set(data);
                 texture.markUpdated();
             }
             renderer.render(pass.scene, pass.camera);

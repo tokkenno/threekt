@@ -14,7 +14,7 @@ import com.aitorgf.threekt.serializers.ObjectNode
 import com.aitorgf.threekt.serializers.SerializedNode
 import com.aitorgf.threekt.serializers.Serializer
 import com.aitorgf.threekt.serializers.ValueNode
-import com.aitorgf.threekt.textures.DataTexture
+import com.aitorgf.threekt.textures.Uint8DataTexture
 import kotlin.test.*
 
 class CborSerializerTest {
@@ -39,7 +39,7 @@ class CborSerializerTest {
         geometry.setAttribute("position", Float32BufferAttribute(floatArrayOf(0.1f, 0f, 0f, 1f, 1f / 3f, 0f, 0f, 1f, 0f), 3))
         geometry.setAttribute("color", Uint8BufferAttribute(byteArrayOf(-1, 0, 127, 1, 2, 3, 4, 5, 6), 3, normalized = true))
         val material = MeshPhysicalMaterial(Color(1.0, 0.25, 0.0))
-        material.map = DataTexture(ByteArray(4) { (it * 60).toByte() }, 1, 1)
+        material.map = Uint8DataTexture(ByteArray(4) { (it * 60).toByte() }, 1, 1)
         val mesh = Mesh(geometry, material)
         mesh.position.set(1.0, -2.0, 0.125)
         mesh.rotation.set(0.1, 0.2, 0.3)

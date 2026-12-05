@@ -10,7 +10,7 @@ import kotlin.js.JsName
  * optional fields are set depends on the object that was hit: meshes report a [face], [faceIndex] and
  * [barycoord], and [uv], [uv1] and [normal] when the geometry has those attributes; points and lines
  * report the vertex or segment [index]; points also report [distanceToRay]; sprites report [uv];
- * instanced meshes add [instanceId].
+ * instanced meshes add [instanceId], and batched meshes [batchId].
  */
 @JsExport
 class Intersection(
@@ -59,6 +59,10 @@ class Intersection(
 
     /** Index of the hit instance of an `InstancedMesh`. */
     var instanceId: Int? = null
+        internal set
+
+    /** Index of the hit instance of a `BatchedMesh`. */
+    var batchId: Int? = null
         internal set
 
     /**

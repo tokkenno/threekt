@@ -18,9 +18,9 @@ class CoreFrustum private constructor() {
 
         /**
          * Tests whether the world-space bounding sphere of [object3D] intersects [frustum], using its current
-         * world transform. Instanced meshes use their own bounding sphere, which covers every instance, and
-         * skinned meshes theirs, in the current pose; meshes, lines and points use the bounding sphere of their
-         * geometry. Missing spheres are computed first.
+         * world transform. Instanced and batched meshes use their own bounding sphere, which covers every
+         * instance, and skinned meshes theirs, in the current pose; meshes, lines and points use the bounding
+         * sphere of their geometry. Missing spheres are computed first.
          * Returns false for other objects, which Three.js cannot test either.
          */
         fun intersectsObject(frustum: Frustum, object3D: Object3D): Boolean {
@@ -31,6 +31,11 @@ class CoreFrustum private constructor() {
                 }
 
                 is SkinnedMesh -> {
+                    if (object3D.boundingSphere == null) object3D.computeBoundingSphere()
+                    sphere.copy(object3D.boundingSphere!!).applyMatrix4(object3D.matrixWorld)
+                }
+
+                is BatchedMesh -> {
                     if (object3D.boundingSphere == null) object3D.computeBoundingSphere()
                     sphere.copy(object3D.boundingSphere!!).applyMatrix4(object3D.matrixWorld)
                 }

@@ -1,7 +1,5 @@
 package com.aitorgf.threekt.render.gl.webgl
 
-import kotlin.js.JsExport
-
 /**
  * [GLContext] backed by the `webgl2` context of a browser [canvas]. Images can be any source accepted by
  * `texImage2D`, such as an `HTMLImageElement` or a canvas. Throws [IllegalStateException] if WebGL2 is
@@ -102,6 +100,16 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true) : GLCont
         gl.drawElementsInstanced(mode, count, type, offset, instanceCount)
     }
 
+    /** The `WEBGL_multi_draw` extension, enabled on first use. Kotlin `IntArray`s are `Int32Array`s. */
+    private val multiDraw: dynamic by lazy { gl.getExtension("WEBGL_multi_draw") }
+
+    override fun multiDrawArrays(mode: Int, firsts: IntArray, counts: IntArray, drawCount: Int) {
+        multiDraw.multiDrawArraysWEBGL(mode, firsts, 0, counts, 0, drawCount)
+    }
+    override fun multiDrawElements(mode: Int, counts: IntArray, type: Int, offsets: IntArray, drawCount: Int) {
+        multiDraw.multiDrawElementsWEBGL(mode, counts, 0, type, offsets, 0, drawCount)
+    }
+
     override fun createShader(type: Int): Any = gl.createShader(type) ?: error("Could not create a WebGL shader.")
     override fun shaderSource(shader: Any, source: String) { gl.shaderSource(shader, source) }
     override fun compileShader(shader: Any) { gl.compileShader(shader) }
@@ -157,20 +165,50 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true) : GLCont
     ) {
         gl.texImage3D(target, level, internalformat, width, height, depth, border, format, type, data)
     }
-    override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, data: ByteArray) {
-        gl.texImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, GL.RGBA, GL.UNSIGNED_BYTE, unsignedBytes(data))
+    override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, GL.UNSIGNED_BYTE, unsignedBytes(data))
     }
-    override fun texImage2DHalfFloats(width: Int, height: Int, data: ShortArray) {
-        val signed = data.asDynamic()
-        val pixels: dynamic = js("new Uint16Array(signed.buffer, signed.byteOffset, signed.length)")
-        gl.texImage2D(GL.TEXTURE_2D, 0, GL.RGBA16F, width, height, 0, GL.RGBA, GL.HALF_FLOAT, pixels)
+    override fun texImage2DShorts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, type, unsignedShorts(data))
     }
-    override fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, data: ByteArray) {
-        gl.texSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, GL.RGBA, GL.UNSIGNED_BYTE, unsignedBytes(data))
+    override fun texImage2DInts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: IntArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, type, ints(data, type))
+    }
+    override fun texImage2DFloats(internalformat: Int, width: Int, height: Int, format: Int, data: FloatArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, GL.FLOAT, data.asDynamic())
+    }
+    override fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, format: Int, data: ByteArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, format, GL.UNSIGNED_BYTE, unsignedBytes(data))
+    }
+    override fun texSubImage2DShorts(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, format, type, unsignedShorts(data))
+    }
+    override fun texSubImage2DInts(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: IntArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, format, type, ints(data, type))
+    }
+    override fun texSubImage2DFloats(x: Int, y: Int, width: Int, height: Int, format: Int, data: FloatArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, format, GL.FLOAT, data.asDynamic())
     }
     private fun unsignedBytes(data: ByteArray): dynamic {
         val bytes = data.asDynamic()
         return js("new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)")
+    }
+    private fun unsignedShorts(data: ShortArray): dynamic {
+        val signed = data.asDynamic()
+        return js("new Uint16Array(signed.buffer, signed.byteOffset, signed.length)")
+    }
+    /** WebGL requires a `Uint32Array` for `UNSIGNED_INT` texels, so the same bits are viewed as unsigned. */
+    private fun ints(data: IntArray, type: Int): dynamic {
+        val signed = data.asDynamic()
+        return if (type == GL.UNSIGNED_INT) js("new Uint32Array(signed.buffer, signed.byteOffset, signed.length)") else signed
     }
     override fun copyTexSubImage2D(x: Int, y: Int, width: Int, height: Int) {
         gl.copyTexSubImage2D(GL.TEXTURE_2D, 0, 0, 0, x, y, width, height)

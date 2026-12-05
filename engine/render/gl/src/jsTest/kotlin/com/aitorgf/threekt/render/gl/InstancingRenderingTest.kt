@@ -1,28 +1,27 @@
 package com.aitorgf.threekt.render.gl
 
 import com.aitorgf.threekt.cameras.OrthographicCamera
-import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.core.InstancedBufferAttribute
 import com.aitorgf.threekt.core.InstancedBufferGeometry
 import com.aitorgf.threekt.core.InstancedInterleavedBuffer
 import com.aitorgf.threekt.core.InterleavedBufferAttribute
 import com.aitorgf.threekt.geometries.PlaneGeometry
 import com.aitorgf.threekt.lights.PointLight
-import com.aitorgf.threekt.render.gl.materials.GLSLVersion
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.materials.MeshLambertMaterial
 import com.aitorgf.threekt.materials.MeshNormalMaterial
-import com.aitorgf.threekt.render.gl.materials.RawShaderMaterial
 import com.aitorgf.threekt.materials.SpriteMaterial
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.objects.InstancedMesh
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.objects.Sprite
+import com.aitorgf.threekt.render.gl.materials.GLSLVersion
+import com.aitorgf.threekt.render.gl.materials.RawShaderMaterial
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
+import com.aitorgf.threekt.textures.Uint8DataTexture
 import kotlin.math.abs
-import com.aitorgf.threekt.textures.DataTexture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -118,7 +117,7 @@ class InstancingRenderingTest {
     @Test
     fun spriteAlphaMapsScaleOpacityWithTheirGreenChannel() = withRenderer { renderer, gl ->
         // Opaque left half, transparent right half.
-        val alpha = DataTexture(byteArrayOf(0, -1, 0, -1, 0, 0, 0, -1), 2, 1)
+        val alpha = Uint8DataTexture(byteArrayOf(0, -1, 0, -1, 0, 0, 0, -1), 2, 1)
         val sprite = Sprite(SpriteMaterial(Color(0.0, 1.0, 0.0)).apply { alphaMap = alpha }).apply {
             scale.set(0.5, 0.5, 1.0)
             center.set(0.0, 0.0)

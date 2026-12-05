@@ -1,9 +1,20 @@
 import {
-    AmbientLight, Color, ColorSpace, DataTexture, DirectionalLight, Mesh, MeshPhongMaterial, PerspectiveCamera,
-    Scene, TextureFilter, Uniform, Uniforms, type Texture,
+    AmbientLight,
+    Color,
+    ColorSpace,
+    DirectionalLight,
+    Mesh,
+    MeshPhongMaterial,
+    PerspectiveCamera,
+    Scene,
+    type Texture,
+    TextureFilter,
+    Uint8DataTexture,
+    Uniform,
+    Uniforms,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {WebGL2Context, WebGLRenderer, WebGLRenderTarget} from 'threekt/render-gl';
 import model from './assets/damaged-helmet/DamagedHelmet.gltf?url';
 import binary from './assets/damaged-helmet/DamagedHelmet.bin?url';
 import albedo from './assets/damaged-helmet/Default_albedo.jpg?url';
@@ -11,14 +22,14 @@ import neutral from './assets/luts/NeutralLUT.png?url';
 import bw from './assets/luts/B&WLUT.png?url';
 import night from './assets/luts/NightLUT.png?url';
 import bourbon from './assets/luts/Bourbon 64.CUBE?url';
-import { addSliders } from './addSliders';
-import { addSelect, examplePanel } from './exampleControls';
-import { loadExampleCubeMap } from './exampleCubeMap';
-import { addEnvironment } from './exampleEnvironment';
-import { fitPerspective } from './fitPerspective';
-import { encodeSrgb, fullscreenPass } from './fullscreenPass';
-import { loadImageTexture } from './loadImageTexture';
-import { readExampleGltfGeometry } from './readExampleGltf';
+import {addSliders} from './addSliders';
+import {addSelect, examplePanel} from './exampleControls';
+import {loadExampleCubeMap} from './exampleCubeMap';
+import {addEnvironment} from './exampleEnvironment';
+import {fitPerspective} from './fitPerspective';
+import {encodeSrgb, fullscreenPass} from './fullscreenPass';
+import {loadImageTexture} from './loadImageTexture';
+import {readExampleGltfGeometry} from './readExampleGltf';
 
 function configure(texture: Texture) {
     texture.colorSpace = ColorSpace.None;
@@ -46,7 +57,7 @@ async function loadCubeTable() {
         index++;
     }
     if (index !== size ** 3) throw new Error('Lookup table data has the wrong length.');
-    return { texture: configure(new DataTexture(data, size * size, size)), size };
+    return { texture: configure(new Uint8DataTexture(data, size * size, size)), size };
 }
 
 export async function createExample(canvas: HTMLCanvasElement) {

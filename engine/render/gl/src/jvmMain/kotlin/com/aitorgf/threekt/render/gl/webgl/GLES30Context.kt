@@ -1,10 +1,10 @@
 package com.aitorgf.threekt.render.gl.webgl
 
-import java.awt.image.BufferedImage
 import org.lwjgl.opengles.GLES20
 import org.lwjgl.opengles.GLES30
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
+import java.awt.image.BufferedImage
 
 /**
  * [GLContext] backed by the OpenGL ES 3.0 context that is current on the calling thread, through LWJGL.
@@ -138,6 +138,13 @@ class GLES30Context(width: Int, height: Int) : GLContext {
     override fun drawElementsInstanced(mode: Int, count: Int, type: Int, offset: Int, instanceCount: Int) =
         GLES30.glDrawElementsInstanced(mode, count, type, offset.toLong(), instanceCount)
 
+    /** OpenGL ES 3.0 has no `WEBGL_multi_draw`; [hasExtension] reports it missing, so the renderer never calls this. */
+    override fun multiDrawArrays(mode: Int, firsts: IntArray, counts: IntArray, drawCount: Int) =
+        throw UnsupportedOperationException("GLES30Context: WEBGL_multi_draw is not available.")
+    /** OpenGL ES 3.0 has no `WEBGL_multi_draw`; [hasExtension] reports it missing, so the renderer never calls this. */
+    override fun multiDrawElements(mode: Int, counts: IntArray, type: Int, offsets: IntArray, drawCount: Int) =
+        throw UnsupportedOperationException("GLES30Context: WEBGL_multi_draw is not available.")
+
     override fun createShader(type: Int): Any = GLES20.glCreateShader(type).also { check(it != 0) { "Could not create a shader." } }
     override fun shaderSource(shader: Any, source: String) = GLES20.glShaderSource(shader as Int, source)
     override fun compileShader(shader: Any) = GLES20.glCompileShader(shader as Int)
@@ -235,29 +242,82 @@ class GLES30Context(width: Int, height: Int) : GLContext {
             MemoryUtil.memFree(buffer)
         }
     }
-    override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, data: ByteArray) {
+    override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray) {
         val pixels = MemoryUtil.memAlloc(data.size)
         try {
             pixels.put(data).flip()
-            GLES20.glTexImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, GL.RGBA, GL.UNSIGNED_BYTE, pixels)
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, GL.UNSIGNED_BYTE, pixels)
         } finally {
             MemoryUtil.memFree(pixels)
         }
     }
-    override fun texImage2DHalfFloats(width: Int, height: Int, data: ShortArray) {
+    override fun texImage2DShorts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray) {
         val pixels = MemoryUtil.memAllocShort(data.size)
         try {
             pixels.put(data).flip()
-            GLES20.glTexImage2D(GL.TEXTURE_2D, 0, GL.RGBA16F, width, height, 0, GL.RGBA, GL.HALF_FLOAT, pixels)
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, type, pixels)
         } finally {
             MemoryUtil.memFree(pixels)
         }
     }
-    override fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, data: ByteArray) {
+    override fun texImage2DInts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: IntArray) {
+        val pixels = MemoryUtil.memAllocInt(data.size)
+        try {
+            pixels.put(data).flip()
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, type, pixels)
+        } finally {
+            MemoryUtil.memFree(pixels)
+        }
+    }
+    override fun texImage2DFloats(internalformat: Int, width: Int, height: Int, format: Int, data: FloatArray) {
+        val pixels = MemoryUtil.memAllocFloat(data.size)
+        try {
+            pixels.put(data).flip()
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, GL.FLOAT, pixels)
+        } finally {
+            MemoryUtil.memFree(pixels)
+        }
+    }
+    override fun texSubImage2DBytes(x: Int, y: Int, width: Int, height: Int, format: Int, data: ByteArray) {
         val pixels = MemoryUtil.memAlloc(data.size)
         try {
             pixels.put(data).flip()
-            GLES20.glTexSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, GL.RGBA, GL.UNSIGNED_BYTE, pixels)
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, format, GL.UNSIGNED_BYTE, pixels)
+        } finally {
+            MemoryUtil.memFree(pixels)
+        }
+    }
+    override fun texSubImage2DShorts(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray) {
+        val pixels = MemoryUtil.memAllocShort(data.size)
+        try {
+            pixels.put(data).flip()
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, format, type, pixels)
+        } finally {
+            MemoryUtil.memFree(pixels)
+        }
+    }
+    override fun texSubImage2DInts(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: IntArray) {
+        val pixels = MemoryUtil.memAllocInt(data.size)
+        try {
+            pixels.put(data).flip()
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, format, type, pixels)
+        } finally {
+            MemoryUtil.memFree(pixels)
+        }
+    }
+    override fun texSubImage2DFloats(x: Int, y: Int, width: Int, height: Int, format: Int, data: FloatArray) {
+        val pixels = MemoryUtil.memAllocFloat(data.size)
+        try {
+            pixels.put(data).flip()
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexSubImage2D(GL.TEXTURE_2D, 0, x, y, width, height, format, GL.FLOAT, pixels)
         } finally {
             MemoryUtil.memFree(pixels)
         }
