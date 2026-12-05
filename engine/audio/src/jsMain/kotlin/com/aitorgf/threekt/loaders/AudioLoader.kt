@@ -1,5 +1,6 @@
 package com.aitorgf.threekt.loaders
 
+import co.touchlab.kermit.Logger
 import com.aitorgf.threekt.audio.AudioContext
 import com.aitorgf.threekt.audio.AudioGraphBuffer
 import com.aitorgf.threekt.audio.WebAudioContext
@@ -28,7 +29,7 @@ class AudioLoader {
     /** Loads and decodes [url], then calls [onLoad] with the buffer, or [onError] with the failure. */
     fun load(url: String, onLoad: (AudioGraphBuffer) -> Unit, onError: ((Throwable) -> Unit)? = null) {
         loadAsync(url).then(onLoad).catch { error ->
-            if (onError != null) onError(error) else console.error(error)
+            if (onError != null) onError(error) else Logger.e(error, tag = "engine:audio/AudioLoader") { "Could not load $url." }
         }
     }
 

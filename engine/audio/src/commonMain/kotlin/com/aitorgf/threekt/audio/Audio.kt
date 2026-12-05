@@ -1,5 +1,6 @@
 package com.aitorgf.threekt.audio
 
+import co.touchlab.kermit.Logger
 import com.aitorgf.threekt.core.Object3D
 import kotlin.js.JsExport
 import kotlin.jvm.JvmName
@@ -98,11 +99,11 @@ open class Audio(val listener: AudioListener) : Object3D() {
     /** Starts playback after [delay] seconds, from where [pause] left it. */
     fun play(delay: Double = 0.0): Audio {
         if (isPlaying) {
-            warn("Audio: Audio is already playing.")
+            Logger.w(tag = "engine:audio/Audio") { "Audio is already playing." }
             return this
         }
         if (!hasPlaybackControl) {
-            warn("Audio: this Audio has no playback control.")
+            Logger.w(tag = "engine:audio/Audio") { "This Audio has no playback control." }
             return this
         }
         startedAt = context.currentTime + delay
@@ -123,7 +124,7 @@ open class Audio(val listener: AudioListener) : Object3D() {
     /** Pauses playback, keeping the position for the next [play]. */
     fun pause(): Audio {
         if (!hasPlaybackControl) {
-            warn("Audio: this Audio has no playback control.")
+            Logger.w(tag = "engine:audio/Audio") { "This Audio has no playback control." }
             return this
         }
         if (isPlaying) {
@@ -142,7 +143,7 @@ open class Audio(val listener: AudioListener) : Object3D() {
     /** Stops playback after [delay] seconds and rewinds to the start. */
     fun stop(delay: Double = 0.0): Audio {
         if (!hasPlaybackControl) {
-            warn("Audio: this Audio has no playback control.")
+            Logger.w(tag = "engine:audio/Audio") { "This Audio has no playback control." }
             return this
         }
         progress = 0.0
@@ -216,7 +217,7 @@ open class Audio(val listener: AudioListener) : Object3D() {
 
     fun setPlaybackRate(value: Double): Audio {
         if (!hasPlaybackControl) {
-            warn("Audio: this Audio has no playback control.")
+            Logger.w(tag = "engine:audio/Audio") { "This Audio has no playback control." }
             return this
         }
         playbackRate = value
@@ -236,7 +237,7 @@ open class Audio(val listener: AudioListener) : Object3D() {
 
     fun getLoop(): Boolean {
         if (!hasPlaybackControl) {
-            warn("Audio: this Audio has no playback control.")
+            Logger.w(tag = "engine:audio/Audio") { "This Audio has no playback control." }
             return false
         }
         return loop
@@ -244,7 +245,7 @@ open class Audio(val listener: AudioListener) : Object3D() {
 
     fun setLoop(value: Boolean): Audio {
         if (!hasPlaybackControl) {
-            warn("Audio: this Audio has no playback control.")
+            Logger.w(tag = "engine:audio/Audio") { "This Audio has no playback control." }
             return this
         }
         loop = value
@@ -275,7 +276,7 @@ open class Audio(val listener: AudioListener) : Object3D() {
         super.copy(source, recursive)
         if (source !is Audio) return this
         if (source.sourceType != SourceType.Buffer) {
-            warn("Audio: Audio source type cannot be copied.")
+            Logger.w(tag = "engine:audio/Audio") { "Audio source type cannot be copied." }
             return this
         }
         autoplay = source.autoplay

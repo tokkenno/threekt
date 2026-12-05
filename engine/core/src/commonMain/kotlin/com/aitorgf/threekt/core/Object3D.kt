@@ -1,5 +1,7 @@
 package com.aitorgf.threekt.core
 
+import com.aitorgf.threekt.animation.AnimationSource
+import com.aitorgf.threekt.animation.SerializedAnimation
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.math.*
@@ -22,8 +24,10 @@ import kotlin.js.JsExport
  *   replaced by [getObjectById], [getObjectByName] and the typed [getObjectsByName].
  * - [serialize] replaces `toJSON()` and returns a tree of serialized nodes, independent of the file format,
  *   that the serializers module writes as JSON. There is no object loader yet.
- * - `animations`, the shadow callbacks and the custom depth and distance materials are not available yet,
- *   because the animation system and shadow maps have not been ported.
+ * - [animations] holds [AnimationSource]s, because the core cannot refer to `AnimationClip`, which the
+ *   animation module defines on top of the core. `AnimationClip.of(object)` returns them as clips.
+ * - The shadow callbacks and the custom depth and distance materials are not available yet, because shadow
+ *   maps have not been ported.
  */
 @JsExport
 open class Object3D : EventDispatcher(), Serializable {
@@ -127,6 +131,13 @@ open class Object3D : EventDispatcher(), Serializable {
      * JSON; Threekt uses a map, and [copy] copies the map without copying its values.
      */
     val userData: MutableMap<String, Any?> = linkedMapOf()
+
+    /**
+     * Animations of this object, usually `AnimationClip`s set by a loader. `AnimationClip.findByName()` and
+     * `AnimationMixer.clipAction()` look clips up here by name. [copy] shares the animations instead of
+     * cloning them, as Three.js does.
+     */
+    var animations: Array<AnimationSource> = emptyArray()
 
     /**
      * Point in local space around which [rotation] and [scale] are applied, or null to use the origin.
@@ -566,6 +577,7 @@ open class Object3D : EventDispatcher(), Serializable {
         static = source.static
         userData.clear()
         userData.putAll(source.userData)
+        animations = source.animations.copyOf()
         if (recursive) {
             for (child in source.childNodes) add(child.clone())
         }
@@ -634,6 +646,7 @@ open class Object3D : EventDispatcher(), Serializable {
             ValueNode("up", doubleArrayOf(up.x, up.y, up.z)),
             pivot?.let { ValueNode("pivot", doubleArrayOf(it.x, it.y, it.z)) },
             ObjectNode.property("children", *children.map { it.serialize() }.toTypedArray()),
+            ObjectNode.property("animations", *animations.map { it.serialize() }.toTypedArray()),
         ),
     )
 
@@ -658,6 +671,12 @@ open class Object3D : EventDispatcher(), Serializable {
         }
         clear()
         restored.forEach { add(it) }
+        val currentAnimations = animations
+        animations = o.objects("animations").mapIndexed { index, animation ->
+            SerializableTypes.restore<AnimationSource>(animation, currentAnimations.getOrNull(index)) {
+                SerializedAnimation(animation)
+            }!!
+        }.toTypedArray()
         traverse { it.resolveReferences(this) }
     }
 

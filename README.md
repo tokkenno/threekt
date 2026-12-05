@@ -38,6 +38,7 @@ To build the examples for production, run `npm run build`.
 | Scene and camera visualization helpers | `:engine:helpers` | `threekt/helpers` |
 | File format loaders and text geometry | `:engine:loaders` | `threekt/loaders` |
 | Audio and its browser adapter | `:engine:audio` | `threekt/audio` |
+| Keyframe animation, clips and the animation mixer | `:engine:animation` | `threekt/animation` |
 | JSON serialization | `:engine:serializers:json` | `threekt/serializers-json` |
 | CBOR serialization | `:engine:serializers:cbor` | `threekt/serializers-cbor` |
 | WebGL 2 and OpenGL ES 3.0 rendering | `:engine:render:gl` | `threekt/render-gl` |

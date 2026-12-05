@@ -1,21 +1,36 @@
 import {
-    AmbientLight, Color, CoreBox3, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
-    Side,
+  AmbientLight,
+  Color,
+  CoreBox3,
+  DirectionalLight,
+  Group,
+  Mesh,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  Scene,
+  Side,
 } from 'threekt';
-import { Box3, Quaternion, Vector3 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {Box3, Vector3} from 'threekt/math';
+import {
+  AnimationClip,
+  AnimationMixer,
+  KeyframeTrack,
+  QuaternionKeyframeTrack,
+  VectorKeyframeTrack
+} from 'threekt/animation';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import model from './assets/PrimaryIonDrive.glb?url';
-import { exampleBloom } from './exampleBloom';
-import { loadExampleGlb } from './exampleGlb';
-import { fitPerspective } from './fitPerspective';
-import { readExampleGltfGeometry, type ExampleGltf } from './readExampleGltf';
+import {exampleBloom} from './exampleBloom';
+import {loadExampleGlb} from './exampleGlb';
+import {fitPerspective} from './fitPerspective';
+import {type ExampleGltf, readExampleGltfGeometry} from './readExampleGltf';
 
 type IonDrive = ExampleGltf & {
     scenes: { nodes: number[] }[];
     scene: number;
-    animations: { channels: { sampler: number; target: { node: number; path: string } }[];
-        samplers: { input: number; output: number }[] }[];
+    animations: { name?: string; channels: { sampler: number; target: { node: number; path: string } }[];
+        samplers: { input: number; output: number; interpolation?: string }[] }[];
 };
 
 export async function createExample(canvas: HTMLCanvasElement) {
@@ -67,29 +82,37 @@ export async function createExample(canvas: HTMLCanvasElement) {
         const acc = json.accessors[id], view = json.bufferViews[acc.bufferView];
         return new Float32Array(buffer,start+(view.byteOffset ?? 0)+(acc.byteOffset ?? 0),acc.count*width);
     };
+    // The upstream example gets this clip from GLTFLoader, which has not been ported yet.
     const animation = json.animations[0];
-    const channels = animation.channels.filter(channel => channel.target.path === 'rotation').map(({sampler,target}) => {
-        const {input,output} = animation.samplers[sampler];
-        return { target:nodes[target.node], time:read(input,1), values:read(output,4) };
-    });
-    const q = new Quaternion();
+    const tracks: KeyframeTrack[] = [];
+    for (const { sampler, target } of animation.channels) {
+        const { input, output } = animation.samplers[sampler];
+        const node = nodes[target.node];
+        const times = Float64Array.from(read(input, 1));
+        if (target.path === 'rotation') {
+            tracks.push(new QuaternionKeyframeTrack(`${node.uuid}.quaternion`, times, Float64Array.from(read(output, 4))));
+        } else if (target.path === 'translation' || target.path === 'scale') {
+            const property = target.path === 'translation' ? 'position' : 'scale';
+            tracks.push(new VectorKeyframeTrack(`${node.uuid}.${property}`, times, Float64Array.from(read(output, 3))));
+        }
+    }
+    const clip = new AnimationClip(animation.name ?? 'animation_0', -1, tracks);
+    const mixer = new AnimationMixer(root);
+    mixer.clipAction(clip.optimize()).play();
+
     const camera = new PerspectiveCamera(40,1,0.1,100);
     camera.position.set(-5,2.5,-4.5);
     const controls = new OrbitControls(camera,new DomInputSurface(canvas));
     const renderer = new WebGLRenderer(new WebGL2Context(canvas));
     const bloom = exampleBloom(canvas,renderer,false);
+    let previous = 0;
     return {
         render(seconds:number) {
             if (!fitPerspective(canvas,camera,renderer)) return;
             controls.update();
-            for (const {target,time,values} of channels) {
-                const t = seconds % time[time.length-1];
-                const upper = Math.max(1,time.findIndex(value => value > t));
-                const a=(upper-1)*4,b=upper*4;
-                target.quaternion.set(values[a],values[a+1],values[a+2],values[a+3]);
-                q.set(values[b],values[b+1],values[b+2],values[b+3]);
-                target.quaternion.slerp(q,(t-time[upper-1])/(time[upper]-time[upper-1]));
-            }
+            const delta = seconds - previous;
+            previous = seconds;
+            mixer.update(delta);
             bloom.render(scene,camera);
         },
         dispose() { bloom.dispose(); controls.dispose(); renderer.dispose(); },

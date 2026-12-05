@@ -14,6 +14,7 @@ val engineModules = mapOf(
     ":engine:helpers" to "threekt-helpers",
     ":engine:loaders" to "threekt-loaders",
     ":engine:audio" to "threekt-audio",
+    ":engine:animation" to "threekt-animation",
     ":engine:serializers:json" to "threekt-serializers-json",
     ":engine:serializers:cbor" to "threekt-serializers-cbor",
     ":engine:render:gl" to "threekt-render-gl",

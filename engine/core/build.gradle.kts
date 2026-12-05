@@ -9,6 +9,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":engine:math"))
+            api(libs.kermit)
         }
         commonTest.dependencies {
             implementation(project(":engine:geometry"))
