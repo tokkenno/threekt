@@ -4,6 +4,7 @@ import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import com.aitorgf.threekt.cameras.OrthographicCamera
+import com.aitorgf.threekt.cameras.PerspectiveCamera
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.geometries.BoxGeometry
@@ -126,7 +127,7 @@ class PhongRenderingTest {
             }
         })
         try {
-            val spot = SpotLight()
+            val spot = SpotLight().apply { map = Uint8DataTexture(byteArrayOf(-1, -1, -1, -1), 1, 1) }
             scene.add(spot)
             renderer.render(scene, camera)
             assertTrue(errors.isEmpty())
@@ -134,11 +135,10 @@ class PhongRenderingTest {
             val mesh = scene.children.first() as Mesh
             val skinned = SkinnedMesh(mesh.geometry, mesh.material).apply { frustumCulled = false }
             scene.add(ProjectorLight(), ProjectorLight(), IESSpotLight(), ClippingGroup(), skinned)
-            spot.map = Uint8DataTexture(byteArrayOf(-1, -1, -1, -1), 1, 1)
             repeat(2) { renderer.render(scene, camera) }
 
             val types = errors.map { it.removePrefix("WebGLRenderer: ").substringBefore(' ') }
-            assertEquals(listOf("ClippingGroup", "IESSpotLight", "ProjectorLight", "SkinnedMesh", "SpotLight"), types.sorted())
+            assertEquals(listOf("ClippingGroup", "IESSpotLight", "ProjectorLight", "SkinnedMesh"), types.sorted())
         } finally {
             Logger.setLogWriters(writers)
             Logger.setMinSeverity(severity)
@@ -163,6 +163,47 @@ class PhongRenderingTest {
         light.target.position.set(1.0, 0.0, 1.0)
         renderer.render(scene, camera)
         assertGray(0, read(gl))
+    }
+
+    @Test
+    fun spotLightMapsProjectWithoutShadowsAndTrackMapAndTargetChanges() = withScene { renderer, gl, scene, _, camera ->
+        val redGreen = Uint8DataTexture(byteArrayOf(-1, 0, 0, -1, 0, -1, 0, -1), 2, 1)
+        val blue = Uint8DataTexture(byteArrayOf(0, 0, -1, -1), 1, 1)
+        val spot = SpotLight(intensity = PI, decay = 0.0).apply {
+            position.z = 3.0
+            map = redGreen
+        }
+        val second = SpotLight(intensity = PI, decay = 0.0).apply { position.z = 3.0 }
+        scene.add(spot, second, spot.target)
+        renderer.render(scene, camera)
+        assertTrue(read(gl, x = 8)[0] >= 250)
+        assertTrue(read(gl, x = 24)[1] >= 250)
+
+        second.map = blue
+        renderer.render(scene, camera)
+        val left = read(gl, x = 8)
+        val right = read(gl, x = 24)
+        assertTrue(left[0] > 240 && left[1] == 0 && left[2] > 240, "Expected red plus blue, got $left")
+        assertTrue(right[0] == 0 && right[1] > 240 && right[2] > 240, "Expected green plus blue, got $right")
+
+        scene.remove(second)
+        spot.target.position.x = 2.0
+        renderer.render(scene, camera)
+        val shifted = read(gl, x = 24)
+        assertTrue(shifted[0] > 240 && shifted[1] == 0 && shifted[2] == 0, "Expected shifted red projection, got $shifted")
+
+        val shadowCamera = spot.shadow.camera as PerspectiveCamera
+        shadowCamera.near = 4.0
+        shadowCamera.updateProjectionMatrix()
+        renderer.render(scene, camera)
+        val outside = read(gl, x = 24)
+        assertTrue(outside[0] > 240 && outside[0] == outside[1] && outside[1] == outside[2])
+
+        shadowCamera.near = 0.5
+        shadowCamera.updateProjectionMatrix()
+        spot.map = null
+        renderer.render(scene, camera)
+        assertEquals(outside, read(gl, x = 24))
     }
 
     @Test
@@ -231,7 +272,9 @@ class PhongRenderingTest {
         }
         scene.add(box)
         val directional = DirectionalLight(intensity = PI)
-        val spot = SpotLight(intensity = PI, decay = 0.0)
+        val spot = SpotLight(intensity = PI, decay = 0.0).apply {
+            map = Uint8DataTexture(byteArrayOf(-1, 0, 0, -1), 1, 1)
+        }
         val point = PointLight(intensity = PI, decay = 0.0)
         for (shadow in listOf(directional.shadow, spot.shadow, point.shadow)) {
             shadow.mapSize.set(128.0, 128.0)
@@ -244,7 +287,9 @@ class PhongRenderingTest {
             scene.add(light)
             renderer.shadowMap.enabled = false
             renderer.render(scene, camera)
-            assertTrue(read(gl)[0] > 220)
+            val lit = read(gl)
+            assertTrue(lit[0] > 220)
+            if (light === spot) assertEquals(listOf(0, 0), lit.subList(1, 3))
             renderer.shadowMap.enabled = true
             renderer.render(scene, camera)
             assertGray(0, read(gl))

@@ -1,3 +1,5 @@
+@file:OptIn(RendererApi::class)
+
 package com.aitorgf.threekt.render.gl.webgl
 
 import com.aitorgf.threekt.lights.*
@@ -5,13 +7,17 @@ import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.SphericalHarmonics3
 import com.aitorgf.threekt.math.Vector3
+import com.aitorgf.threekt.renderers.RendererApi
+import com.aitorgf.threekt.textures.Texture
 import kotlin.math.cos
 
 /**
  * Light uniforms of a view, as Three.js `WebGLLights`. [setup] sums ambient lights and collects the
  * color of each directional light, multiplied by its intensity; [setupView] computes their directions
  * in view space. Point lights store their view-space position, range and decay. Hemisphere lights
- * provide separate sky and ground colors for indirect lighting.
+ * provide separate sky and ground colors for indirect lighting. Threekt packs the spotlight maps
+ * with their projection matrices in light order. Each spotlight's map index is independent of its
+ * shadow atlas index, so there is no need to sort lights by both shadow and map presence.
  */
 internal class WebGLLights {
     /** Direction toward the light in view space, and its color times intensity. */
@@ -48,11 +54,21 @@ internal class WebGLLights {
         var distance: Double = 0.0,
         var decay: Double = 0.0,
         var shadowIndex: Int = -1,
+        var mapIndex: Int = -1,
         var coneCos: Double = 0.0,
         var penumbraCos: Double = 0.0,
     )
 
     val spot = mutableListOf<SpotUniforms>()
+    var spotLightMap: Array<Texture> = emptyArray()
+        private set
+    var spotLightMatrix = FloatArray(0)
+        private set
+    var spotLightNormalBias = FloatArray(0)
+        private set
+    private val spotMaps = mutableListOf<Texture>()
+    private val spotMatrices = mutableListOf<Matrix4>()
+    private val spotNormalBias = mutableListOf<Double>()
 
     class RectAreaUniforms(
         val position: Vector3 = Vector3(),
@@ -85,6 +101,9 @@ internal class WebGLLights {
         var directionalLength = 0
         var hemisphereLength = 0
         var pointLength = 0
+        spotMaps.clear()
+        spotMatrices.clear()
+        spotNormalBias.clear()
         var spotLength = 0
         var rectAreaLength = 0
         for (light in lights) {
@@ -126,6 +145,19 @@ internal class WebGLLights {
                     uniforms.shadowIndex = shadowMap.indexOf(light)
                     uniforms.coneCos = cos(light.angle)
                     uniforms.penumbraCos = cos(light.angle * (1 - light.penumbra))
+                    uniforms.mapIndex = -1
+                    light.map?.let { map ->
+                        val view = shadowMap.viewOf(light)
+                        if (view == null) {
+                            light.shadow.updateMatrices(light)
+                        } else {
+                            light.shadow.updateMatrices(light, view.width.toDouble(), view.height.toDouble())
+                        }
+                        uniforms.mapIndex = spotMaps.size
+                        spotMaps.add(map)
+                        spotMatrices.add(light.shadow.matrix)
+                        spotNormalBias.add(view?.shadow?.normalBias ?: 0.0)
+                    }
                 }
                 is HemisphereLight -> {
                     if (hemisphere.size == hemisphereLength) hemisphere.add(HemisphereUniforms())
@@ -133,6 +165,17 @@ internal class WebGLLights {
                     uniforms.skyColor.copy(color).multiplyScalar(intensity)
                     uniforms.groundColor.copy(light.groundColor).multiplyScalar(intensity)
                 }
+            }
+        }
+        spotLightMap = spotMaps.toTypedArray()
+        if (spotLightNormalBias.size != spotMaps.size) {
+            spotLightMatrix = FloatArray(spotMaps.size * 16)
+            spotLightNormalBias = FloatArray(spotMaps.size)
+        }
+        spotMatrices.forEachIndexed { index, matrix ->
+            spotLightNormalBias[index] = spotNormalBias[index].toFloat()
+            for (component in matrix.elements.indices) {
+                spotLightMatrix[index * 16 + component] = matrix.elements[component].toFloat()
             }
         }
         while (directional.size > directionalLength) directional.removeAt(directional.lastIndex)

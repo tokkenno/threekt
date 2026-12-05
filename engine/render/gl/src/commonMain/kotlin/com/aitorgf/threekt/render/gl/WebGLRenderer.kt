@@ -8,7 +8,6 @@ import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.CubeCamera
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.core.*
-import com.aitorgf.threekt.lights.SpotLight
 import com.aitorgf.threekt.lights.webgpu.IESSpotLight
 import com.aitorgf.threekt.lights.webgpu.ProjectorLight
 import com.aitorgf.threekt.materials.*
@@ -398,11 +397,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
 
     private fun checkObjectSupport(obj: Object3D) {
         val message = when (obj) {
-            is ProjectorLight -> "ProjectorLight projection is unsupported. Rendering as SpotLight."
+            is ProjectorLight -> "ProjectorLight custom aspect is unsupported. Rendering as SpotLight."
             is IESSpotLight -> "IESSpotLight attenuation is unsupported. Rendering as SpotLight."
             is SkinnedMesh -> "SkinnedMesh skinning is unsupported. Rendering the bind pose."
             is ClippingGroup -> "ClippingGroup is unsupported. Rendering its descendants without group clipping."
-            is SpotLight -> if (obj.map != null) "SpotLight texture projection is unsupported." else return
             else -> return
         }
         if (reportedUnsupportedObjects.add(message)) {
@@ -839,6 +837,13 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 }
             }
         }
+        val spotMapDefines = if (lights.spotLightMap.isEmpty()) emptyList() else listOf(
+            "#define NUM_SPOT_LIGHT_MAPS ${lights.spotLightMap.size}",
+            // GLSL ES requires constant sampler indices, even when the map index is uniform.
+            "#define SAMPLE_SPOT_LIGHT_MAP(index, uv) (" +
+                lights.spotLightMap.indices.joinToString(" : ") { "(index) == $it ? texture(spotLightMap[$it], (uv)).rgb" } +
+                " : vec3(1.0))",
+        )
         fun sideDefines(flatShading: Boolean) = buildList {
             if (flatShading) add("#define FLAT_SHADED")
             if (material.side == Side.Double) add("#define DOUBLE_SIDED")
@@ -876,7 +881,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
             is MeshStandardMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog },
-                instancingDefines + lightDefines + sideDefines(material.flatShading) + surfaceDefines(material) + buildList {
+                instancingDefines + lightDefines + spotMapDefines + sideDefines(material.flatShading) + surfaceDefines(material) + buildList {
                     add("#define STANDARD")
                     if (useEnvironment) add("#define ENVMAP_TYPE_PMREM")
                     add("#define NUM_RECT_AREA_LIGHTS ${lights.rectArea.size}")
@@ -924,12 +929,12 @@ class WebGLRenderer(context: GLContext) : Renderer {
             is MeshPhongMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog },
-                instancingDefines + lightDefines + sideDefines(material.flatShading) + surfaceDefines(material) + envDefines + "#define USE_SPECULAR",
+                instancingDefines + lightDefines + spotMapDefines + sideDefines(material.flatShading) + surfaceDefines(material) + envDefines + "#define USE_SPECULAR",
             )
             is MeshToonMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
                 fog.takeIf { material.fog },
-                instancingDefines + lightDefines + sideDefines(false) + surfaceDefines(material) + "#define TOON",
+                instancingDefines + lightDefines + spotMapDefines + sideDefines(false) + surfaceDefines(material) + "#define TOON",
             )
             is MeshMatcapMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.matcapFragment, material, material.map, geometry, morphTargetsCount,
@@ -945,7 +950,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
             )
             is MeshLambertMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.phongFragment, material, material.map, geometry, morphTargetsCount,
-                fog.takeIf { material.fog }, instancingDefines + lightDefines + sideDefines(material.flatShading) + surfaceDefines(material) + envDefines,
+                fog.takeIf { material.fog }, instancingDefines + lightDefines + spotMapDefines + sideDefines(material.flatShading) + surfaceDefines(material) + envDefines,
             )
             is ShadowMaterial -> builtInSource(
                 ShaderLib.phongVertex, ShaderLib.shadowFragment, material, null, geometry, morphTargetsCount,
@@ -1271,6 +1276,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
             programUniforms["pointLights[$index].decay"]?.let { gl.uniform1f(it.location, light.decay) }
             programUniforms["pointLights[$index].shadowIndex"]?.let { gl.uniform1i(it.location, light.shadowIndex) }
         }
+        programUniforms["spotLightMap"]?.let { uniforms.set(it, lights.spotLightMap) }
+        programUniforms["spotLightMatrix"]?.let { gl.uniformMatrix4fv(it.location, false, lights.spotLightMatrix) }
+        programUniforms["spotLightNormalBias"]?.let { gl.uniform1fv(it.location, lights.spotLightNormalBias) }
         for ((index, light) in lights.spot.withIndex()) {
             val prefix = "spotLights[$index]"
             programUniforms["$prefix.position"]?.let {
@@ -1283,6 +1291,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
             programUniforms["$prefix.distance"]?.let { gl.uniform1f(it.location, light.distance) }
             programUniforms["$prefix.decay"]?.let { gl.uniform1f(it.location, light.decay) }
             programUniforms["$prefix.shadowIndex"]?.let { gl.uniform1i(it.location, light.shadowIndex) }
+            programUniforms["$prefix.mapIndex"]?.let { gl.uniform1i(it.location, light.mapIndex) }
             programUniforms["$prefix.coneCos"]?.let { gl.uniform1f(it.location, light.coneCos) }
             programUniforms["$prefix.penumbraCos"]?.let { gl.uniform1f(it.location, light.penumbraCos) }
         }

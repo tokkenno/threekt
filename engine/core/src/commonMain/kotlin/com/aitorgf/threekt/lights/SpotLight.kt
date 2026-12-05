@@ -33,7 +33,10 @@ open class SpotLight(
     /** Object the light points at. Add it to the scene to update its world position with the scene. */
     var target = Object3D()
 
-    /** Optional texture projected by renderers with spotlight texture support. */
+    /**
+     * Optional texture projected through the shadow camera, even when [castShadow] is false.
+     * Its RGB channels multiply the light color inside the projection.
+     */
     var map: Texture? = null
 
     init {

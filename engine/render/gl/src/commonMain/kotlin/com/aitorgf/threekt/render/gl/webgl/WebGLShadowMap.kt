@@ -1,22 +1,20 @@
+@file:OptIn(RendererApi::class)
+
 package com.aitorgf.threekt.render.gl.webgl
 
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.CubeCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
 import com.aitorgf.threekt.core.Object3D
-import com.aitorgf.threekt.lights.DirectionalLight
-import com.aitorgf.threekt.lights.Light
-import com.aitorgf.threekt.lights.LightShadow
-import com.aitorgf.threekt.lights.PointLight
-import com.aitorgf.threekt.lights.SpotLight
+import com.aitorgf.threekt.lights.*
 import com.aitorgf.threekt.math.Frustum
 import com.aitorgf.threekt.math.Matrix4
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.render.gl.RenderTargetType
 import com.aitorgf.threekt.render.gl.WebGLRenderTarget
+import com.aitorgf.threekt.renderers.RendererApi
 import com.aitorgf.threekt.scenes.Scene
 import kotlin.js.JsExport
-import kotlin.math.PI
 
 /**
  * Shadow-map settings for the GL renderer. Threekt packs the depth views into one atlas so all
@@ -62,6 +60,8 @@ class WebGLShadowMap internal constructor() {
     private val targetPosition = Vector3()
 
     internal fun indexOf(light: Light): Int = firstViews[light] ?: -1
+
+    internal fun viewOf(light: Light): View? = views.getOrNull(indexOf(light))
 
     internal fun render(
         scene: Scene, camera: Camera, lights: List<Light>, maxSize: Int,
@@ -119,11 +119,8 @@ class WebGLShadowMap internal constructor() {
             when (light) {
                 is DirectionalLight -> renderSingleView(scene, camera, light.target, view, draw)
                 is SpotLight -> {
-                    val shadowCamera = view.shadow.camera as PerspectiveCamera
-                    shadowCamera.fov = light.angle * 360.0 / PI * light.shadow.focus
-                    shadowCamera.aspect = view.width.toDouble() / view.height * light.shadow.aspect
-                    if (light.distance > 0) shadowCamera.far = light.distance
-                    renderSingleView(scene, camera, light.target, view, draw)
+                    light.shadow.updateMatrices(light, view.width.toDouble(), view.height.toDouble())
+                    renderView(scene, camera, light.shadow.camera, view, draw)
                 }
                 is PointLight -> {
                     val configuration = light.shadow.camera as PerspectiveCamera

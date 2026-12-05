@@ -785,10 +785,27 @@ internal object ShaderLib {
             vec3 color;
             float distance;
             float decay;
+            #ifdef NUM_SPOT_LIGHT_MAPS
+            int mapIndex;
+            #endif
             float coneCos;
             float penumbraCos;
         };
         uniform SpotLight spotLights[ NUM_SPOT_LIGHTS ];
+
+        #ifdef NUM_SPOT_LIGHT_MAPS
+        uniform sampler2D spotLightMap[ NUM_SPOT_LIGHT_MAPS ];
+        in vec4 vSpotLightCoord[ NUM_SPOT_LIGHT_MAPS ];
+
+        vec3 getSpotLightMapColor( const in int index ) {
+            if ( index < 0 ) return vec3( 1.0 );
+            vec4 projected = vSpotLightCoord[ index ];
+            vec3 coord = projected.xyz / projected.w;
+            bool inSpotLightMap = projected.w > 0.0 && all( lessThan( abs( coord * 2.0 - 1.0 ), vec3( 1.0 ) ) );
+            vec3 spotColor = SAMPLE_SPOT_LIGHT_MAP( index, coord.xy );
+            return inSpotLightMap ? spotColor : vec3( 1.0 );
+        }
+        #endif
 
         float getSpotAttenuation( float coneCos, float penumbraCos, float angleCos ) {
             return coneCos == penumbraCos ? step( coneCos, angleCos ) : smoothstep( coneCos, penumbraCos, angleCos );
@@ -1078,11 +1095,19 @@ internal object ShaderLib {
         |#endif
         |#endif
         |${MeshMaterialMaps.displacementParsVertex}
-        |#if defined( USE_TRANSMISSION ) || defined( DISTANCE )
+        |#if defined( USE_TRANSMISSION ) || defined( DISTANCE ) || defined( NUM_SPOT_LIGHT_MAPS )
         |uniform mat4 modelMatrix;
         |#endif
         |#ifdef DISTANCE
         |out vec3 vWorldPosition;
+        |#endif
+        |#ifdef NUM_SPOT_LIGHT_MAPS
+        |uniform mat4 spotLightMatrix[ NUM_SPOT_LIGHT_MAPS ];
+        |out vec4 vSpotLightCoord[ NUM_SPOT_LIGHT_MAPS ];
+        |#if NUM_SHADOW_VIEWS > 0
+        |uniform mat4 viewMatrix;
+        |uniform float spotLightNormalBias[ NUM_SPOT_LIGHT_MAPS ];
+        |#endif
         |#endif
         |#ifdef DEPTH_PACKING
         |out vec2 vHighPrecisionZW;
@@ -1145,7 +1170,7 @@ internal object ShaderLib {
         |    #ifdef DEPTH_PACKING
         |    vHighPrecisionZW = gl_Position.zw;
         |    #endif
-        |    #ifdef DISTANCE
+        |    #if defined( DISTANCE ) || defined( NUM_SPOT_LIGHT_MAPS )
         |    vec4 worldPosition = vec4( transformed, 1.0 );
         |    #ifdef USE_BATCHING
         |    worldPosition = batchingMatrix * worldPosition;
@@ -1153,7 +1178,20 @@ internal object ShaderLib {
         |    #ifdef USE_INSTANCING
         |    worldPosition = instanceMatrix * worldPosition;
         |    #endif
-        |    vWorldPosition = ( modelMatrix * worldPosition ).xyz;
+        |    worldPosition = modelMatrix * worldPosition;
+        |    #ifdef DISTANCE
+        |    vWorldPosition = worldPosition.xyz;
+        |    #endif
+        |    #ifdef NUM_SPOT_LIGHT_MAPS
+        |    for ( int i = 0; i < NUM_SPOT_LIGHT_MAPS; ++i ) {
+        |        vec4 spotWorldPosition = worldPosition;
+        |        #if NUM_SHADOW_VIEWS > 0
+        |        vec3 shadowWorldNormal = normalize( transformedNormal * mat3( viewMatrix ) );
+        |        spotWorldPosition.xyz += shadowWorldNormal * spotLightNormalBias[ i ];
+        |        #endif
+        |        vSpotLightCoord[ i ] = spotLightMatrix[ i ] * spotWorldPosition;
+        |    }
+        |    #endif
         |    #endif
         |    vViewPosition = - mvPosition.xyz;
         |    $clippingPlanesVertex
@@ -1255,6 +1293,9 @@ internal object ShaderLib {
             float angleCos = dot( lightDirection, light.direction );
             float spotAttenuation = getSpotAttenuation( light.coneCos, light.penumbraCos, angleCos );
             vec3 lightColor = light.color * spotAttenuation * getDistanceAttenuation( length( lVector ), light.distance, light.decay );
+            #ifdef NUM_SPOT_LIGHT_MAPS
+            lightColor *= getSpotLightMapColor( light.mapIndex );
+            #endif
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             #ifdef TOON
             vec3 irradiance = getGradientIrradiance( geometryNormal, lightDirection ) * lightColor;
