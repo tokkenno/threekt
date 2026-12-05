@@ -11,6 +11,9 @@ class WebGLCapabilities internal constructor(gl: GLContext) {
     /** Whether `WEBGL_multi_draw` is available, which draws a `BatchedMesh` in one call. */
     internal val multiDraw: Boolean = gl.hasExtension("WEBGL_multi_draw")
 
+    /** Whether 32-bit floating-point textures can use linear filtering. */
+    internal val floatLinearFiltering = gl.hasExtension("OES_texture_float_linear")
+
     private val maxAnisotropy: Int =
         if (anisotropicFiltering) gl.getParameterFloat(GL.MAX_TEXTURE_MAX_ANISOTROPY_EXT).toInt() else 1
 

@@ -1,4 +1,4 @@
-import { ImageTexture, type PerspectiveCamera, type Scene } from 'threekt';
+import {ImageTexture, type PerspectiveCamera, type Scene} from 'threekt';
 
 export async function loadImageTexture(url: string): Promise<ImageTexture> {
     const image = new Image();
@@ -62,5 +62,25 @@ export function addSelect(panel: HTMLElement, name: string, options: Record<stri
     input.value = initial;
     input.addEventListener('change', () => change(input.value));
     label.append(input);
+    panel.append(label);
+}
+
+export function addRange(panel: HTMLElement, name: string, min: number, max: number, initial: number,
+                         update: (value: number) => void, step = 0.01) {
+    const label = document.createElement('label');
+    label.className = 'example-setting';
+    const input = document.createElement('input');
+    const output = document.createElement('output');
+    input.type = 'range';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.value = String(initial);
+    output.value = String(initial);
+    input.addEventListener('input', () => {
+        output.value = input.value;
+        update(input.valueAsNumber);
+    });
+    label.append(name, output, input);
     panel.append(label);
 }

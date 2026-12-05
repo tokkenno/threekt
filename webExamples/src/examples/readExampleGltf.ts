@@ -1,11 +1,11 @@
-import { BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute } from 'threekt';
+import {BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute} from 'threekt';
 
 // The bundled assets use float attributes and 16- or 32-bit indices in one buffer.
 export type ExampleGltf = {
     accessors: { bufferView: number; byteOffset?: number; count: number; componentType: number; type: string }[];
     bufferViews: { byteOffset?: number; byteStride?: number; byteLength?: number }[];
     meshes: { name: string; primitives: {
-        attributes: { POSITION: number; NORMAL?: number; TEXCOORD_0?: number; COLOR_0?: number };
+        attributes: { POSITION: number; NORMAL?: number; TEXCOORD_0?: number; TANGENT?: number; COLOR_0?: number };
         indices: number;
         material?: number;
         targets?: { POSITION: number; NORMAL: number }[];
@@ -44,6 +44,7 @@ export function readExampleGltfGeometry(document: ExampleGltf, binary: ArrayBuff
     if (primitive.attributes.NORMAL !== undefined) geometry.setAttribute('normal', readVector(primitive.attributes.NORMAL));
     else geometry.computeVertexNormals();
     if (primitive.attributes.TEXCOORD_0 !== undefined) geometry.setAttribute('uv', readVector(primitive.attributes.TEXCOORD_0, 2));
+    if (primitive.attributes.TANGENT !== undefined) geometry.setAttribute('tangent', readVector(primitive.attributes.TANGENT, 4));
     if (primitive.attributes.COLOR_0 !== undefined) {
         const index = primitive.attributes.COLOR_0;
         geometry.setAttribute('color', readVector(index, document.accessors[index].type === 'VEC4' ? 4 : 3));

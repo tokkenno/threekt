@@ -655,6 +655,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val morphTargetsCount = if (morphTargetInfluences != null) geometry.morphAttributes["position"]?.size ?: 0 else 0
         val fog = scene.fog.takeUnless { shadowPass }
         val legacyEnvironment = legacyEnvironment(material)
+        val legacyCube = legacyEnvironment?.texture?.let(environments::get)
         val environment = if (material is MeshStandardMaterial) {
             (material.envMap ?: scene.environment)?.let(environments::get)
         } else null
@@ -703,7 +704,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         if (useNeutralToneMapping(material)) {
             program.uniforms["toneMappingExposure"]?.let { gl.uniform1f(it.location, toneMappingExposure) }
         }
-        if (legacyEnvironment != null) setLegacyEnvironmentUniforms(program, legacyEnvironment)
+        if (legacyEnvironment != null && legacyCube != null) setLegacyEnvironmentUniforms(program, legacyEnvironment, legacyCube)
         if (!shadowPass) setShadowUniforms(program)
         if (material is LineDashedMaterial) {
             program.uniforms["scale"]?.let { gl.uniform1f(it.location, material.scale) }
@@ -1377,9 +1378,8 @@ class WebGLRenderer(context: GLContext) : Renderer {
         else -> null
     }
 
-    private fun setLegacyEnvironmentUniforms(program: WebGLProgram, environment: LegacyEnvironment) {
+    private fun setLegacyEnvironmentUniforms(program: WebGLProgram, environment: LegacyEnvironment, cube: PMREMTexture) {
         val location = program.uniforms["envMap"]?.location ?: return
-        val cube = environments.get(environment.texture)
         check(cube.target.gl === gl) { "The environment belongs to a different WebGL context." }
         val unit = uniforms.allocateTextureUnit()
         gl.activeTexture(GL.TEXTURE0 + unit)

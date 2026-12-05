@@ -469,6 +469,15 @@ class PhongRenderingTest {
     }
 
     @Test
+    fun legacyCubemapIsPrefilteredBeforeTheFirstDraw() = withScene { renderer, gl, scene, _, camera ->
+        val red = Uint8DataTexture(byteArrayOf(-1, 0, 0, -1), 1, 1)
+        val material = MeshBasicMaterial().apply { envMap = CubeTexture(Array(6) { red }) }
+        (scene.children.first() as Mesh).material = material
+        renderer.render(scene, camera)
+        assertEquals(listOf(255, 0, 0, 255), read(gl))
+    }
+
+    @Test
     fun cubemapEnvironmentIsRegeneratedWhenItsSourceIsMarkedUpdated() = withScene { renderer, gl, scene, _, camera ->
         val metal = MeshStandardMaterial().apply {
             roughness = 0.0

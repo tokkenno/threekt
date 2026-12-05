@@ -56,13 +56,21 @@ internal class WebGLTextures(
     }
 
     private fun applySampling(texture: Texture, binding: Binding) {
-        if (binding.minFilter != texture.minFilter) {
-            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, WebGLUtils.convert(texture.minFilter))
-            binding.minFilter = texture.minFilter
+        val floatNeedsNearest = texture is Float32DataTexture && !capabilities.floatLinearFiltering
+        val minFilter = if (floatNeedsNearest) {
+            when (texture.minFilter) {
+                TextureFilter.Nearest, TextureFilter.Linear -> TextureFilter.Nearest
+                else -> TextureFilter.NearestMipmapNearest
+            }
+        } else texture.minFilter
+        val magFilter = if (floatNeedsNearest) TextureFilter.Nearest else texture.magFilter
+        if (binding.minFilter != minFilter) {
+            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, WebGLUtils.convert(minFilter))
+            binding.minFilter = minFilter
         }
-        if (binding.magFilter != texture.magFilter) {
-            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, WebGLUtils.convert(texture.magFilter))
-            binding.magFilter = texture.magFilter
+        if (binding.magFilter != magFilter) {
+            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, WebGLUtils.convert(magFilter))
+            binding.magFilter = magFilter
         }
         if (binding.wrapS != texture.wrapS) {
             gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, WebGLUtils.convert(texture.wrapS))
