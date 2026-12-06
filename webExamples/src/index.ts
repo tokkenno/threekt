@@ -144,6 +144,7 @@ const examples = new Map<string, () => Promise<ExampleModule>>([
     ['webgl_loader_amf', () => import('./examples/webgl_loader_amf')],
     ['webgl_loader_vox', () => import('./examples/webgl_loader_vox')],
     ['webgl_loader_mdd', () => import('./examples/webgl_loader_mdd')],
+    ['webgl_loader_bvh', () => import('./examples/webgl_loader_bvh')],
     ['misc_animation_keys', () => import('./examples/misc_animation_keys')],
     ['misc_animation_groups', () => import('./examples/misc_animation_groups')],
     ['css2d_label', () => import('./examples/css2d_label')],
