@@ -8,8 +8,9 @@ import com.aitorgf.threekt.materials.Material
  *
  * Deviation: Three.js `WebGLState` also caches capabilities, the color clear value, the depth buffer,
  * blending, culling, bindings and the viewport. Threekt's renderer still applies those directly, so this
- * class holds only the color mask of [colorBuffer], [stencilBuffer] and the polygon offset. Capabilities are enabled and disabled without caching, because
- * other renderer passes save and restore them through the context.
+ * class holds only the color mask of [colorBuffer], [stencilBuffer] and the polygon offset. Capabilities
+ * are enabled and disabled without caching, because other renderer passes save and restore them through
+ * the context.
  */
 internal class WebGLState(private val gl: GLContext) {
     /** Color write mask, as the mask part of Three.js `ColorBuffer`. */
