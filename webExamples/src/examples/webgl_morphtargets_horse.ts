@@ -7,10 +7,6 @@ import {loadExampleGlb} from './exampleGlb';
 import {fitPerspective} from './fitPerspective';
 import {type ExampleGltfWithAnimations, readExampleGltfAnimation, readExampleGltfGeometry} from './readExampleGltf';
 
-type HorseGltf = ExampleGltfWithAnimations & {
-    materials: { pbrMetallicRoughness: { metallicFactor?: number; roughnessFactor?: number } }[];
-};
-
 const radius = 600;
 // degToRad() is not exported to JavaScript.
 const degToRad = (degrees: number) => degrees * Math.PI / 180;
@@ -31,7 +27,7 @@ export async function createExample(canvas: HTMLCanvasElement) {
     scene.add(light2);
 
     // Stands in for GLTFLoader: the GLB holds one node with a vertex-colored, morph-targeted mesh and one weights clip.
-    const { json, buffer, start } = await loadExampleGlb<HorseGltf>(horseUrl);
+    const { json, buffer, start } = await loadExampleGlb<ExampleGltfWithAnimations>(horseUrl);
     const node = json.nodes[0];
     const pbr = json.materials[json.meshes[node.mesh].primitives[0].material ?? 0].pbrMetallicRoughness;
     const material = new MeshStandardMaterial();

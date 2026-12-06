@@ -13,7 +13,7 @@ export type ExampleGltf = {
     }[] }[];
     nodes: { mesh: number; name: string; rotation: [number, number, number, number]; scale: [number, number, number];
         children?: number[]; matrix?: number[]; translation?: [number, number, number] }[];
-    materials: { pbrMetallicRoughness: { baseColorFactor?: [number, number, number, number] };
+    materials: { pbrMetallicRoughness: { baseColorFactor?: [number, number, number, number]; metallicFactor?: number; roughnessFactor?: number };
         doubleSided?: boolean; alphaMode?: string; emissiveFactor?: [number, number, number] }[];
 };
 
@@ -76,6 +76,8 @@ export type ExampleGltfWithAnimations = ExampleGltf & { animations?: ExampleGltf
  * `targetName(node)` returns the name or uuid of the object created for that node, so that `PropertyBinding` can find it.
  * The clip duration is computed from the tracks.
  *
+ * Channels without a target node are skipped.
+ *
  * @throws Error for channels that animate other paths, non-float accessors or `CUBICSPLINE` samplers, which the
  * bundled assets do not use.
  */
@@ -88,20 +90,20 @@ export function readExampleGltfAnimation(document: ExampleGltfWithAnimations, bi
         if (accessor.type !== 'SCALAR' || accessor.componentType !== 5126) throw new Error('Expected a glTF float SCALAR accessor.');
         const view = document.bufferViews[accessor.bufferView];
         const offset = start + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
-        // Copy through a DataView: animation data is not guaranteed to be 4-byte aligned within the binary chunk.
-        const source = new DataView(binary, offset, accessor.count * 4);
-        const values = new Float64Array(accessor.count);
-        for (let i = 0; i < accessor.count; i++) values[i] = source.getFloat32(i * 4, true);
-        return values;
+        // Keyframe tracks store doubles, so widen the float accessor into a copy.
+        return Float64Array.from(new Float32Array(binary, offset, accessor.count));
     };
-    const tracks = animation.channels.map(channel => {
+    const tracks: NumberKeyframeTrack[] = [];
+    for (const channel of animation.channels) {
         const sampler = animation.samplers[channel.sampler];
-        if (channel.target.node === undefined) throw new Error('Expected a glTF animation channel with a target node.');
+        // Upstream GLTFLoader skips channels without a target node (for example, those of unsupported extensions).
+        if (channel.target.node === undefined) continue;
         if (channel.target.path !== 'weights') throw new Error(`Unsupported glTF animation path "${channel.target.path}".`);
         if (sampler.interpolation === 'CUBICSPLINE') throw new Error('Unsupported glTF CUBICSPLINE interpolation.');
         const interpolation = sampler.interpolation === 'STEP' ? Interpolation.Discrete : Interpolation.Linear;
-        return new NumberKeyframeTrack(`${targetName(channel.target.node)}.morphTargetInfluences`,
-            readScalars(sampler.input), readScalars(sampler.output), interpolation);
-    });
-    return new AnimationClip(animation.name ?? `animation_${animationIndex}`, -1, tracks);
+        tracks.push(new NumberKeyframeTrack(`${targetName(channel.target.node)}.morphTargetInfluences`,
+            readScalars(sampler.input), readScalars(sampler.output), interpolation));
+    }
+    // An empty name also falls back to the index, as upstream does.
+    return new AnimationClip(animation.name || `animation_${animationIndex}`, -1, tracks);
 }
