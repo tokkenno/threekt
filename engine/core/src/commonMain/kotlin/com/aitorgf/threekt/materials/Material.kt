@@ -91,6 +91,52 @@ abstract class Material : EventDispatcher(), Serializable {
      */
     var vertexColors = false
 
+    /**
+     * Whether drawn fragments write their color. Turn it off, together with [renderOrder][com.aitorgf.threekt.core.Object3D.renderOrder],
+     * to draw invisible objects that still write depth or stencil and so occlude or mask later objects.
+     */
+    var colorWrite = true
+
+    /** Bit mask applied to stencil values written by this material. */
+    var stencilWriteMask = 0xff
+
+    /** Comparison that decides whether a fragment passes the stencil test. */
+    var stencilFunc = StencilFunc.Always
+
+    /** Reference value compared by [stencilFunc] and written by [StencilOp.Replace]. */
+    var stencilRef = 0
+
+    /** Bit mask applied to [stencilRef] and the stored value before [stencilFunc] compares them. */
+    var stencilFuncMask = 0xff
+
+    /** Stencil update when the stencil test fails. */
+    var stencilFail = StencilOp.Keep
+
+    /** Stencil update when the stencil test passes but the depth test fails. */
+    var stencilZFail = StencilOp.Keep
+
+    /** Stencil update when both the stencil and the depth tests pass. */
+    var stencilZPass = StencilOp.Keep
+
+    /**
+     * Whether this material tests and updates the stencil buffer with the stencil settings above. The
+     * drawing buffer or render target needs a stencil buffer, for example `WebGL2Context(canvas, stencil = true)`;
+     * without one the test always passes.
+     */
+    var stencilWrite = false
+
+    /**
+     * Whether filled polygons shift their depth by [polygonOffsetFactor] and [polygonOffsetUnits], as the
+     * WebGL `polygonOffset`, to resolve z-fighting with coplanar geometry.
+     */
+    var polygonOffset = false
+
+    /** Depth offset scaled by the polygon's depth slope. Negative values move it towards the camera. */
+    var polygonOffsetFactor = 0.0
+
+    /** Constant depth offset in units of the smallest resolvable depth difference. */
+    var polygonOffsetUnits = 0.0
+
     private companion object {
         var nextId = 0
     }
@@ -111,11 +157,23 @@ abstract class Material : EventDispatcher(), Serializable {
             ValueNode("premultipliedAlpha", premultipliedAlpha),
             ValueNode("depthTest", depthTest),
             ValueNode("depthWrite", depthWrite),
+            ValueNode("colorWrite", colorWrite),
             ValueNode("alphaTest", alphaTest),
             ValueNode("alphaToCoverage", alphaToCoverage),
             ValueNode("wireframe", wireframe),
             ValueNode("clipIntersection", clipIntersection),
             ValueNode("clipShadows", clipShadows),
+            ValueNode("stencilWrite", stencilWrite),
+            ValueNode("stencilWriteMask", stencilWriteMask),
+            ValueNode("stencilFunc", stencilFunc.name),
+            ValueNode("stencilRef", stencilRef),
+            ValueNode("stencilFuncMask", stencilFuncMask),
+            ValueNode("stencilFail", stencilFail.name),
+            ValueNode("stencilZFail", stencilZFail.name),
+            ValueNode("stencilZPass", stencilZPass.name),
+            ValueNode("polygonOffset", polygonOffset),
+            ValueNode("polygonOffsetFactor", polygonOffsetFactor),
+            ValueNode("polygonOffsetUnits", polygonOffsetUnits),
             clippingPlanes?.let { planes ->
                 ValueNode("clippingPlanes", planes.flatMap { listOf(it.normal.x, it.normal.y, it.normal.z, it.constant) }.toDoubleArray())
             },
@@ -137,11 +195,23 @@ abstract class Material : EventDispatcher(), Serializable {
         premultipliedAlpha = o.read("premultipliedAlpha", premultipliedAlpha)
         depthTest = o.read("depthTest", depthTest)
         depthWrite = o.read("depthWrite", depthWrite)
+        colorWrite = o.read("colorWrite", colorWrite)
         alphaTest = o.read("alphaTest", alphaTest)
         alphaToCoverage = o.read("alphaToCoverage", alphaToCoverage)
         wireframe = o.read("wireframe", wireframe)
         clipIntersection = o.read("clipIntersection", clipIntersection)
         clipShadows = o.read("clipShadows", clipShadows)
+        stencilWrite = o.read("stencilWrite", stencilWrite)
+        stencilWriteMask = o.read("stencilWriteMask", stencilWriteMask)
+        stencilFunc = o.enum("stencilFunc", stencilFunc)
+        stencilRef = o.read("stencilRef", stencilRef)
+        stencilFuncMask = o.read("stencilFuncMask", stencilFuncMask)
+        stencilFail = o.enum("stencilFail", stencilFail)
+        stencilZFail = o.enum("stencilZFail", stencilZFail)
+        stencilZPass = o.enum("stencilZPass", stencilZPass)
+        polygonOffset = o.read("polygonOffset", polygonOffset)
+        polygonOffsetFactor = o.read("polygonOffsetFactor", polygonOffsetFactor)
+        polygonOffsetUnits = o.read("polygonOffsetUnits", polygonOffsetUnits)
         clippingPlanes = o.doubles("clippingPlanes")?.let { p ->
             Array(p.size / 4) { Plane(Vector3(p[4 * it], p[4 * it + 1], p[4 * it + 2]), p[4 * it + 3]) }
         }

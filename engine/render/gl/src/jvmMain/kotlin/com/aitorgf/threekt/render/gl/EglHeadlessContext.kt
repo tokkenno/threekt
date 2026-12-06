@@ -68,10 +68,10 @@ class EglHeadlessContext(
                 val attributes = stack.ints(
                     EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
                     EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-                    EGL_DEPTH_SIZE, 24, EGL_NONE,
+                    EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE,
                 )
                 requireEgl(eglChooseConfig(display, attributes, configs, count), "eglChooseConfig")
-                check(count[0] > 0) { "EGL has no RGBA8 OpenGL ES 3 pbuffer configuration with depth." }
+                check(count[0] > 0) { "EGL has no RGBA8 OpenGL ES 3 pbuffer configuration with depth and stencil." }
                 configs[0]
             }
             newSurface = eglCreatePbufferSurface(display, config, intArrayOf(EGL_WIDTH, width, EGL_HEIGHT, height, EGL_NONE))

@@ -77,6 +77,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
     private val morphtargets = WebGLMorphtargets(gl, uniforms)
     private val lights = WebGLLights()
     private val clipping = WebGLClipping(gl)
+    private val state = WebGLState(gl).also { it.reset() }
 
     /** World-space clipping planes applied to built-in materials. */
     var clippingPlanes: Array<Plane> = emptyArray()
@@ -178,6 +179,12 @@ class WebGLRenderer(context: GLContext) : Renderer {
      * color still clears the color, as in Three.js.
      */
     var autoClear = true
+
+    /**
+     * Whether [render] also clears the stencil buffer when [autoClear] is set, as Three.js
+     * `autoClearStencil`. The stencil buffer exists only when the context requested one.
+     */
+    var autoClearStencil = true
 
     private val clearColor = Color(0.0, 0.0, 0.0)
     private var clearAlpha = 1.0
@@ -356,10 +363,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
     }
 
     /**
-     * Clears the [color], [depth] or both buffers of the current viewport to the clear color and a depth
-     * of one.
+     * Clears the [color], [depth] and [stencil] buffers of the current viewport to the clear color, a depth
+     * of one and a stencil value of zero. Clearing the stencil buffer writes all of its bits.
      */
-    fun clear(color: Boolean = true, depth: Boolean = true) {
+    fun clear(color: Boolean = true, depth: Boolean = true, stencil: Boolean = true) {
         renderTarget?.let {
             gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(it).framebuffer)
             updateScissor()
@@ -368,6 +375,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         if (color) {
             if (!linearOutput) outputColor.copyLinearToSRGB(clearColor) else outputColor.copy(clearColor)
             gl.clearColor(outputColor.r, outputColor.g, outputColor.b, clearAlpha)
+            state.colorBuffer.setMask(true)
             mask = mask or GL.COLOR_BUFFER_BIT
         }
         if (depth) {
@@ -375,14 +383,26 @@ class WebGLRenderer(context: GLContext) : Renderer {
             gl.clearDepth(1.0)
             mask = mask or GL.DEPTH_BUFFER_BIT
         }
+        if (stencil) {
+            state.stencilBuffer.setClear(0)
+            state.stencilBuffer.setMask(-1)
+            mask = mask or GL.STENCIL_BUFFER_BIT
+        }
         if (mask != 0) gl.clear(mask)
     }
 
     /** Clears only the depth buffer, so the next scene draws over the current image. */
-    fun clearDepth() = clear(color = false, depth = true)
+    fun clearDepth() = clear(color = false, depth = true, stencil = false)
+
+    /** Clears only the stencil buffer, as `clear(false, false, true)`. */
+    fun clearStencil() = clear(color = false, depth = false, stencil = true)
 
     /** Clears to the scene background, or to the clear color when the scene has none. */
-    private fun clear(scene: Scene, colorOnly: Boolean = false, reversedDepth: Boolean = false) {
+    private fun clear(
+        scene: Scene, colorOnly: Boolean = false, reversedDepth: Boolean = false, stencil: Boolean = false,
+    ) {
+        // A previous material may have turned color writes off, as Three.js `WebGLBackground` assumes.
+        state.colorBuffer.setMask(true)
         val background = scene.background
         // Colors are stored in linear working space, while the drawing buffer holds sRGB values.
         if (background != null) {
@@ -397,7 +417,13 @@ class WebGLRenderer(context: GLContext) : Renderer {
         } else {
             gl.depthMask(true)
             gl.clearDepth(if (reversedDepth) 0.0 else 1.0)
-            gl.clear(GL.COLOR_BUFFER_BIT or GL.DEPTH_BUFFER_BIT)
+            var mask = GL.COLOR_BUFFER_BIT or GL.DEPTH_BUFFER_BIT
+            if (stencil) {
+                state.stencilBuffer.setClear(0)
+                state.stencilBuffer.setMask(-1)
+                mask = mask or GL.STENCIL_BUFFER_BIT
+            }
+            gl.clear(mask)
         }
     }
 
@@ -434,7 +460,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         cameraPosition.setFromMatrixPosition(camera.matrixWorld)
         gl.viewport(x, y, width, height)
         if (autoClear) {
-            clear(scene, reversedDepth = camera.reversedDepth)
+            clear(scene, reversedDepth = camera.reversedDepth, stencil = autoClearStencil)
         } else if (scene.background != null) {
             clear(scene, colorOnly = true)
         }
@@ -450,7 +476,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
         for (item in renderList.transparent) renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
         gl.disable(GL.BLEND)
         gl.disable(GL.SAMPLE_ALPHA_TO_COVERAGE)
+        gl.disable(GL.STENCIL_TEST)
+        gl.disable(GL.POLYGON_OFFSET_FILL)
         gl.depthMask(true)
+        state.colorBuffer.setMask(true)
     }
 
     private fun renderTransmission(scene: Scene, camera: Camera, width: Int, height: Int) {
@@ -530,7 +559,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 gl.clear(GL.DEPTH_BUFFER_BIT)
                 gl.depthFunc(GL.LEQUAL)
             }, finish = { target, views ->
-                if (shadowMap.type == ShadowMapType.VSM) vsm.render(target, views)
+                if (shadowMap.type == ShadowMapType.VSM) {
+                    state.colorBuffer.setMask(true)
+                    vsm.render(target, views)
+                }
             }) { view, shadowCamera, casters ->
                 gl.viewport(view.x, view.y, view.width, view.height)
                 for (item in casters.opaque) renderShadowObject(item, scene, camera, shadowCamera)
@@ -661,7 +693,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         } else null
         val program = getProgram(material, obj, geometry, morphTargetsCount, fog, environment != null, legacyEnvironment)
         gl.useProgram(program.handle)
-        setMaterialState(material, obj.matrixWorld.determinantAffine() < 0.0)
+        setMaterialState(material, obj.matrixWorld.determinantAffine() < 0.0, camera.reversedDepth && !shadowPass)
 
         uniforms.reset()
         setBuiltInUniforms(program, obj, camera)
@@ -1053,8 +1085,11 @@ class WebGLRenderer(context: GLContext) : Renderer {
         return (prefix + vertexShader) to (prefix + fragmentShader)
     }
 
-    /** Applies culling, blending, and depth settings. [mirrored] flips the winding of front faces. */
-    private fun setMaterialState(material: Material, mirrored: Boolean) {
+    /**
+     * Applies culling, blending, depth, stencil and polygon-offset settings. [mirrored] flips the winding of
+     * front faces, and [reversedDepth] negates the polygon offset for a reversed depth buffer.
+     */
+    private fun setMaterialState(material: Material, mirrored: Boolean, reversedDepth: Boolean) {
         if (material.alphaToCoverage) gl.enable(GL.SAMPLE_ALPHA_TO_COVERAGE)
         else gl.disable(GL.SAMPLE_ALPHA_TO_COVERAGE)
         if (material.side == Side.Double) {
@@ -1076,6 +1111,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
 
         if (material.depthTest) gl.enable(GL.DEPTH_TEST) else gl.disable(GL.DEPTH_TEST)
         gl.depthMask(material.depthWrite)
+        state.setMaterial(material, reversedDepth)
     }
 
     /** Applies [blending] as Three.js `WebGLState.setBlending` does for the built-in modes. */
@@ -1598,6 +1634,11 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val bounds = gl.getParameterInts(GL.VIEWPORT, IntArray(4))
         val capabilities = intArrayOf(GL.SCISSOR_TEST, GL.CULL_FACE, GL.DEPTH_TEST, GL.BLEND, GL.SAMPLE_ALPHA_TO_COVERAGE)
         val enabled = capabilities.map { gl.getParameterInt(it) != 0 }
+        // The pass may start between draws, after a material that masked color or used the stencil
+        // buffer or polygon offset; the next draw applies its own material state again.
+        state.colorBuffer.setMask(true)
+        gl.disable(GL.STENCIL_TEST)
+        gl.disable(GL.POLYGON_OFFSET_FILL)
         try {
             block()
         } finally {

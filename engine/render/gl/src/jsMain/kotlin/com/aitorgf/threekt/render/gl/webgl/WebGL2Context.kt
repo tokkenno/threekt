@@ -3,16 +3,20 @@ package com.aitorgf.threekt.render.gl.webgl
 /**
  * [GLContext] backed by the `webgl2` context of a browser [canvas]. Images can be any source accepted by
  * `texImage2D`, such as an `HTMLImageElement` or a canvas. Throws [IllegalStateException] if WebGL2 is
- * unavailable. Set [alpha] to false when the browser should composite the canvas as opaque.
+ * unavailable. Set [alpha] to false when the browser should composite the canvas as opaque, and [stencil]
+ * to true to request a drawing buffer with a stencil buffer of at least 8 bits, as the Three.js
+ * `WebGLRenderer` `stencil` parameter, which defaults to false. Materials with
+ * [com.aitorgf.threekt.materials.Material.stencilWrite] need it.
  */
 @JsExport
-class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true) : GLContext {
+class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil: Boolean = false) : GLContext {
     /** The underlying `WebGL2RenderingContext`. */
     val gl: dynamic
 
     init {
         val attributes: dynamic = js("({})")
         attributes.alpha = alpha
+        attributes.stencil = stencil
         gl = canvas.getContext("webgl2", attributes) ?: error("WebGL2 is unavailable.")
     }
 
@@ -48,6 +52,14 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true) : GLCont
     override fun clear(mask: Int) { gl.clear(mask) }
     override fun depthFunc(func: Int) { gl.depthFunc(func) }
     override fun depthMask(flag: Boolean) { gl.depthMask(flag) }
+    override fun colorMask(red: Boolean, green: Boolean, blue: Boolean, alpha: Boolean) {
+        gl.colorMask(red, green, blue, alpha)
+    }
+    override fun stencilFunc(func: Int, ref: Int, mask: Int) { gl.stencilFunc(func, ref, mask) }
+    override fun stencilOp(fail: Int, zfail: Int, zpass: Int) { gl.stencilOp(fail, zfail, zpass) }
+    override fun stencilMask(mask: Int) { gl.stencilMask(mask) }
+    override fun clearStencil(s: Int) { gl.clearStencil(s) }
+    override fun polygonOffset(factor: Double, units: Double) { gl.polygonOffset(factor, units) }
     override fun cullFace(mode: Int) { gl.cullFace(mode) }
     override fun frontFace(mode: Int) { gl.frontFace(mode) }
     override fun blendEquation(mode: Int) { gl.blendEquation(mode) }

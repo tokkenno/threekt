@@ -3,6 +3,8 @@ package com.aitorgf.threekt.render.gl.webgl
 import com.aitorgf.threekt.core.Usage
 import com.aitorgf.threekt.materials.BlendEquation
 import com.aitorgf.threekt.materials.BlendFactor
+import com.aitorgf.threekt.materials.StencilFunc
+import com.aitorgf.threekt.materials.StencilOp
 import com.aitorgf.threekt.textures.TextureDataType
 import com.aitorgf.threekt.textures.TextureFilter
 import com.aitorgf.threekt.textures.TextureFormat
@@ -46,6 +48,28 @@ internal object WebGLUtils {
         BlendEquation.ReverseSubtract -> GL.FUNC_REVERSE_SUBTRACT
         BlendEquation.Min -> GL.MIN
         BlendEquation.Max -> GL.MAX
+    }
+
+    fun convert(func: StencilFunc): Int = when (func) {
+        StencilFunc.Never -> GL.NEVER
+        StencilFunc.Less -> GL.LESS
+        StencilFunc.Equal -> GL.EQUAL
+        StencilFunc.LessEqual -> GL.LEQUAL
+        StencilFunc.Greater -> GL.GREATER
+        StencilFunc.NotEqual -> GL.NOTEQUAL
+        StencilFunc.GreaterEqual -> GL.GEQUAL
+        StencilFunc.Always -> GL.ALWAYS
+    }
+
+    fun convert(op: StencilOp): Int = when (op) {
+        StencilOp.Zero -> GL.ZERO
+        StencilOp.Keep -> GL.KEEP
+        StencilOp.Replace -> GL.REPLACE
+        StencilOp.Increment -> GL.INCR
+        StencilOp.Decrement -> GL.DECR
+        StencilOp.IncrementWrap -> GL.INCR_WRAP
+        StencilOp.DecrementWrap -> GL.DECR_WRAP
+        StencilOp.Invert -> GL.INVERT
     }
 
     fun convert(filter: TextureFilter): Int = when (filter) {
