@@ -1,8 +1,8 @@
-import { Group, PerspectiveCamera, Scene } from 'threekt';
-import { Vector3 } from 'threekt/math';
-import { PDBLoader } from 'threekt/loaders';
-import { addSelect, examplePanel } from './exampleControls';
-import { cssPanel, cssTrackball, exampleCss3d, fitCssCamera } from './exampleCss3d';
+import {Group, PerspectiveCamera, Scene} from 'threekt';
+import {Vector3} from 'threekt/math';
+import {PDBLoader} from 'threekt/loaders-pdb';
+import {addSelect, examplePanel} from './exampleControls';
+import {cssPanel, cssTrackball, exampleCss3d, fitCssCamera} from './exampleCss3d';
 
 const urls = import.meta.glob<string>('./assets/pdb/*.pdb', { eager: true, query: '?url', import: 'default' });
 const molecules = {

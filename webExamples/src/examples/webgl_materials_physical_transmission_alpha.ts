@@ -1,4 +1,5 @@
-import {Color} from 'threekt';
+import {Color, Mesh, MeshPhysicalMaterial} from 'threekt';
+import {loadGltf} from './loadGltf';
 import {ToneMapping} from 'threekt/render-gl';
 import dragon from './assets/gltf-physical/DragonAttenuation.glb?url';
 import palace from './assets/hdr/royal_esplanade_2k.hdr.jpg?url';
@@ -6,11 +7,16 @@ import {addRange, examplePanel} from './exampleControls';
 import {equirectangular} from './hdrEnvironments';
 import {loadImageTexture} from './loadImageTexture';
 import {orbitExample} from './orbitExample';
-import {loadPhysicalGltf} from './physicalGltf';
 
 export async function createExample(canvas: HTMLCanvasElement) {
-    const [{ model, materials }, image] = await Promise.all([loadPhysicalGltf(dragon), loadImageTexture(palace)]);
-    const surface = materials.find(material => material.transmission > 0)!;
+    const [{ scene: model }, image] = await Promise.all([loadGltf(dragon), loadImageTexture(palace)]);
+    const surfaces: MeshPhysicalMaterial[] = [];
+    model.traverse(object => {
+        if (object instanceof Mesh && object.material instanceof MeshPhysicalMaterial && object.material.transmission > 0) {
+            surfaces.push(object.material);
+        }
+    });
+    const surface = surfaces[0];
     const view = orbitExample(canvas, [-5, 0.5, 0], [0, 0.5, 0], 40, 1, 2000);
     view.controls.minDistance = 5;
     view.controls.maxDistance = 20;

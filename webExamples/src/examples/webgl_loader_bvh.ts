@@ -1,11 +1,11 @@
-import { AnimationMixer } from 'threekt/animation';
-import { Color, PerspectiveCamera, Scene } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { GridHelper, SkeletonHelper } from 'threekt/helpers';
-import { BVHLoader } from 'threekt/loaders';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {AnimationMixer} from 'threekt/animation';
+import {Color, PerspectiveCamera, Scene} from 'threekt';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {GridHelper, SkeletonHelper} from 'threekt/helpers';
+import {BVHLoader} from 'threekt/loaders-animation';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import bvh from './assets/bvh/pirouette.bvh?url';
-import { fitPerspective } from './fitPerspective';
+import {fitPerspective} from './fitPerspective';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const camera = new PerspectiveCamera(60, 1, 1, 1000);

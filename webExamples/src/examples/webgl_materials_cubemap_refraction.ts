@@ -1,6 +1,6 @@
-import { PLYLoader } from 'threekt/loaders';
+import {PLYLoader} from 'threekt/loaders-ply';
 import lucy from './assets/ply/Lucy100k.ply?url';
-import { createCubemapModels } from './createCubemapModels';
+import {createCubemapModels} from './createCubemapModels';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const response = await fetch(lucy);

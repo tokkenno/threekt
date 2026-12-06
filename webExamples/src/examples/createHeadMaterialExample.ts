@@ -1,6 +1,7 @@
-import { Color, Mesh, PerspectiveCamera, Scene } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {loadGltf} from './loadGltf';
+import {Color, Mesh, PerspectiveCamera, Scene} from 'threekt';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import head from './assets/lee-perry-smith/LeePerrySmith.glb?url';
 import nefertiti from './assets/nefertiti/Nefertiti.glb?url';
 import bumpUrl from './assets/lee-perry-smith/Infinite-Level_02_Disp_NoSmoothUV-4096.jpg?url';
@@ -8,18 +9,15 @@ import normalUrl from './assets/lee-perry-smith/Infinite-Level_02_Tangent_Smooth
 import diffuseUrl from './assets/lee-perry-smith/Map-COL.jpg?url';
 import specularUrl from './assets/lee-perry-smith/Map-SPEC.jpg?url';
 import matcapUrl from './assets/matcap/040full.png?url';
-import { addSliders } from './addSliders';
-import { addToggle, examplePanel } from './exampleControls';
-import { loadExampleGlb, loadGlbImage } from './exampleGlb';
-import { exampleMappedMaterial } from './exampleMappedMaterial';
-import { fitPerspective } from './fitPerspective';
-import { loadImageTexture } from './loadImageTexture';
-import { readExampleGltfGeometry, type ExampleGltf } from './readExampleGltf';
+import {addSliders} from './addSliders';
+import {addToggle, examplePanel} from './exampleControls';
+import {exampleMappedMaterial} from './exampleMappedMaterial';
+import {fitPerspective} from './fitPerspective';
+import {loadImageTexture} from './loadImageTexture';
 
-type ImageGlb = ExampleGltf & { images: { bufferView: number; mimeType: string }[] };
 export async function createHeadMaterialExample(canvas: HTMLCanvasElement, mode: 'bump' | 'normal' | 'object' | 'matcap') {
-    const glb = await loadExampleGlb<ImageGlb>(mode === 'object' ? nefertiti : head);
-    const geometry = readExampleGltfGeometry(glb.json, glb.buffer, 0, glb.start);
+    const glb = await loadGltf(mode === 'object' ? nefertiti : head);
+    const geometry = glb.loadGeometry(0);
     geometry.center();
     const bounds = geometry.boundingBox!;
     const scale = 4 / (bounds.max.y - bounds.min.y);
@@ -31,7 +29,7 @@ export async function createHeadMaterialExample(canvas: HTMLCanvasElement, mode:
                 return { normal, diffuse, specular };
             }
             case 'object': {
-                const [diffuse, normal] = await Promise.all(glb.json.images.map(image => loadGlbImage(glb, image)));
+                const [diffuse, normal] = [glb.loadImage(0), glb.loadImage(1)];
                 return { diffuse, normal };
             }
             case 'matcap': {

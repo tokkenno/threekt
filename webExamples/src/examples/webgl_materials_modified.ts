@@ -1,14 +1,13 @@
-import { Color, Mesh, PerspectiveCamera, Scene, Uniform, Uniforms } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {loadGltf} from './loadGltf';
+import {Color, Mesh, PerspectiveCamera, Scene, Uniform, Uniforms} from 'threekt';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {ShaderMaterial, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import model from './assets/lee-perry-smith/LeePerrySmith.glb?url';
-import { loadExampleGlb } from './exampleGlb';
-import { fitPerspective } from './fitPerspective';
-import { readExampleGltfGeometry } from './readExampleGltf';
+import {fitPerspective} from './fitPerspective';
 
 export async function createExample(canvas: HTMLCanvasElement) {
-    const glb = await loadExampleGlb(model);
-    const geometry = readExampleGltfGeometry(glb.json, glb.buffer, 0, glb.start);
+    const glb = await loadGltf(model);
+    const geometry = glb.loadGeometry(0);
     geometry.center();
     const box = geometry.boundingBox!;
     const scale = 3.6 / (box.max.y - box.min.y);

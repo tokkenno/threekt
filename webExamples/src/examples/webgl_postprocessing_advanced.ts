@@ -1,21 +1,26 @@
+import {loadGltf} from './loadGltf';
 import {
-    Color, DirectionalLight, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, Scene, Uniform,
-    Uniforms,
+  Color,
+  DirectionalLight,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  Scene,
+  Uniform,
+  Uniforms,
 } from 'threekt';
-import { Vector2 } from 'threekt/math';
-import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
+import {Vector2} from 'threekt/math';
+import {WebGL2Context, WebGLRenderer, WebGLRenderTarget} from 'threekt/render-gl';
 import head from './assets/lee-perry-smith/LeePerrySmith.glb?url';
 import castle from './assets/cube/SwedishRoyalCastle/pz.jpg?url';
-import { fitPerspective } from './fitPerspective';
-import { encodeSrgb, fullscreenPass } from './fullscreenPass';
-import { loadImageTexture } from './loadImageTexture';
-import { readExampleGltfGeometry, type ExampleGltf } from './readExampleGltf';
+import {fitPerspective} from './fitPerspective';
+import {encodeSrgb, fullscreenPass} from './fullscreenPass';
+import {loadImageTexture} from './loadImageTexture';
 
 export async function createExample(canvas: HTMLCanvasElement) {
-    const [buffer, texture] = await Promise.all([fetch(head).then(response => response.arrayBuffer()), loadImageTexture(castle)]);
-    const length = new DataView(buffer).getUint32(12, true);
-    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, length))) as ExampleGltf;
-    const geometry = readExampleGltfGeometry(json, buffer, 0, 28 + length);
+    const [gltf, texture] = await Promise.all([loadGltf(head), loadImageTexture(castle)]);
+    const geometry = gltf.loadGeometry(0);
     geometry.center();
     const material = new MeshPhongMaterial(Color.fromHex(0xc4a383));
     material.shininess = 12;

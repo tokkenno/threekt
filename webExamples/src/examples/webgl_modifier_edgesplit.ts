@@ -7,7 +7,7 @@ import {
   MeshStandardMaterial,
   Uint32BufferAttribute
 } from 'threekt';
-import {OBJLoader} from 'threekt/loaders';
+import {OBJLoader} from 'threekt/loaders-wavefront';
 import {Vector3} from 'threekt/math';
 import obj from './assets/cerberus/Cerberus.obj?url';
 import texture from './assets/cerberus/Cerberus_A.jpg?url';

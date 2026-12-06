@@ -1,3 +1,4 @@
+import {loadGltf} from './loadGltf';
 import {
   Color,
   DirectionalLight,
@@ -11,20 +12,16 @@ import {
   Uniform,
   Uniforms
 } from 'threekt';
-import {AnimationClip, AnimationMixer, VectorKeyframeTrack} from 'threekt/animation';
+import {AnimationMixer} from 'threekt/animation';
 import {PlaneGeometry, SphereGeometry} from 'threekt/geometry';
 import {ShaderMaterial} from 'threekt/render-gl';
 import flamingo from './assets/gltf-physical/Flamingo.glb?url';
 import {addRange, addToggle, examplePanel} from './exampleControls';
-import {loadExampleGlb} from './exampleGlb';
 import {encodeSrgb} from './fullscreenPass';
 import {orbitExample} from './orbitExample';
-import {type ExampleGltf, readExampleGltfGeometry} from './readExampleGltf';
-
-type AnimatedFlamingo = ExampleGltf & { animations: { name: string; samplers: { input: number; output: number }[] }[] };
 
 export async function createExample(canvas: HTMLCanvasElement) {
-    const { json, buffer, start } = await loadExampleGlb<AnimatedFlamingo>(flamingo);
+    const gltf = await loadGltf(flamingo);
     const view = orbitExample(canvas, [0, 0, 250], [0, 0, 0], 30, 1, 5000);
     view.renderer.shadowMap.enabled = true;
     const white = Color.fromHex(0xffffff);
@@ -77,23 +74,15 @@ export async function createExample(canvas: HTMLCanvasElement) {
 
     const birdMaterial = new MeshStandardMaterial();
     birdMaterial.vertexColors = true;
-    const bird = new Mesh(readExampleGltfGeometry(json, buffer, json.nodes[0].mesh, start), birdMaterial);
+    const bird = new Mesh(gltf.loadGeometry(0), birdMaterial);
     bird.scale.setScalar(0.35);
     bird.position.y = 15;
     bird.rotation.y = -1;
     bird.castShadow = bird.receiveShadow = true;
     view.scene.add(bird);
 
-    const values = (index: number) => {
-        const accessor = json.accessors[index];
-        const offset = start + (json.bufferViews[accessor.bufferView].byteOffset ?? 0) + (accessor.byteOffset ?? 0);
-        return new Float64Array(new Float32Array(buffer, offset, accessor.count));
-    };
-    const animation = json.animations[0];
-    const { input, output } = animation.samplers[0];
-    const track = new VectorKeyframeTrack('.morphTargetInfluences', values(input), values(output));
     const mixer = new AnimationMixer(bird);
-    mixer.clipAction(new AnimationClip(animation.name, -1, [track])).setDuration(1).play();
+    mixer.clipAction(gltf.loadAnimation(0, () => bird.uuid)).setDuration(1).play();
 
     const panel = examplePanel(canvas);
     addToggle(panel, 'Hemisphere light', true, enabled => { hemi.visible = enabled; });

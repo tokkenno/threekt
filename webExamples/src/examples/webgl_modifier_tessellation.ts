@@ -1,5 +1,5 @@
 import {BufferGeometry, Color, Float32BufferAttribute, Mesh, Uniform, Uniforms} from 'threekt';
-import {FontLoader, TextGeometry} from 'threekt/loaders';
+import {FontLoader, TextGeometry} from 'threekt/loaders-fonts';
 import {Vector3} from 'threekt/math';
 import {ShaderMaterial} from 'threekt/render-gl';
 import fontUrl from './assets/fonts/helvetiker_bold.typeface.json?url';

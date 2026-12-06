@@ -1,21 +1,21 @@
 import {
-    BufferGeometry,
-    Color,
-    Float32BufferAttribute,
-    HemisphereLight,
-    LineBasicMaterial,
-    LineSegments,
-    Mesh,
-    MeshLambertMaterial,
-    PerspectiveCamera,
-    Scene,
-    SpotLight,
-    TextureFilter,
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Scene,
+  SpotLight,
+  TextureFilter,
 } from 'threekt';
 import {DomInputSurface, OrbitControls} from 'threekt/controls';
 import {PlaneGeometry} from 'threekt/geometry';
 import {CameraHelper} from 'threekt/helpers';
-import {PLYLoader} from 'threekt/loaders';
+import {PLYLoader} from 'threekt/loaders-ply';
 import {Vector3} from 'threekt/math';
 import {ShadowMapType, ToneMapping, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import lucyUrl from './assets/ply/Lucy100k.ply?url';

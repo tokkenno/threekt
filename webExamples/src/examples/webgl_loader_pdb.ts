@@ -1,11 +1,11 @@
-import { BoxGeometry, IcosahedronGeometry } from 'threekt/geometry';
-import { Color, CoreVector3, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene } from 'threekt';
-import { Vector3 } from 'threekt/math';
-import { DomInputSurface, TrackballControls } from 'threekt/controls';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { PDBLoader } from 'threekt/loaders';
-import { addSelect, examplePanel } from './exampleControls';
-import { fitPerspective } from './fitPerspective';
+import {BoxGeometry, IcosahedronGeometry} from 'threekt/geometry';
+import {Color, CoreVector3, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene} from 'threekt';
+import {Vector3} from 'threekt/math';
+import {DomInputSurface, TrackballControls} from 'threekt/controls';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {PDBLoader} from 'threekt/loaders-pdb';
+import {addSelect, examplePanel} from './exampleControls';
+import {fitPerspective} from './fitPerspective';
 
 const urls = import.meta.glob<string>('./assets/pdb/*.pdb', { eager: true, query: '?url', import: 'default' });
 const names = {

@@ -1,42 +1,34 @@
-import { BoxGeometry, PlaneGeometry } from 'threekt/geometry';
+import {loadGltf} from './loadGltf';
+import {BoxGeometry, PlaneGeometry} from 'threekt/geometry';
 import {
-    BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Fog, HemisphereLight, LineBasicMaterial,
-    LineSegments, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, Scene,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  Float32BufferAttribute,
+  Fog,
+  HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhongMaterial,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { GridHelper } from 'threekt/helpers';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {GridHelper} from 'threekt/helpers';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import model from './assets/BoomBox.glb?url';
-import { AudioListener, PositionalAudio } from 'threekt/audio';
-import { badCatSound, exampleAudio, loopingMediaElement } from './exampleAudio';
-import { fitPerspective } from './fitPerspective';
-import { loadImageTexture } from './loadImageTexture';
-import { readExampleGltfGeometry, type ExampleGltf } from './readExampleGltf';
+import {AudioListener, PositionalAudio} from 'threekt/audio';
+import {badCatSound, exampleAudio, loopingMediaElement} from './exampleAudio';
+import {fitPerspective} from './fitPerspective';
 
 async function loadBoomBox() {
-    const response = await fetch(model);
-    if (!response.ok) throw new Error('Could not load BoomBox.');
-    const binary = await response.arrayBuffer();
-    const length = new DataView(binary).getUint32(12, true);
-    const start = length + 28;
-    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(binary, 20, length))) as ExampleGltf & {
-        images: { bufferView: number; mimeType: string }[];
-        textures: { source?: number; extensions?: { EXT_texture_webp?: { source: number } } }[];
-        materials: { pbrMetallicRoughness: { baseColorTexture: { index: number } } }[];
-    };
-    const geometry = readExampleGltfGeometry(json, binary, 0, start);
-    const texture = json.textures[json.materials[0].pbrMetallicRoughness.baseColorTexture.index];
-    const source = texture.extensions?.EXT_texture_webp?.source ?? texture.source;
-    if (source === undefined) throw new Error('BoomBox does not contain a base color image.');
-    const image = json.images[source];
-    const view = json.bufferViews[image.bufferView];
-    const url = URL.createObjectURL(new Blob([new Uint8Array(binary, start + (view.byteOffset ?? 0), view.byteLength)], { type: image.mimeType }));
-    try {
-        const material = new MeshPhongMaterial();
-        material.map = await loadImageTexture(url);
-        material.map.flipY = false;
-        return new Mesh(geometry, material);
-    } finally { URL.revokeObjectURL(url); }
+    const gltf = await loadGltf(model);
+    const material = new MeshPhongMaterial();
+    material.map = (gltf.loadMaterial(0) as MeshStandardMaterial).map;
+    return new Mesh(gltf.loadGeometry(0), material);
 }
 
 export async function createExample(canvas: HTMLCanvasElement) {

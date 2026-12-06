@@ -22,7 +22,7 @@ dependencies {
     implementation(project(":engine:controls"))
     implementation(project(":engine:geometry"))
     implementation(project(":engine:helpers"))
-    implementation(project(":engine:loaders"))
+    implementation(project(":engine:loaders:wavefront"))
     implementation(libs.lwjgl)
     implementation(libs.lwjgl.egl)
     implementation(libs.lwjgl.glfw)

@@ -1,13 +1,21 @@
 import {
-    BufferGeometry, Color, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Scene,
-    Side,
+  BufferGeometry,
+  Color,
+  Line,
+  LineBasicMaterial,
+  Mesh,
+  MeshBasicMaterial,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+  Side,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { ShapeGeometry, type Path } from 'threekt/geometry';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { FontLoader } from 'threekt/loaders';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {type Path, ShapeGeometry} from 'threekt/geometry';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {FontLoader} from 'threekt/loaders-fonts';
 import fontUrl from './assets/fonts/helvetiker_regular.typeface.json?url';
-import { fitPerspective } from './fitPerspective';
+import {fitPerspective} from './fitPerspective';
 
 /** Port of Three.js examples/webgl_geometry_text_shapes.html: flat text from font shapes, with outlines. */
 export async function createExample(canvas: HTMLCanvasElement) {

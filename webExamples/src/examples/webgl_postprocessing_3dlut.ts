@@ -1,17 +1,18 @@
+import {loadGltf} from './loadGltf';
 import {
-    AmbientLight,
-    Color,
-    ColorSpace,
-    DirectionalLight,
-    Mesh,
-    MeshPhongMaterial,
-    PerspectiveCamera,
-    Scene,
-    type Texture,
-    TextureFilter,
-    Uint8DataTexture,
-    Uniform,
-    Uniforms,
+  AmbientLight,
+  Color,
+  ColorSpace,
+  DirectionalLight,
+  Mesh,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  Scene,
+  type Texture,
+  TextureFilter,
+  Uint8DataTexture,
+  Uniform,
+  Uniforms,
 } from 'threekt';
 import {DomInputSurface, OrbitControls} from 'threekt/controls';
 import {WebGL2Context, WebGLRenderer, WebGLRenderTarget} from 'threekt/render-gl';
@@ -29,7 +30,10 @@ import {addEnvironment} from './exampleEnvironment';
 import {fitPerspective} from './fitPerspective';
 import {encodeSrgb, fullscreenPass} from './fullscreenPass';
 import {loadImageTexture} from './loadImageTexture';
-import {readExampleGltfGeometry} from './readExampleGltf';
+
+const helmetFiles = Object.fromEntries(Object.entries(import.meta.glob('./assets/damaged-helmet/glTF/*', {
+    eager: true, query: '?url', import: 'default',
+})).map(([path, url]) => [path.split('/').at(-1), url])) as Record<string, string>;
 
 function configure(texture: Texture) {
     texture.colorSpace = ColorSpace.None;
@@ -61,15 +65,15 @@ async function loadCubeTable() {
 }
 
 export async function createExample(canvas: HTMLCanvasElement) {
-    const [json, buffer, map, environment, ...tables] = await Promise.all([
-        fetch(model).then(response => response.json()), fetch(binary).then(response => response.arrayBuffer()),
+    const [gltf, map, environment, ...tables] = await Promise.all([
+        loadGltf(model, uri => uri === 'DamagedHelmet.bin' ? binary : helmetFiles[uri]),
         loadImageTexture(albedo), loadExampleCubeMap('SwedishRoyalCastle'),
         ...[neutral, bw, night].map(async url => ({ texture: configure(await loadImageTexture(url)), size: 32 })),
         loadCubeTable(),
     ]);
     const scene = new Scene();
     const backdrop = addEnvironment(scene, environment, 15, true);
-    const geometry = readExampleGltfGeometry(json, buffer, 0);
+    const geometry = gltf.loadGeometry(0);
     const material = new MeshPhongMaterial(Color.fromHex(0xffffff));
     material.map = map;
     material.map.flipY = false;

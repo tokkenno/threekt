@@ -1,14 +1,24 @@
-import { BoxHelper, GridHelper } from 'threekt/helpers';
+import {loadGltf} from './loadGltf';
+import {BoxHelper, GridHelper} from 'threekt/helpers';
 import {
-    BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshPhongMaterial,
-    PerspectiveCamera, PointLight, Scene,
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshPhongMaterial,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PointLight,
+  Scene,
 } from 'threekt';
-import { Vector3 } from 'threekt/math';
-import { EdgesGeometry, OctahedronGeometry, WireframeGeometry } from 'threekt/geometry';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {Vector3} from 'threekt/math';
+import {EdgesGeometry, OctahedronGeometry, WireframeGeometry} from 'threekt/geometry';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import model from './assets/lee-perry-smith/LeePerrySmith.glb?url';
-import { fitPerspective } from './fitPerspective';
-import { readExampleGltfGeometry, type ExampleGltf } from './readExampleGltf';
+import {fitPerspective} from './fitPerspective';
 
 function lines(positions: number[], color: number) {
     return new LineSegments(
@@ -39,12 +49,8 @@ function polarGrid() {
 }
 
 export async function createExample(canvas: HTMLCanvasElement) {
-    const response = await fetch(model);
-    if (!response.ok) throw new Error('Could not load the Lee Perry Smith model.');
-    const buffer = await response.arrayBuffer();
-    const jsonLength = new DataView(buffer).getUint32(12, true);
-    const modelData: ExampleGltf = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonLength)));
-    const geometry = readExampleGltfGeometry(modelData, buffer, 0, 28 + jsonLength);
+    const gltf = await loadGltf(model);
+    const geometry = gltf.loadGeometry(0);
     geometry.computeTangents();
     const camera = new PerspectiveCamera(70, 1, 1, 1000);
     camera.position.z = 460;
@@ -52,8 +58,8 @@ export async function createExample(canvas: HTMLCanvasElement) {
     const group = new Group();
     group.scale.setScalar(50);
     scene.add(group);
-    const [r, g, b] = modelData.materials[0].pbrMetallicRoughness.baseColorFactor!;
-    const mesh = new Mesh(geometry, new MeshPhongMaterial(new Color(r, g, b)));
+    const color = (gltf.loadMaterial(0) as MeshStandardMaterial).color;
+    const mesh = new Mesh(geometry, new MeshPhongMaterial(color));
     group.add(mesh);
     const wireMaterial = new LineBasicMaterial();
     wireMaterial.depthTest = false;

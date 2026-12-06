@@ -1,15 +1,22 @@
 import {
-    Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
+  Color,
+  DirectionalLight,
+  Fog,
+  HemisphereLight,
+  Mesh,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  Scene,
 } from 'threekt';
-import { Euler, Vector3 } from 'threekt/math';
-import { PlaneGeometry } from 'threekt/geometry';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { STLLoader } from 'threekt/loaders';
+import {Euler, Vector3} from 'threekt/math';
+import {PlaneGeometry} from 'threekt/geometry';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {STLLoader} from 'threekt/loaders-stl';
 import diskUrl from './assets/stl/slotted_disk.stl?url';
 import panUrl from './assets/stl/pr2_head_pan.stl?url';
 import tiltUrl from './assets/stl/pr2_head_tilt.stl?url';
 import coloredUrl from './assets/stl/colored.stl?url';
-import { fitPerspective } from './fitPerspective';
+import {fitPerspective} from './fitPerspective';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const camera = new PerspectiveCamera(35, 1, 1, 15);

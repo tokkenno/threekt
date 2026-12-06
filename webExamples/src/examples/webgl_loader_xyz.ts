@@ -1,9 +1,9 @@
-import { PerspectiveCamera, Points, PointsMaterial, Scene } from 'threekt';
-import { Euler, Vector3 } from 'threekt/math';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { XYZLoader } from 'threekt/loaders';
+import {PerspectiveCamera, Points, PointsMaterial, Scene} from 'threekt';
+import {Euler, Vector3} from 'threekt/math';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {XYZLoader} from 'threekt/loaders-pointcloud';
 import helixUrl from './assets/helix_201.xyz?url';
-import { fitPerspective } from './fitPerspective';
+import {fitPerspective} from './fitPerspective';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const response = await fetch(helixUrl);

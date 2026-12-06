@@ -1,37 +1,40 @@
+import {loadGltf} from './loadGltf';
 import {
-    AmbientLight, Color, InstancedMesh, Mesh, MeshLambertMaterial, Object3D, PerspectiveCamera, PointLight, Scene,
-    Usage,
+  AmbientLight,
+  Color,
+  InstancedMesh,
+  Mesh,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+  PointLight,
+  Scene,
+  Usage,
 } from 'threekt';
-import { Matrix4, Sphere, Vector3 } from 'threekt/math';
-import { MeshSurfaceSampler, TorusKnotGeometry } from 'threekt/geometry';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {Matrix4, Sphere, Vector3} from 'threekt/math';
+import {MeshSurfaceSampler, TorusKnotGeometry} from 'threekt/geometry';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import flowerUrl from './assets/flower/Flower.glb?url';
-import { addSelect, examplePanel } from './exampleControls';
-import { fitPerspective } from './fitPerspective';
-import { readExampleGltfGeometry, type ExampleGltf } from './readExampleGltf';
+import {addSelect, examplePanel} from './exampleControls';
+import {fitPerspective} from './fitPerspective';
 
 const capacity = 2000;
 const blossomPalette = [0xf20587, 0xf2d479, 0xf2c879, 0xf2b077, 0xf24405];
 const scaleCurve = (age: number) => 1 - (1 - Math.min(age, 1 - age) * 2) ** 3;
 
 export async function createExample(canvas: HTMLCanvasElement) {
-    const response = await fetch(flowerUrl);
-    if (!response.ok) throw new Error('Could not load Flower.glb.');
-    const bytes = await response.arrayBuffer();
-    const header = new DataView(bytes);
-    const jsonLength = header.getUint32(12, true);
-    const gltf: ExampleGltf = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength)));
+    const gltf = await loadGltf(flowerUrl);
     const transform = new Matrix4().makeRotationX(Math.PI).multiply(new Matrix4().makeScale(7, 7, 7));
     const makePart = (name: string, material: MeshLambertMaterial) => {
-        const index = gltf.meshes.findIndex(mesh => mesh.name === name);
-        const geometry = readExampleGltfGeometry(gltf, bytes, index, 28 + jsonLength).applyMatrix4(transform);
+        const geometry = (gltf.scene.getObjectByName(name) as Mesh).geometry.clone().applyMatrix4(transform);
         const mesh = new InstancedMesh(geometry, material, capacity);
         mesh.boundingSphere = new Sphere(new Vector3(), 20);
         mesh.instanceMatrix.setUsage(Usage.DynamicDraw);
         return mesh;
     };
-    const [r, g, b] = gltf.materials[1].pbrMetallicRoughness.baseColorFactor!;
-    const stem = makePart('Stem', new MeshLambertMaterial(new Color(r, g, b)));
+    const color = (gltf.loadMaterial(1) as MeshStandardMaterial).color;
+    const stem = makePart('Stem', new MeshLambertMaterial(color));
     const blossom = makePart('Blossom', new MeshLambertMaterial());
     for (let i = 0; i < capacity; i++) {
         blossom.setColorAt(i, Color.fromHex(blossomPalette[Math.floor(Math.random() * blossomPalette.length)]));

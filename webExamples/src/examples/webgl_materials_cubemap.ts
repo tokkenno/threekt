@@ -1,7 +1,7 @@
-import { Mesh } from 'threekt';
-import { OBJLoader } from 'threekt/loaders';
+import {Mesh} from 'threekt';
+import {OBJLoader} from 'threekt/loaders-wavefront';
 import walt from './assets/walt/WaltHead.obj?url';
-import { createCubemapModels } from './createCubemapModels';
+import {createCubemapModels} from './createCubemapModels';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const response = await fetch(walt);

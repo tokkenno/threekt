@@ -1,25 +1,25 @@
 import {BoxGeometry, CatmullRomCurve3} from 'threekt/geometry';
 import {
-    BufferGeometry,
-    Color,
-    ColorSpace,
-    Float32BufferAttribute,
-    InstancedBufferAttribute,
-    InstancedMesh,
-    LineBasicMaterial,
-    LineLoop,
-    Mesh,
-    MeshBasicMaterial,
-    PerspectiveCamera,
-    Scene,
-    Uint8DataTexture,
-    Uniform,
-    Uniforms,
+  BufferGeometry,
+  Color,
+  ColorSpace,
+  Float32BufferAttribute,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  LineBasicMaterial,
+  LineLoop,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+  Uint8DataTexture,
+  Uniform,
+  Uniforms,
 } from 'threekt';
 import {Vector3} from 'threekt/math';
 import {DomInputSurface, OrbitControls} from 'threekt/controls';
 import {ShaderMaterial, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
-import {FontLoader, TextGeometry} from 'threekt/loaders';
+import {FontLoader, TextGeometry} from 'threekt/loaders-fonts';
 import fontUrl from './assets/fonts/helvetiker_regular.typeface.json?url';
 import {dragMeshes} from './dragMeshes';
 import {fitPerspective} from './fitPerspective';

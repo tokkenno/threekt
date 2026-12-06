@@ -1,18 +1,28 @@
 import {
-    AmbientLight, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera,
-    Raycaster, Scene, Uniform, Uniforms,
+  AmbientLight,
+  Color,
+  DirectionalLight,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Raycaster,
+  Scene,
+  Uniform,
+  Uniforms,
 } from 'threekt';
-import { Vector2 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { PlaneGeometry, SphereGeometry, TorusGeometry } from 'threekt/geometry';
-import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
-import { OBJLoader } from 'threekt/loaders';
+import {Vector2} from 'threekt/math';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {PlaneGeometry, SphereGeometry, TorusGeometry} from 'threekt/geometry';
+import {WebGL2Context, WebGLRenderer, WebGLRenderTarget} from 'threekt/render-gl';
+import {OBJLoader} from 'threekt/loaders-wavefront';
 import treeUrl from './assets/tree.obj?url';
-import { addSliders } from './addSliders';
-import { addToggle, examplePanel } from './exampleControls';
-import { fitPerspective } from './fitPerspective';
-import { encodeSrgb, fullscreenPass } from './fullscreenPass';
-import { setPointer } from './raycastPointer';
+import {addSliders} from './addSliders';
+import {addToggle, examplePanel} from './exampleControls';
+import {fitPerspective} from './fitPerspective';
+import {encodeSrgb, fullscreenPass} from './fullscreenPass';
+import {setPointer} from './raycastPointer';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const response = await fetch(treeUrl);

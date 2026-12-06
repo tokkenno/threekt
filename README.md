@@ -36,7 +36,19 @@ To build the examples for production, run `npm run build`.
 | Scene and mesh exporters | `:engine:exporters` | `threekt/exporters` |
 | Procedural geometries, curves and shapes | `:engine:geometry` | `threekt/geometry` |
 | Scene and camera visualization helpers | `:engine:helpers` | `threekt/helpers` |
-| File format loaders and text geometry | `:engine:loaders` | `threekt/loaders` |
+| glTF and Draco assets | `:engine:loaders:gltf` | `threekt/loaders-gltf` |
+| Wavefront OBJ and MTL | `:engine:loaders:wavefront` | `threekt/loaders-wavefront` |
+| 3MF models and assemblies | `:engine:loaders:3mf` | `threekt/loaders-3mf` |
+| PLY geometry | `:engine:loaders:ply` | `threekt/loaders-ply` |
+| STL geometry | `:engine:loaders:stl` | `threekt/loaders-stl` |
+| PCD and XYZ point clouds | `:engine:loaders:pointcloud` | `threekt/loaders-pointcloud` |
+| BVH and MDD motion data | `:engine:loaders:animation` | `threekt/loaders-animation` |
+| Typeface fonts and text geometry | `:engine:loaders:fonts` | `threekt/loaders-fonts` |
+| Radiance HDR and TGA loaders | `:engine:loaders:textures` | `threekt/loaders-textures` |
+| PDB molecular structures | `:engine:loaders:pdb` | `threekt/loaders-pdb` |
+| G-code toolpaths | `:engine:loaders:gcode` | `threekt/loaders-gcode` |
+| MagicaVoxel VOX models | `:engine:loaders:vox` | `threekt/loaders-vox` |
+| Image decoding and texture utilities | `:engine:textures` | `threekt/textures` |
 | Audio and its browser adapter | `:engine:audio` | `threekt/audio` |
 | Keyframe animation, clips and the animation mixer | `:engine:animation` | `threekt/animation` |
 | JSON serialization | `:engine:serializers:json` | `threekt/serializers-json` |

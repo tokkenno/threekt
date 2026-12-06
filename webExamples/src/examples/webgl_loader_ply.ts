@@ -1,13 +1,20 @@
 import {
-    Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
+  Color,
+  DirectionalLight,
+  Fog,
+  HemisphereLight,
+  Mesh,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  Scene,
 } from 'threekt';
-import { Vector3 } from 'threekt/math';
-import { PlaneGeometry } from 'threekt/geometry';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { PLYLoader } from 'threekt/loaders';
+import {Vector3} from 'threekt/math';
+import {PlaneGeometry} from 'threekt/geometry';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {PLYLoader} from 'threekt/loaders-ply';
 import dolphins from './assets/ply/dolphins.ply?url';
 import lucy from './assets/ply/Lucy100k.ply?url';
-import { fitPerspective } from './fitPerspective';
+import {fitPerspective} from './fitPerspective';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const loader = new PLYLoader();

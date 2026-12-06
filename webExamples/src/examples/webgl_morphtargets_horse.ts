@@ -1,11 +1,10 @@
-import {Color, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene} from 'threekt';
+import {loadGltf} from './loadGltf';
+import {Color, DirectionalLight, PerspectiveCamera, Scene} from 'threekt';
 import {AnimationMixer} from 'threekt/animation';
 import {Vector3} from 'threekt/math';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import horseUrl from './assets/horse/Horse.glb?url';
-import {loadExampleGlb} from './exampleGlb';
 import {fitPerspective} from './fitPerspective';
-import {type ExampleGltfWithAnimations, readExampleGltfAnimation, readExampleGltfGeometry} from './readExampleGltf';
 
 const radius = 600;
 // degToRad() is not exported to JavaScript.
@@ -26,21 +25,13 @@ export async function createExample(canvas: HTMLCanvasElement) {
     light2.position.set(-1, -1, -1).normalize();
     scene.add(light2);
 
-    // Stands in for GLTFLoader: the GLB holds one node with a vertex-colored, morph-targeted mesh and one weights clip.
-    const { json, buffer, start } = await loadExampleGlb<ExampleGltfWithAnimations>(horseUrl);
-    const node = json.nodes[0];
-    const pbr = json.materials[json.meshes[node.mesh].primitives[0].material ?? 0].pbrMetallicRoughness;
-    const material = new MeshStandardMaterial();
-    material.metalness = pbr.metallicFactor ?? 1;
-    material.roughness = pbr.roughnessFactor ?? 1;
-    material.vertexColors = true;
-    const mesh = new Mesh(readExampleGltfGeometry(json, buffer, node.mesh, start), material);
-    mesh.scale.set(1.5, 1.5, 1.5);
+    const gltf = await loadGltf(horseUrl);
+    const [clip] = gltf.animations;
+    const mesh = gltf.scene.children.asJsReadonlyArrayView()[0];
+    mesh.scale.setScalar(1.5);
     scene.add(mesh);
 
     const mixer = new AnimationMixer(mesh);
-    // The node is unnamed, so its track targets the mesh by uuid, as upstream GLTFLoader does.
-    const clip = readExampleGltfAnimation(json, buffer, 0, () => mesh.uuid, start);
     mixer.clipAction(clip).setDuration(1).play();
 
     const renderer = new WebGLRenderer(new WebGL2Context(canvas));

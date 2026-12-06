@@ -1,13 +1,13 @@
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { PerspectiveCamera, Points, PointsMaterial, Scene } from 'threekt';
-import { Euler, Vector3 } from 'threekt/math';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { PCDLoader } from 'threekt/loaders';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {PerspectiveCamera, Points, PointsMaterial, Scene} from 'threekt';
+import {Euler, Vector3} from 'threekt/math';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {PCDLoader} from 'threekt/loaders-pointcloud';
 import asciiUrl from './assets/pcd/simple.pcd?url';
 import binaryUrl from './assets/pcd/Zaghetto.pcd?url';
 import binary64Url from './assets/pcd/Zaghetto_8bit.pcd?url';
 import compressedUrl from './assets/pcd/pcl_logo.pcd?url';
-import { fitPerspective } from './fitPerspective';
+import {fitPerspective} from './fitPerspective';
 
 const files = [
     ['ASCII · simple.pcd', asciiUrl], ['Binario · Zaghetto.pcd', binaryUrl],

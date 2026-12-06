@@ -3,16 +3,7 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
-import org.gradle.api.tasks.CacheableTask
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
-import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.Nested
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.*
 import java.io.File
 
 /**
@@ -58,9 +49,13 @@ abstract class SplitTypeScriptDeclarations : DefaultTask() {
     @TaskAction
     fun split() {
         val exporters = mutableMapOf<String, MutableSet<String>>()
+        val engineModuleNames = engineModules.get().mapTo(mutableSetOf()) { it.name.get() }
         modulesDirectory.get().asFile.listFiles { file -> file.name.endsWith(".mjs") }!!.sorted().forEach { file ->
+            val module = file.name.removeSuffix(".mjs")
+            // Incremental Kotlin links can leave files from removed engine modules in the distribution.
+            if (module.startsWith("threekt-") && module !in engineModuleNames) return@forEach
             exportedNames(file.readText()).forEach {
-                exporters.getOrPut(it) { mutableSetOf() } += file.name.removeSuffix(".mjs")
+                exporters.getOrPut(it) { mutableSetOf() } += module
             }
         }
         val interfacePattern = Regex("""^\s*(?:(?:public|actual|expect|external|sealed|fun)\s+)*interface\s+(\w+)""", RegexOption.MULTILINE)

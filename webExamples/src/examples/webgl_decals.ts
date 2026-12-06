@@ -1,23 +1,35 @@
+import {loadGltf} from './loadGltf';
 import {
-    AmbientLight, BufferGeometry, Color, ColorSpace, DirectionalLight, Float32BufferAttribute, Line, LineBasicMaterial,
-    Mesh, MeshNormalMaterial, MeshPhongMaterial, PerspectiveCamera, Raycaster, Scene, type Texture,
+  AmbientLight,
+  BufferGeometry,
+  Color,
+  ColorSpace,
+  DirectionalLight,
+  Float32BufferAttribute,
+  Line,
+  LineBasicMaterial,
+  Mesh,
+  MeshNormalMaterial,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  Raycaster,
+  Scene,
+  type Texture,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { BoxGeometry, DecalGeometry } from 'threekt/geometry';
-import { Euler, Matrix3, Vector2, Vector3 } from 'threekt/math';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {BoxGeometry, DecalGeometry} from 'threekt/geometry';
+import {Euler, Matrix3, Vector2, Vector3} from 'threekt/math';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import headUrl from './assets/lee-perry-smith/LeePerrySmith.glb?url';
 import normalUrl from './assets/lee-perry-smith/Infinite-Level_02_Tangent_SmoothUV.jpg?url';
 import diffuseUrl from './assets/lee-perry-smith/Map-COL.jpg?url';
 import specularUrl from './assets/lee-perry-smith/Map-SPEC.jpg?url';
 import decalDiffuseUrl from './assets/decal/decal-diffuse.png?url';
 import decalNormalUrl from './assets/decal/decal-normal.jpg?url';
-import { addRange, addToggle, examplePanel } from './exampleControls';
-import { loadExampleGlb } from './exampleGlb';
-import { fitPerspective } from './fitPerspective';
-import { loadImageTexture } from './loadImageTexture';
-import { setPointer } from './raycastPointer';
-import { readExampleGltfGeometry } from './readExampleGltf';
+import {addRange, addToggle, examplePanel} from './exampleControls';
+import {fitPerspective} from './fitPerspective';
+import {loadImageTexture} from './loadImageTexture';
+import {setPointer} from './raycastPointer';
 
 /**
  * Port of `webgl_decals`: clicking the Lee Perry-Smith head projects a randomly rotated and scaled decal with
@@ -30,7 +42,7 @@ import { readExampleGltfGeometry } from './readExampleGltf';
  */
 export async function createExample(canvas: HTMLCanvasElement) {
     const [glb, map, specularMap, normalMap, decalDiffuse, decalNormal] = await Promise.all([
-        loadExampleGlb(headUrl),
+        loadGltf(headUrl),
         ...[diffuseUrl, specularUrl, normalUrl, decalDiffuseUrl, decalNormalUrl].map(loadImageTexture),
     ] as const);
     // Color maps are sRGB (the Texture default); data maps are not.
@@ -68,7 +80,7 @@ export async function createExample(canvas: HTMLCanvasElement) {
     headMaterial.specularMap = specularMap;
     headMaterial.normalMap = normalMap;
     headMaterial.shininess = 25;
-    const mesh = new Mesh(readExampleGltfGeometry(glb.json, glb.buffer, 0, glb.start), headMaterial);
+    const mesh = new Mesh(glb.loadGeometry(0), headMaterial);
     scene.add(mesh);
     mesh.scale.multiplyScalar(10);
     mesh.updateMatrixWorld();

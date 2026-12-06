@@ -185,6 +185,12 @@ abstract class KeyframeTrack(
             val stride = getValueSize()
             this.times = times.copyOfRange(from, to)
             this.values = values.copyOfRange(from * stride, to * stride)
+            settings?.let { tangents ->
+                val first = from * stride * 2
+                val last = to * stride * 2
+                if (tangents.inTangents.size >= last) tangents.inTangents = tangents.inTangents.copyOfRange(first, last)
+                if (tangents.outTangents.size >= last) tangents.outTangents = tangents.outTangents.copyOfRange(first, last)
+            }
         }
         return this
     }
@@ -233,6 +239,7 @@ abstract class KeyframeTrack(
      * the same time. The arrays are replaced, because they may be shared with other tracks. Returns this track.
      */
     fun optimize(): KeyframeTrack {
+        if (interpolation == Interpolation.Bezier && settings != null) return this
         // (0,0,0,0,1,1,1,0,0,0,0,0,0,0) --> (0,0,1,1,0,0)
         val times = times.copyOf()
         val values = values.copyOf()

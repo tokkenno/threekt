@@ -5,8 +5,8 @@ import com.aitorgf.threekt.controls.InputSurface
 import com.aitorgf.threekt.controls.OrbitControls
 import com.aitorgf.threekt.lights.AmbientLight
 import com.aitorgf.threekt.lights.DirectionalLight
-import com.aitorgf.threekt.loaders.MTLLoader
-import com.aitorgf.threekt.loaders.OBJLoader
+import com.aitorgf.threekt.loaders.wavefront.MTLLoader
+import com.aitorgf.threekt.loaders.wavefront.OBJLoader
 import com.aitorgf.threekt.render.gl.WebGLRenderer
 import com.aitorgf.threekt.render.gl.webgl.GLContext
 import com.aitorgf.threekt.scenes.Scene

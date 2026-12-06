@@ -3,7 +3,7 @@ import {BoxGeometry} from 'threekt/geometry';
 import {Mesh, MeshNormalMaterial, PerspectiveCamera, Scene} from 'threekt';
 import {Vector3} from 'threekt/math';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
-import {MDDLoader} from 'threekt/loaders';
+import {MDDLoader} from 'threekt/loaders-animation';
 import mdd from './assets/mdd/cube.mdd?url';
 import {fitPerspective} from './fitPerspective';
 

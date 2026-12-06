@@ -1,15 +1,15 @@
-import { Color, Mesh, OrthographicCamera, PerspectiveCamera, Scene, Side } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { OBJLoader } from 'threekt/loaders';
+import {Color, Mesh, OrthographicCamera, PerspectiveCamera, Scene, Side} from 'threekt';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {OBJLoader} from 'threekt/loaders-wavefront';
 import objectUrl from './assets/ninja/ninjaHead_Low.obj?url';
 import normalUrl from './assets/ninja/normal.png?url';
 import aoUrl from './assets/ninja/ao.jpg?url';
 import displacementUrl from './assets/ninja/displacement.jpg?url';
-import { addSliders } from './addSliders';
-import { addSelect, examplePanel } from './exampleControls';
-import { exampleMappedMaterial } from './exampleMappedMaterial';
-import { loadImageTexture } from './loadImageTexture';
+import {addSliders} from './addSliders';
+import {addSelect, examplePanel} from './exampleControls';
+import {exampleMappedMaterial} from './exampleMappedMaterial';
+import {loadImageTexture} from './loadImageTexture';
 
 export async function createNinjaMaterialExample(canvas: HTMLCanvasElement, channels: boolean) {
     const [response, normal, occlusion, displacement] = await Promise.all([

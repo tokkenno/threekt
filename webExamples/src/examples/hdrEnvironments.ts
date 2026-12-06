@@ -1,6 +1,6 @@
 import {CubeTexture, Mesh, type Scene, Side, type Texture, TextureMapping, Uniform, Uniforms} from 'threekt';
 import {SphereGeometry} from 'threekt/geometry';
-import {HDRLoader} from 'threekt/loaders';
+import {HDRLoader} from 'threekt/loaders-textures';
 import {ShaderMaterial} from 'threekt/render-gl';
 import {cubeFaces, cubeLookup, loadExampleCubeMap} from './exampleCubeMap';
 import {encodeSrgb} from './fullscreenPass';

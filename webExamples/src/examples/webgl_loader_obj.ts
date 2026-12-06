@@ -1,14 +1,14 @@
-import { AmbientLight, Color, DirectionalLight, PerspectiveCamera, Scene } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { MTLLoader, OBJLoader } from 'threekt/loaders';
+import {AmbientLight, Color, DirectionalLight, PerspectiveCamera, Scene} from 'threekt';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {MTLLoader, OBJLoader} from 'threekt/loaders-wavefront';
 import materialsUrl from './assets/male02/male02.mtl?url';
 import texture01Url from './assets/male02/01_-_Default1noCulling.JPG?url';
 import texture02Url from './assets/male02/orig_02_-_Defaul1noCulling.JPG?url';
 import textureMaleUrl from './assets/male02/male-02-1noCulling.JPG?url';
 import modelUrl from './assets/male02/male02.obj?url';
-import { fitPerspective } from './fitPerspective';
-import { loadImageTexture } from './loadImageTexture';
+import {fitPerspective} from './fitPerspective';
+import {loadImageTexture} from './loadImageTexture';
 
 const textureUrls = new Map([
     ['01_-_Default1noCulling.JPG', texture01Url],

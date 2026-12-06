@@ -1,25 +1,31 @@
+import {loadGltf} from './loadGltf';
 import {
-    AmbientLight, Color, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight, Points, PointsMaterial, Scene,
+  AmbientLight,
+  Color,
+  Mesh,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  PointLight,
+  Points,
+  PointsMaterial,
+  Scene,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import modelUrl from './assets/morph-sphere/AnimatedMorphSphere.gltf?url';
 import bufferUrl from './assets/morph-sphere/AnimatedMorphSphere.bin?url';
 import discUrl from './assets/disc.png';
-import { fitPerspective } from './fitPerspective';
-import { loadImageTexture } from './loadImageTexture';
-import { readExampleGltfGeometry, type ExampleGltf } from './readExampleGltf';
+import {fitPerspective} from './fitPerspective';
+import {loadImageTexture} from './loadImageTexture';
 
 export async function createExample(canvas: HTMLCanvasElement) {
-    const [model, buffer, disc] = await Promise.all([fetch(modelUrl), fetch(bufferUrl), loadImageTexture(discUrl)]);
-    if (!model.ok || !buffer.ok) throw new Error('Could not load AnimatedMorphSphere.');
-    const document: ExampleGltf = await model.json();
-    const node = document.nodes.find(node => node.name === 'AnimatedMorphSphere')!;
-    const geometry = readExampleGltfGeometry(document, await buffer.arrayBuffer(), node.mesh);
+    const [gltf, disc] = await Promise.all([loadGltf(modelUrl, () => bufferUrl), loadImageTexture(discUrl)]);
+    const source = gltf.scene.getObjectByName('AnimatedMorphSphere') as Mesh;
+    const geometry = source.geometry;
     const mesh = new Mesh(geometry, new MeshPhongMaterial());
-    mesh.quaternion.set(...node.rotation);
+    mesh.quaternion.copyFrom(source.quaternion);
     mesh.rotation.z = Math.PI / 2;
-    mesh.scale.set(...node.scale);
+    mesh.scale.copyFrom(source.scale);
 
     const material = new PointsMaterial();
     material.size = 10;

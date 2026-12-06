@@ -1,8 +1,8 @@
 package com.aitorgf.threekt.exporters
 
 import com.aitorgf.threekt.geometries.BoxGeometry
-import com.aitorgf.threekt.loaders.OBJLoader
-import com.aitorgf.threekt.loaders.STLLoader
+import com.aitorgf.threekt.loaders.stl.STLLoader
+import com.aitorgf.threekt.loaders.wavefront.OBJLoader
 import com.aitorgf.threekt.objects.Group
 import com.aitorgf.threekt.objects.Mesh
 import kotlin.test.Test

@@ -3,6 +3,7 @@ package com.aitorgf.threekt.math.interpolants
 import com.aitorgf.threekt.math.Interpolant
 import com.aitorgf.threekt.math.MathUtils
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /**
  * Samples a cubic Bézier curve using per-component control points stored as time/value pairs in
@@ -11,6 +12,7 @@ import kotlin.math.abs
 class BezierInterpolant(
     parameterPositions: DoubleArray, sampleValues: DoubleArray, sampleSize: Int,
     resultBuffer: DoubleArray = DoubleArray(sampleSize),
+    private val normalizeQuaternion: Boolean = false,
 ) : Interpolant(parameterPositions, sampleValues, sampleSize, resultBuffer) {
     /** Incoming control points as consecutive time/value pairs for each sample component. */
     var inTangents: DoubleArray? = null
@@ -29,6 +31,12 @@ class BezierInterpolant(
             val s = solveParameter(t, t0, outgoing[outOffset], incoming[inOffset], t1)
             resultBuffer[index] = cubic(s, sampleValues[lower + index], outgoing[outOffset + 1],
                 incoming[inOffset + 1], sampleValues[upper + index])
+        }
+        if (normalizeQuaternion) {
+            for (offset in 0 until valueSize step 4) {
+                val length = sqrt((offset until offset + 4).sumOf { resultBuffer[it] * resultBuffer[it] })
+                if (length > 0) for (component in offset until offset + 4) resultBuffer[component] /= length
+            }
         }
         return resultBuffer
     }

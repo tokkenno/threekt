@@ -1,12 +1,12 @@
-import { Color, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Side, Uniform, Uniforms } from 'threekt';
-import { Vector3 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { SphereGeometry } from 'threekt/geometry';
-import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { FontLoader, TextGeometry } from 'threekt/loaders';
+import {Color, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Side, Uniform, Uniforms} from 'threekt';
+import {Vector3} from 'threekt/math';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {SphereGeometry} from 'threekt/geometry';
+import {ShaderMaterial, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {FontLoader, TextGeometry} from 'threekt/loaders-fonts';
 import fontUrl from './assets/fonts/gentilis_regular.typeface.json?url';
-import { fitPerspective } from './fitPerspective';
-import { encodeSrgb } from './fullscreenPass';
+import {fitPerspective} from './fitPerspective';
+import {encodeSrgb} from './fullscreenPass';
 
 const vertex = `
     varying vec3 vWorld, vNormal;

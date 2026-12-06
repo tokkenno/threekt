@@ -1,12 +1,12 @@
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { Group, LineSegments, PerspectiveCamera, Scene } from 'threekt';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { GCodeLoader } from 'threekt/loaders';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {Group, LineSegments, PerspectiveCamera, Scene} from 'threekt';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {GCodeLoader} from 'threekt/loaders-gcode';
 import benchy from './assets/gcode/benchy.gcode?url';
 import m82 from './assets/gcode/test_m82.gcode?url';
 import m83 from './assets/gcode/test_m83.gcode?url';
-import { addSelect, examplePanel } from './exampleControls';
-import { fitPerspective } from './fitPerspective';
+import {addSelect, examplePanel} from './exampleControls';
+import {fitPerspective} from './fitPerspective';
 
 const assets: Record<string, string> = { benchy, test_m82: m82, test_m83: m83 };
 

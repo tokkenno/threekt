@@ -12,7 +12,19 @@ val engineModules = mapOf(
     ":engine:exporters" to "threekt-exporters",
     ":engine:geometry" to "threekt-geometry",
     ":engine:helpers" to "threekt-helpers",
-    ":engine:loaders" to "threekt-loaders",
+    ":engine:loaders:gltf" to "threekt-loaders-gltf",
+    ":engine:loaders:wavefront" to "threekt-loaders-wavefront",
+    ":engine:loaders:3mf" to "threekt-loaders-3mf",
+    ":engine:loaders:ply" to "threekt-loaders-ply",
+    ":engine:loaders:stl" to "threekt-loaders-stl",
+    ":engine:loaders:pointcloud" to "threekt-loaders-pointcloud",
+    ":engine:loaders:animation" to "threekt-loaders-animation",
+    ":engine:loaders:fonts" to "threekt-loaders-fonts",
+    ":engine:loaders:textures" to "threekt-loaders-textures",
+    ":engine:loaders:pdb" to "threekt-loaders-pdb",
+    ":engine:loaders:gcode" to "threekt-loaders-gcode",
+    ":engine:loaders:vox" to "threekt-loaders-vox",
+    ":engine:textures" to "threekt-textures",
     ":engine:audio" to "threekt-audio",
     ":engine:animation" to "threekt-animation",
     ":engine:serializers:json" to "threekt-serializers-json",
@@ -76,16 +88,22 @@ fun registerNpmPackage(name: String, distribution: String, declarations: TaskPro
     description = "Assembles the npm package from the $distribution Kotlin/JS distribution."
     dependsOn("jsBrowser${distribution}LibraryDistribution")
     val sourceDir = layout.buildDirectory.dir("dist/js/${distribution.replaceFirstChar { it.lowercase() }}Library")
+    val modules = engineModules.values.toList()
     from(sourceDir) {
         include("*.mjs", "*.mjs.map")
-        exclude("threekt-npm.mjs", "threekt-npm.mjs.map")
+        exclude { entry ->
+            val module = entry.name.removeSuffix(".map").removeSuffix(".mjs")
+            module.startsWith("threekt-") && module !in modules
+        }
+    }
+    from(rootProject.layout.projectDirectory.dir("engine/loaders/gltf/src/jsMain/resources")) {
+        include("draco/**")
     }
     from(declarations)
     into(layout.buildDirectory.dir("packages/${distribution.lowercase()}"))
 
     // Same rule as the Kotlin/JS package.json: npm needs a semantic version.
     val packageVersion = project.version.toString().let { if (it == "unspecified") "0.0.0-unspecified" else it }
-    val modules = engineModules.values.toList()
     doLast {
         val exports = linkedMapOf<String, Any>(
             "." to mapOf("types" to "./threekt-core.d.mts", "default" to "./threekt-core.mjs"),

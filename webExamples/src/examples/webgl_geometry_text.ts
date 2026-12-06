@@ -1,13 +1,22 @@
 import {
-    Color, DirectionalLight, Fog, Group, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, PointLight,
-    Scene, type Material,
+  Color,
+  DirectionalLight,
+  Fog,
+  Group,
+  type Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  PointLight,
+  Scene,
 } from 'threekt';
-import { Euler, Vector3 } from 'threekt/math';
-import { PlaneGeometry } from 'threekt/geometry';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { FontLoader, TextGeometry, type Font } from 'threekt/loaders';
-import { examplePanel } from './exampleControls';
-import { fitPerspective } from './fitPerspective';
+import {Euler, Vector3} from 'threekt/math';
+import {PlaneGeometry} from 'threekt/geometry';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {type Font, FontLoader, TextGeometry} from 'threekt/loaders-fonts';
+import {examplePanel} from './exampleControls';
+import {fitPerspective} from './fitPerspective';
 
 const fontUrls = import.meta.glob('./assets/fonts/**/*.typeface.json', { query: '?url', import: 'default', eager: true }) as
     Record<string, string>;

@@ -1,13 +1,20 @@
 import {
-    AmbientLight, Color, DirectionalLight, ImageTexture, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
+  AmbientLight,
+  Color,
+  DirectionalLight,
+  ImageTexture,
+  Mesh,
+  MeshPhongMaterial,
+  PerspectiveCamera,
+  Scene,
 } from 'threekt';
-import { BoxGeometry } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
-import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
-import { TGALoader } from 'threekt/loaders';
+import {BoxGeometry} from 'threekt/geometry';
+import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
+import {TGALoader} from 'threekt/loaders-textures';
 import greyUrl from './assets/crate_grey8.tga?url';
 import colorUrl from './assets/crate_color8.tga?url';
-import { fitPerspective } from './fitPerspective';
+import {fitPerspective} from './fitPerspective';
 
 export async function createExample(canvas: HTMLCanvasElement) {
     const loader = new TGALoader();
