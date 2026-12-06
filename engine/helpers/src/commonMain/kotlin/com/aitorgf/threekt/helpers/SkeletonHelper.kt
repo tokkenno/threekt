@@ -27,7 +27,7 @@ import kotlin.js.JsExport
  * @param obj Usually a `SkinnedMesh`, but any object whose descendants include a hierarchy of [Bone]s works.
  */
 @JsExport
-class SkeletonHelper(obj: Object3D) : LineSegments(createGeometry(getBoneList(obj)), createMaterial()) {
+class SkeletonHelper(obj: Object3D) : LineSegments(BufferGeometry(), createMaterial()) {
     /** The object being visualized. */
     val root: Object3D = obj
 
@@ -35,6 +35,8 @@ class SkeletonHelper(obj: Object3D) : LineSegments(createGeometry(getBoneList(ob
     val bones: Array<Bone> = getBoneList(obj).toTypedArray()
 
     init {
+        setVertexAttributes(geometry, bones)
+
         matrixAutoUpdate = false
 
         // colors
@@ -111,10 +113,13 @@ class SkeletonHelper(obj: Object3D) : LineSegments(createGeometry(getBoneList(ob
             return boneList
         }
 
-        /** Two vertices per bone with a bone parent, positioned by [updateMatrixWorld] and colored by [setColors]. */
-        fun createGeometry(bones: List<Bone>): BufferGeometry {
+        /**
+         * Gives [geometry] two vertices per bone with a bone parent, positioned by [updateMatrixWorld] and colored
+         * by [setColors]. Runs after construction so that the bone list is collected only once.
+         */
+        fun setVertexAttributes(geometry: BufferGeometry, bones: Array<Bone>) {
             val count = bones.count { it.parent is Bone } * 2
-            return BufferGeometry()
+            geometry
                 .setAttribute("position", Float32BufferAttribute(FloatArray(count * 3), 3))
                 .setAttribute("color", Float32BufferAttribute(FloatArray(count * 3), 3))
         }

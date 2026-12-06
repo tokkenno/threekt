@@ -134,6 +134,12 @@ class BVHLoader {
         val keyframe = Keyframe(frameTime)
         bone.frames.add(keyframe)
 
+        val quat = Quaternion()
+
+        val vx = Vector3(1.0, 0.0, 0.0)
+        val vy = Vector3(0.0, 1.0, 0.0)
+        val vz = Vector3(0.0, 0.0, 1.0)
+
         // parse values for each channel in node
         for (channel in bone.channels) {
             when (channel) {
@@ -264,18 +270,17 @@ class BVHLoader {
 
     private companion object {
         private val whitespace = Regex("\\s+")
-
-        private val quat = Quaternion()
-        private val vx = Vector3(1.0, 0.0, 0.0)
-        private val vy = Vector3(0.0, 1.0, 0.0)
-        private val vz = Vector3(0.0, 0.0, 1.0)
+        private val leadingInteger = Regex("^[+-]?\\d+")
 
         fun split(line: String): List<String> = line.split(whitespace)
 
         /** Like JavaScript's `parseFloat`: NaN when the token is missing or not a number. */
         fun parseFloat(token: String?): Double = token?.trim()?.toDoubleOrNull() ?: Double.NaN
 
-        /** Like JavaScript's `parseInt` for the integer tokens of BVH: null when the token is not an integer. */
-        fun parseInt(token: String): Int? = token.trim().toIntOrNull()
+        /**
+         * Like JavaScript's `parseInt` in base 10: reads the leading integer of the token, so `"2.0"` gives 2,
+         * and returns null (JavaScript's NaN) when the token does not start with one.
+         */
+        fun parseInt(token: String): Int? = leadingInteger.find(token.trim())?.value?.toIntOrNull()
     }
 }

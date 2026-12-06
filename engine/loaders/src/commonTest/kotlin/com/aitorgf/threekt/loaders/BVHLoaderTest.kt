@@ -78,6 +78,35 @@ class BVHLoaderTest {
     }
 
     @Test
+    fun composesRotationChannelsInFileOrder() {
+        val single = """
+            HIERARCHY
+            ROOT Hips
+            {
+            	OFFSET 0 0 0
+            	CHANNELS 3 Zrotation Xrotation Yrotation
+            	End Site
+            	{
+            		OFFSET 0 1 0
+            	}
+            }
+            MOTION
+            Frames: 1
+            Frame Time: 0.5
+            90 90 0
+        """.trimIndent()
+        // q = qz(90) * qx(90) = (0.5, 0.5, 0.5, 0.5); the reverse order qx(90) * qz(90) would give y = -0.5
+        val q = BVHLoader().parse(single).clip.tracks[1].values
+        listOf(0.5, 0.5, 0.5, 0.5).forEachIndexed { i, v -> assertClose(v, q[i]) }
+    }
+
+    @Test
+    fun readsTheLeadingIntegerOfTheFrameCount() {
+        val clip = BVHLoader().parse(bvh.replace("Frames: 2", "Frames: 2.0")).clip
+        assertEquals(listOf(0.0, 0.5), clip.tracks[0].times.toList())
+    }
+
+    @Test
     fun omitsDisabledTracks() {
         val loader = BVHLoader()
         loader.animateBonePositions = false
