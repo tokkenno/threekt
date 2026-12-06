@@ -1,4 +1,5 @@
 import {BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute} from 'threekt';
+import {AnimationClip, Interpolation, NumberKeyframeTrack} from 'threekt/animation';
 
 // The bundled assets use float attributes and 16- or 32-bit indices in one buffer.
 export type ExampleGltf = {
@@ -12,7 +13,7 @@ export type ExampleGltf = {
     }[] }[];
     nodes: { mesh: number; name: string; rotation: [number, number, number, number]; scale: [number, number, number];
         children?: number[]; matrix?: number[]; translation?: [number, number, number] }[];
-    materials: { pbrMetallicRoughness: { baseColorFactor?: [number, number, number, number] };
+    materials: { pbrMetallicRoughness: { baseColorFactor?: [number, number, number, number]; metallicFactor?: number; roughnessFactor?: number };
         doubleSided?: boolean; alphaMode?: string; emissiveFactor?: [number, number, number] }[];
 };
 
@@ -57,4 +58,52 @@ export function readExampleGltfGeometry(document: ExampleGltf, binary: ArrayBuff
         }
     }
     return geometry;
+}
+
+/** A glTF `animations` entry. Only `weights` channels with float accessors are read by {@link readExampleGltfAnimation}. */
+export type ExampleGltfAnimation = {
+    name?: string;
+    samplers: { input: number; output: number; interpolation?: 'LINEAR' | 'STEP' | 'CUBICSPLINE' }[];
+    channels: { sampler: number; target: { node?: number; path: 'translation' | 'rotation' | 'scale' | 'weights' } }[];
+};
+
+export type ExampleGltfWithAnimations = ExampleGltf & { animations?: ExampleGltfAnimation[] };
+
+/**
+ * Reads glTF animation [animationIndex] into an {@link AnimationClip}, as upstream `GLTFLoader.loadAnimation()` does
+ * for morph target weights: each `weights` channel becomes a `NumberKeyframeTrack` on
+ * `<targetName>.morphTargetInfluences` whose values hold one influence per morph target and keyframe.
+ * `targetName(node)` returns the name or uuid of the object created for that node, so that `PropertyBinding` can find it.
+ * The clip duration is computed from the tracks.
+ *
+ * Channels without a target node are skipped.
+ *
+ * @throws Error for channels that animate other paths, non-float accessors or `CUBICSPLINE` samplers, which the
+ * bundled assets do not use.
+ */
+export function readExampleGltfAnimation(document: ExampleGltfWithAnimations, binary: ArrayBuffer, animationIndex: number,
+                                         targetName: (node: number) => string, start = 0) {
+    const animation = document.animations?.[animationIndex];
+    if (!animation) throw new Error(`The glTF has no animation ${animationIndex}.`);
+    const readScalars = (index: number) => {
+        const accessor = document.accessors[index];
+        if (accessor.type !== 'SCALAR' || accessor.componentType !== 5126) throw new Error('Expected a glTF float SCALAR accessor.');
+        const view = document.bufferViews[accessor.bufferView];
+        const offset = start + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+        // Keyframe tracks store doubles, so widen the float accessor into a copy.
+        return Float64Array.from(new Float32Array(binary, offset, accessor.count));
+    };
+    const tracks: NumberKeyframeTrack[] = [];
+    for (const channel of animation.channels) {
+        const sampler = animation.samplers[channel.sampler];
+        // Upstream GLTFLoader skips channels without a target node (for example, those of unsupported extensions).
+        if (channel.target.node === undefined) continue;
+        if (channel.target.path !== 'weights') throw new Error(`Unsupported glTF animation path "${channel.target.path}".`);
+        if (sampler.interpolation === 'CUBICSPLINE') throw new Error('Unsupported glTF CUBICSPLINE interpolation.');
+        const interpolation = sampler.interpolation === 'STEP' ? Interpolation.Discrete : Interpolation.Linear;
+        tracks.push(new NumberKeyframeTrack(`${targetName(channel.target.node)}.morphTargetInfluences`,
+            readScalars(sampler.input), readScalars(sampler.output), interpolation));
+    }
+    // An empty name also falls back to the index, as upstream does.
+    return new AnimationClip(animation.name || `animation_${animationIndex}`, -1, tracks);
 }
