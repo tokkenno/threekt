@@ -1,4 +1,5 @@
 import {BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute} from 'threekt';
+import {AnimationClip, Interpolation, NumberKeyframeTrack} from 'threekt/animation';
 
 // The bundled assets use float attributes and 16- or 32-bit indices in one buffer.
 export type ExampleGltf = {
@@ -57,4 +58,50 @@ export function readExampleGltfGeometry(document: ExampleGltf, binary: ArrayBuff
         }
     }
     return geometry;
+}
+
+/** A glTF `animations` entry. Only `weights` channels with float accessors are read by {@link readExampleGltfAnimation}. */
+export type ExampleGltfAnimation = {
+    name?: string;
+    samplers: { input: number; output: number; interpolation?: 'LINEAR' | 'STEP' | 'CUBICSPLINE' }[];
+    channels: { sampler: number; target: { node?: number; path: 'translation' | 'rotation' | 'scale' | 'weights' } }[];
+};
+
+export type ExampleGltfWithAnimations = ExampleGltf & { animations?: ExampleGltfAnimation[] };
+
+/**
+ * Reads glTF animation [animationIndex] into an {@link AnimationClip}, as upstream `GLTFLoader.loadAnimation()` does
+ * for morph target weights: each `weights` channel becomes a `NumberKeyframeTrack` on
+ * `<targetName>.morphTargetInfluences` whose values hold one influence per morph target and keyframe.
+ * `targetName(node)` returns the name or uuid of the object created for that node, so that `PropertyBinding` can find it.
+ * The clip duration is computed from the tracks.
+ *
+ * @throws Error for channels that animate other paths, non-float accessors or `CUBICSPLINE` samplers, which the
+ * bundled assets do not use.
+ */
+export function readExampleGltfAnimation(document: ExampleGltfWithAnimations, binary: ArrayBuffer, animationIndex: number,
+                                         targetName: (node: number) => string, start = 0) {
+    const animation = document.animations?.[animationIndex];
+    if (!animation) throw new Error(`The glTF has no animation ${animationIndex}.`);
+    const readScalars = (index: number) => {
+        const accessor = document.accessors[index];
+        if (accessor.type !== 'SCALAR' || accessor.componentType !== 5126) throw new Error('Expected a glTF float SCALAR accessor.');
+        const view = document.bufferViews[accessor.bufferView];
+        const offset = start + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+        // Copy through a DataView: animation data is not guaranteed to be 4-byte aligned within the binary chunk.
+        const source = new DataView(binary, offset, accessor.count * 4);
+        const values = new Float64Array(accessor.count);
+        for (let i = 0; i < accessor.count; i++) values[i] = source.getFloat32(i * 4, true);
+        return values;
+    };
+    const tracks = animation.channels.map(channel => {
+        const sampler = animation.samplers[channel.sampler];
+        if (channel.target.node === undefined) throw new Error('Expected a glTF animation channel with a target node.');
+        if (channel.target.path !== 'weights') throw new Error(`Unsupported glTF animation path "${channel.target.path}".`);
+        if (sampler.interpolation === 'CUBICSPLINE') throw new Error('Unsupported glTF CUBICSPLINE interpolation.');
+        const interpolation = sampler.interpolation === 'STEP' ? Interpolation.Discrete : Interpolation.Linear;
+        return new NumberKeyframeTrack(`${targetName(channel.target.node)}.morphTargetInfluences`,
+            readScalars(sampler.input), readScalars(sampler.output), interpolation);
+    });
+    return new AnimationClip(animation.name ?? `animation_${animationIndex}`, -1, tracks);
 }

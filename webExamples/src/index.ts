@@ -107,6 +107,7 @@ const examples = new Map<string, () => Promise<ExampleModule>>([
     ['webgl_geometry_colors_lookuptable', () => import('./examples/webgl_geometry_colors_lookuptable')],
     ['webgl_instancing_scatter', () => import('./examples/webgl_instancing_scatter')],
     ['webgl_morphtargets_sphere', () => import('./examples/webgl_morphtargets_sphere')],
+    ['webgl_morphtargets_horse', () => import('./examples/webgl_morphtargets_horse')],
     ['webgl_effects_ascii', () => import('./examples/webgl_effects_ascii')],
     ['webgl_effects_stereo', () => import('./examples/webgl_effects_stereo')],
     ['webgl_effects_anaglyph', () => import('./examples/webgl_effects_anaglyph')],
