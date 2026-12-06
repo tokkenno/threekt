@@ -17,8 +17,9 @@ class MaterialTest {
     }
 
     @Test
-    fun stencilAndPolygonOffsetDefaultsMatchThreeJs() {
+    fun colorWriteStencilAndPolygonOffsetDefaultsMatchThreeJs() {
         val material = MeshBasicMaterial()
+        assertTrue(material.colorWrite)
         assertFalse(material.stencilWrite)
         assertEquals(0xff, material.stencilWriteMask)
         assertEquals(StencilFunc.Always, material.stencilFunc)
@@ -33,8 +34,9 @@ class MaterialTest {
     }
 
     @Test
-    fun stencilAndPolygonOffsetSurviveSerialization() {
+    fun colorWriteStencilAndPolygonOffsetSurviveSerialization() {
         val material = MeshBasicMaterial().apply {
+            colorWrite = false
             stencilWrite = true
             stencilWriteMask = 0x0f
             stencilFunc = StencilFunc.NotEqual
@@ -49,6 +51,7 @@ class MaterialTest {
         }
         for (node in listOf(material.serialize(), SerializedNode.fromBinary(material.serialize().binary()))) {
             val restored = MeshBasicMaterial().apply { deserialize(node) }
+            assertFalse(restored.colorWrite)
             assertTrue(restored.stencilWrite)
             assertEquals(0x0f, restored.stencilWriteMask)
             assertEquals(StencilFunc.NotEqual, restored.stencilFunc)

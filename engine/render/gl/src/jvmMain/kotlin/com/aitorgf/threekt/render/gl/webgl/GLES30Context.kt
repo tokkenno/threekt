@@ -83,6 +83,8 @@ class GLES30Context(width: Int, height: Int) : GLContext {
     override fun clear(mask: Int) = GLES20.glClear(mask)
     override fun depthFunc(func: Int) = GLES20.glDepthFunc(func)
     override fun depthMask(flag: Boolean) = GLES20.glDepthMask(flag)
+    override fun colorMask(red: Boolean, green: Boolean, blue: Boolean, alpha: Boolean) =
+        GLES20.glColorMask(red, green, blue, alpha)
     override fun stencilFunc(func: Int, ref: Int, mask: Int) = GLES20.glStencilFunc(func, ref, mask)
     override fun stencilOp(fail: Int, zfail: Int, zpass: Int) = GLES20.glStencilOp(fail, zfail, zpass)
     override fun stencilMask(mask: Int) = GLES20.glStencilMask(mask)

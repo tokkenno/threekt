@@ -52,6 +52,9 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil:
     override fun clear(mask: Int) { gl.clear(mask) }
     override fun depthFunc(func: Int) { gl.depthFunc(func) }
     override fun depthMask(flag: Boolean) { gl.depthMask(flag) }
+    override fun colorMask(red: Boolean, green: Boolean, blue: Boolean, alpha: Boolean) {
+        gl.colorMask(red, green, blue, alpha)
+    }
     override fun stencilFunc(func: Int, ref: Int, mask: Int) { gl.stencilFunc(func, ref, mask) }
     override fun stencilOp(fail: Int, zfail: Int, zpass: Int) { gl.stencilOp(fail, zfail, zpass) }
     override fun stencilMask(mask: Int) { gl.stencilMask(mask) }

@@ -91,6 +91,12 @@ abstract class Material : EventDispatcher(), Serializable {
      */
     var vertexColors = false
 
+    /**
+     * Whether drawn fragments write their color. Turn it off, together with [renderOrder][com.aitorgf.threekt.core.Object3D.renderOrder],
+     * to draw invisible objects that still write depth or stencil and so occlude or mask later objects.
+     */
+    var colorWrite = true
+
     /** Bit mask applied to stencil values written by this material. */
     var stencilWriteMask = 0xff
 
@@ -151,6 +157,7 @@ abstract class Material : EventDispatcher(), Serializable {
             ValueNode("premultipliedAlpha", premultipliedAlpha),
             ValueNode("depthTest", depthTest),
             ValueNode("depthWrite", depthWrite),
+            ValueNode("colorWrite", colorWrite),
             ValueNode("alphaTest", alphaTest),
             ValueNode("alphaToCoverage", alphaToCoverage),
             ValueNode("wireframe", wireframe),
@@ -188,6 +195,7 @@ abstract class Material : EventDispatcher(), Serializable {
         premultipliedAlpha = o.read("premultipliedAlpha", premultipliedAlpha)
         depthTest = o.read("depthTest", depthTest)
         depthWrite = o.read("depthWrite", depthWrite)
+        colorWrite = o.read("colorWrite", colorWrite)
         alphaTest = o.read("alphaTest", alphaTest)
         alphaToCoverage = o.read("alphaToCoverage", alphaToCoverage)
         wireframe = o.read("wireframe", wireframe)

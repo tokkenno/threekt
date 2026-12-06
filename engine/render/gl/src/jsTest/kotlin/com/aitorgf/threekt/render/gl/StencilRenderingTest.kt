@@ -6,6 +6,7 @@ import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.materials.StencilFunc
 import com.aitorgf.threekt.materials.StencilOp
+import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
@@ -95,7 +96,7 @@ class StencilRenderingTest {
         renderer.clear()
         val scene = Scene()
         // DecrementWrap turns 0 into 255 on the left half; Equal 255 then passes only there.
-        scene.add(Mesh(leftHalf(), mask(0, StencilOp.DecrementWrap).apply { colorWrite(this) }))
+        scene.add(Mesh(leftHalf(), mask(0, StencilOp.DecrementWrap).apply { colorWrite = false }))
         renderer.render(scene, camera)
         val test = Scene().apply {
             add(Mesh(cover(), MeshBasicMaterial(0x0000ff).apply {
@@ -111,7 +112,7 @@ class StencilRenderingTest {
 
         // IncrementWrap turns 255 back into 0 on the left half and 0 into 1 on the right half.
         renderer.clear(color = true, depth = true, stencil = false)
-        renderer.render(Scene().apply { add(Mesh(cover(), mask(0, StencilOp.IncrementWrap).apply { colorWrite(this) })) }, camera)
+        renderer.render(Scene().apply { add(Mesh(cover(), mask(0, StencilOp.IncrementWrap).apply { colorWrite = false })) }, camera)
         (test.children[0] as Mesh).material.let { (it as MeshBasicMaterial).stencilRef = 1 }
         renderer.render(test, camera)
         assertNear(listOf(0, 0, 0, 255), read(gl, 8, 16))
@@ -122,7 +123,7 @@ class StencilRenderingTest {
     fun clearStencilResetsTheMask() = withRenderer { renderer, gl ->
         renderer.autoClear = false
         renderer.clear()
-        renderer.render(Scene().apply { add(Mesh(cover(), mask(1).apply { colorWrite(this) })) }, camera)
+        renderer.render(Scene().apply { add(Mesh(cover(), mask(1).apply { colorWrite = false })) }, camera)
         val test = Scene().apply {
             add(Mesh(cover(), MeshBasicMaterial(0x00ff00).apply {
                 stencilWrite = true
@@ -205,8 +206,57 @@ class StencilRenderingTest {
         assertNear(listOf(255, 0, 0, 255), read(gl, 16, 16))
     }
 
-    /** Hides the mask's color by drawing black, since Threekt has no `colorWrite` yet. */
-    private fun colorWrite(material: MeshBasicMaterial) {
-        material.color.setHex(0x000000)
+    @Test
+    fun colorWriteOffWritesStencilAndDepthButNotColor() = withRenderer { renderer, gl ->
+        renderer.autoClear = false
+        renderer.clear()
+        // An invisible occluder over the left half, nearer to the camera, that also marks the stencil.
+        val occluder = MeshBasicMaterial(0xff0000).apply {
+            colorWrite = false
+            stencilWrite = true
+            stencilRef = 1
+            stencilZPass = StencilOp.Replace
+        }
+        renderer.render(Scene().apply { add(Mesh(leftHalf(0.5f), occluder)) }, camera)
+        assertNear(listOf(0, 0, 0, 255), read(gl, 8, 16))
+
+        // A farther green quad is hidden by the occluder's depth on the left only.
+        renderer.render(Scene().apply { add(Mesh(cover(), MeshBasicMaterial(0x00ff00))) }, camera)
+        assertNear(listOf(0, 0, 0, 255), read(gl, 8, 16))
+        assertNear(listOf(0, 255, 0, 255), read(gl, 24, 16))
+
+        // The stencil was written too: a blue quad without depth test draws only where it equals 1.
+        renderer.render(Scene().apply {
+            add(Mesh(cover(), MeshBasicMaterial(0x0000ff).apply {
+                stencilWrite = true
+                stencilRef = 1
+                stencilFunc = StencilFunc.Equal
+                depthTest = false
+            }))
+        }, camera)
+        assertNear(listOf(0, 0, 255, 255), read(gl, 8, 16))
+        assertNear(listOf(0, 255, 0, 255), read(gl, 24, 16))
+    }
+
+    @Test
+    fun clearsRestoreColorWritesAfterAMaskedDraw() = withRenderer { renderer, gl ->
+        val mask = MeshBasicMaterial(0xff0000).apply { colorWrite = false }
+        val masked = Scene().apply { add(Mesh(cover(), mask)) }
+        renderer.setClearColor(Color(0x00ff00))
+        renderer.render(masked, camera)
+        assertNear(listOf(0, 255, 0, 255), read(gl, 16, 16))
+
+        // A manual clear after the masked draw must still write the new clear color.
+        renderer.setClearColor(Color(0x0000ff))
+        renderer.clear()
+        assertNear(listOf(0, 0, 255, 255), read(gl, 16, 16))
+
+        // So must the automatic clear of the next frame, and visible materials draw again.
+        renderer.setClearColor(Color(0xff00ff))
+        renderer.render(Scene(), camera)
+        assertNear(listOf(255, 0, 255, 255), read(gl, 16, 16))
+        mask.colorWrite = true
+        renderer.render(masked, camera)
+        assertNear(listOf(255, 0, 0, 255), read(gl, 16, 16))
     }
 }

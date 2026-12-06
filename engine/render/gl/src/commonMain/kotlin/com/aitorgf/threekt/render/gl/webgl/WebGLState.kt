@@ -3,15 +3,42 @@ package com.aitorgf.threekt.render.gl.webgl
 import com.aitorgf.threekt.materials.Material
 
 /**
- * Caches the stencil and polygon-offset state of a [GLContext], as the matching parts of Three.js
- * `WebGLState` do, so that per-draw material state only reaches the context when it changes.
+ * Caches the color mask, stencil and polygon-offset state of a [GLContext], as the matching parts of
+ * Three.js `WebGLState` do, so that per-draw material state only reaches the context when it changes.
  *
- * Deviation: Three.js `WebGLState` also caches capabilities, color and depth buffers, blending, culling,
- * bindings and the viewport. Threekt's renderer still applies those directly, so this class holds only
- * [stencilBuffer] and the polygon offset. Capabilities are enabled and disabled without caching, because
+ * Deviation: Three.js `WebGLState` also caches capabilities, the color clear value, the depth buffer,
+ * blending, culling, bindings and the viewport. Threekt's renderer still applies those directly, so this
+ * class holds only the color mask of [colorBuffer], [stencilBuffer] and the polygon offset. Capabilities are enabled and disabled without caching, because
  * other renderer passes save and restore them through the context.
  */
 internal class WebGLState(private val gl: GLContext) {
+    /** Color write mask, as the mask part of Three.js `ColorBuffer`. */
+    inner class ColorBuffer {
+        private var locked = false
+        private var currentColorMask: Boolean? = null
+
+        /** Enables or disables writes to all color components, unless the buffer is locked. */
+        fun setMask(colorMask: Boolean) {
+            if (currentColorMask != colorMask && !locked) {
+                gl.colorMask(colorMask, colorMask, colorMask, colorMask)
+                currentColorMask = colorMask
+            }
+        }
+
+        /** Prevents [setMask] from changing the state. */
+        fun setLocked(lock: Boolean) {
+            locked = lock
+        }
+
+        /** Forgets the cached mask, so the next call reaches the context. */
+        fun reset() {
+            locked = false
+            currentColorMask = null
+        }
+    }
+
+    val colorBuffer = ColorBuffer()
+
     /** Stencil test, write mask, comparison, operations and clear value, as Three.js `StencilBuffer`. */
     inner class StencilBuffer {
         private var locked = false
@@ -90,10 +117,12 @@ internal class WebGLState(private val gl: GLContext) {
     private var currentPolygonOffsetReversed: Boolean? = null
 
     /**
-     * Applies the stencil and polygon-offset settings of [material], as the corresponding part of Three.js
-     * `WebGLState.setMaterial`. [reversedDepth] negates the polygon offset for a reversed depth buffer.
+     * Applies the color mask, stencil and polygon-offset settings of [material], as the corresponding part
+     * of Three.js `WebGLState.setMaterial`. [reversedDepth] negates the polygon offset for a reversed depth
+     * buffer.
      */
     fun setMaterial(material: Material, reversedDepth: Boolean) {
+        colorBuffer.setMask(material.colorWrite)
         val stencilWrite = material.stencilWrite
         stencilBuffer.setTest(stencilWrite)
         if (stencilWrite) {
@@ -128,8 +157,12 @@ internal class WebGLState(private val gl: GLContext) {
         }
     }
 
-    /** Disables the stencil test and polygon offset and forgets the cached values, as Three.js `reset()`. */
+    /**
+     * Enables color writes, disables the stencil test and polygon offset and forgets the cached values, as
+     * Three.js `reset()`.
+     */
     fun reset() {
+        gl.colorMask(true, true, true, true)
         gl.disable(GL.STENCIL_TEST)
         gl.disable(GL.POLYGON_OFFSET_FILL)
         gl.stencilMask(-1)
@@ -137,6 +170,7 @@ internal class WebGLState(private val gl: GLContext) {
         gl.stencilOp(GL.KEEP, GL.KEEP, GL.KEEP)
         gl.clearStencil(0)
         gl.polygonOffset(0.0, 0.0)
+        colorBuffer.reset()
         stencilBuffer.reset()
         currentPolygonOffsetFactor = null
         currentPolygonOffsetUnits = null

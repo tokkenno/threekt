@@ -375,6 +375,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         if (color) {
             if (!linearOutput) outputColor.copyLinearToSRGB(clearColor) else outputColor.copy(clearColor)
             gl.clearColor(outputColor.r, outputColor.g, outputColor.b, clearAlpha)
+            state.colorBuffer.setMask(true)
             mask = mask or GL.COLOR_BUFFER_BIT
         }
         if (depth) {
@@ -400,6 +401,8 @@ class WebGLRenderer(context: GLContext) : Renderer {
     private fun clear(
         scene: Scene, colorOnly: Boolean = false, reversedDepth: Boolean = false, stencil: Boolean = false,
     ) {
+        // A previous material may have turned color writes off, as Three.js `WebGLBackground` assumes.
+        state.colorBuffer.setMask(true)
         val background = scene.background
         // Colors are stored in linear working space, while the drawing buffer holds sRGB values.
         if (background != null) {
@@ -476,6 +479,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         gl.disable(GL.STENCIL_TEST)
         gl.disable(GL.POLYGON_OFFSET_FILL)
         gl.depthMask(true)
+        state.colorBuffer.setMask(true)
     }
 
     private fun renderTransmission(scene: Scene, camera: Camera, width: Int, height: Int) {
@@ -555,7 +559,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 gl.clear(GL.DEPTH_BUFFER_BIT)
                 gl.depthFunc(GL.LEQUAL)
             }, finish = { target, views ->
-                if (shadowMap.type == ShadowMapType.VSM) vsm.render(target, views)
+                if (shadowMap.type == ShadowMapType.VSM) {
+                    state.colorBuffer.setMask(true)
+                    vsm.render(target, views)
+                }
             }) { view, shadowCamera, casters ->
                 gl.viewport(view.x, view.y, view.width, view.height)
                 for (item in casters.opaque) renderShadowObject(item, scene, camera, shadowCamera)
@@ -1627,6 +1634,11 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val bounds = gl.getParameterInts(GL.VIEWPORT, IntArray(4))
         val capabilities = intArrayOf(GL.SCISSOR_TEST, GL.CULL_FACE, GL.DEPTH_TEST, GL.BLEND, GL.SAMPLE_ALPHA_TO_COVERAGE)
         val enabled = capabilities.map { gl.getParameterInt(it) != 0 }
+        // The pass may start between draws, after a material that masked color or used the stencil
+        // buffer or polygon offset; the next draw applies its own material state again.
+        state.colorBuffer.setMask(true)
+        gl.disable(GL.STENCIL_TEST)
+        gl.disable(GL.POLYGON_OFFSET_FILL)
         try {
             block()
         } finally {

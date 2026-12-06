@@ -41,6 +41,8 @@ interface GLContext {
     fun clear(mask: Int)
     fun depthFunc(func: Int)
     fun depthMask(flag: Boolean)
+    /** Sets which color components draws and clears may write. */
+    fun colorMask(red: Boolean, green: Boolean, blue: Boolean, alpha: Boolean)
     fun cullFace(mode: Int)
     fun frontFace(mode: Int)
     fun blendEquation(mode: Int)
