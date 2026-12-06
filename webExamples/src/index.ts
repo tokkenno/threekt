@@ -196,6 +196,7 @@ const examples = new Map<string, () => Promise<ExampleModule>>([
     ['webgl_loader_texture_hdr', () => import('./examples/webgl_loader_texture_hdr')],
     ['webgl_pmrem_cubemap', () => import('./examples/webgl_pmrem_cubemap')],
     ['webgl_pmrem_test', () => import('./examples/webgl_pmrem_test')],
+    ['webgl_furnace_test', () => import('./examples/webgl_furnace_test')],
     ['webgl_materials_envmaps', () => import('./examples/webgl_materials_envmaps')],
     ['webgl_materials_envmaps_hdr', () => import('./examples/webgl_materials_envmaps_hdr')],
     ['webgl_materials_cubemap_dynamic', () => import('./examples/webgl_materials_cubemap_dynamic')],
