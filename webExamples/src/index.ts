@@ -74,6 +74,7 @@ const examples = new Map<string, () => Promise<ExampleModule>>([
     ['webgl_interactive_points', () => import('./examples/webgl_interactive_points')],
     ['webgl_interactive_raycasting_points', () => import('./examples/webgl_interactive_raycasting_points')],
     ['webgl_interactive_voxelpainter', () => import('./examples/webgl_interactive_voxelpainter')],
+    ['webgl_decals', () => import('./examples/webgl_decals')],
     ['webgl_raycaster_texture', () => import('./examples/webgl_raycaster_texture')],
     ['webgl_math_orientation_transform', () => import('./examples/webgl_math_orientation_transform')],
     ['webgl_materials_video', () => import('./examples/webgl_materials_video')],
