@@ -47,6 +47,16 @@ interface GLContext {
     fun blendFunc(sfactor: Int, dfactor: Int)
     fun blendFuncSeparate(srcRGB: Int, dstRGB: Int, srcAlpha: Int, dstAlpha: Int)
     fun lineWidth(width: Double)
+    /** Sets the stencil test comparison for front and back faces. */
+    fun stencilFunc(func: Int, ref: Int, mask: Int)
+    /** Sets the stencil updates for front and back faces. */
+    fun stencilOp(fail: Int, zfail: Int, zpass: Int)
+    /** Sets the bits of the stencil buffer that draws and clears may write. */
+    fun stencilMask(mask: Int)
+    /** Sets the value that [clear] writes with [GL.STENCIL_BUFFER_BIT]. */
+    fun clearStencil(s: Int)
+    /** Sets the depth offset applied while [GL.POLYGON_OFFSET_FILL] is enabled. */
+    fun polygonOffset(factor: Double, units: Double)
 
     fun createBuffer(): Any
     fun deleteBuffer(buffer: Any?)

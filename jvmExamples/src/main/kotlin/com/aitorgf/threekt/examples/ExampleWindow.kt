@@ -29,6 +29,7 @@ class ExampleWindow(
             GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3)
             GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 0)
             GLFW.glfwWindowHint(GLFW.GLFW_SCALE_TO_MONITOR, GLFW.GLFW_TRUE)
+            GLFW.glfwWindowHint(GLFW.GLFW_STENCIL_BITS, 8)
             val window = GLFW.glfwCreateWindow(960, 640, "${entry.id} · Threekt", MemoryUtil.NULL, MemoryUtil.NULL)
             check(window != MemoryUtil.NULL) { "The OpenGL ES 3.0 window could not be created." }
             try {

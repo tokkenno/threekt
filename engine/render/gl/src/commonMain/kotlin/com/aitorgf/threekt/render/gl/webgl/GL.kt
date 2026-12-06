@@ -162,4 +162,21 @@ object GL {
     const val UNPACK_ALIGNMENT = 0x0CF5
     const val INT_SAMPLER_2D = 0x8DCA
     const val UNSIGNED_INT_SAMPLER_2D = 0x8DD2
+    const val STENCIL_BUFFER_BIT = 0x0400
+    const val NEVER = 0x0200
+    const val LESS = 0x0201
+    const val EQUAL = 0x0202
+    const val GREATER = 0x0204
+    const val NOTEQUAL = 0x0205
+    const val ALWAYS = 0x0207
+    const val INVERT = 0x150A
+    const val KEEP = 0x1E00
+    const val REPLACE = 0x1E01
+    const val INCR = 0x1E02
+    const val DECR = 0x1E03
+    const val INCR_WRAP = 0x8507
+    const val DECR_WRAP = 0x8508
+    const val STENCIL_TEST = 0x0B90
+    const val STENCIL_BITS = 0x0D57
+    const val POLYGON_OFFSET_FILL = 0x8037
 }
