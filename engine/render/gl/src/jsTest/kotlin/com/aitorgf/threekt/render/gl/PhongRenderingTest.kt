@@ -18,7 +18,6 @@ import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.math.Vector4
 import com.aitorgf.threekt.objects.ClippingGroup
 import com.aitorgf.threekt.objects.Mesh
-import com.aitorgf.threekt.objects.SkinnedMesh
 import com.aitorgf.threekt.render.gl.materials.ShaderMaterial
 import com.aitorgf.threekt.render.gl.webgl.ShadowMapType
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
@@ -187,13 +186,11 @@ class PhongRenderingTest {
             renderer.render(scene, camera)
             assertTrue(errors.isEmpty())
 
-            val mesh = scene.children.first() as Mesh
-            val skinned = SkinnedMesh(mesh.geometry, mesh.material).apply { frustumCulled = false }
-            scene.add(ProjectorLight(), ProjectorLight(), IESSpotLight(), ClippingGroup(), skinned)
+            scene.add(ProjectorLight(), ProjectorLight(), IESSpotLight(), ClippingGroup())
             repeat(2) { renderer.render(scene, camera) }
 
             val types = errors.map { it.removePrefix("WebGLRenderer: ").substringBefore(' ') }
-            assertEquals(listOf("ClippingGroup", "IESSpotLight", "ProjectorLight", "SkinnedMesh"), types.sorted())
+            assertEquals(listOf("ClippingGroup", "IESSpotLight", "ProjectorLight"), types.sorted())
         } finally {
             Logger.setLogWriters(writers)
             Logger.setMinSeverity(severity)

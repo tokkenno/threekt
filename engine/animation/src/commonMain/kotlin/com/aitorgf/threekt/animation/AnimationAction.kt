@@ -57,7 +57,8 @@ class AnimationAction(
 
     /**
      * The local time of this action in seconds, starting with `0`. It is clamped or wrapped to
-     * `[0, clip.duration]` according to the loop state.
+     * `[0, clip.duration]` according to the loop state. Threekt keeps repeating zero-duration poses at
+     * time zero because they have no interval to wrap.
      */
     var time = 0.0
 
@@ -361,6 +362,11 @@ class AnimationAction(
     private fun updateTime(deltaTime: Double): Double {
         val duration = clip.duration
         val loop = loop
+        // A single-frame pose has no loop interval. Keep sampling its only time instead of wrapping by zero.
+        if (duration == 0.0 && loop != LoopMode.Once) {
+            time = 0.0
+            return 0.0
+        }
         var time = this.time + deltaTime
         var loopCount = loopCount
         val pingPong = loop == LoopMode.PingPong
@@ -408,7 +414,7 @@ class AnimationAction(
                     setEndings(atStart = repetitions == 0.0, atEnd = true, pingPong = pingPong)
                 }
             }
-            if (time >= duration || time < 0) {
+            if (time !in 0.0..<duration) {
                 // wrap around
                 val loopDelta = floor(time / duration) // signed
                 time -= duration * loopDelta

@@ -27,10 +27,7 @@ import com.aitorgf.threekt.scenes.Fog
 import com.aitorgf.threekt.scenes.FogExp2
 import com.aitorgf.threekt.scenes.Scene
 import com.aitorgf.threekt.scenes.SceneFog
-import com.aitorgf.threekt.textures.DataTexture
-import com.aitorgf.threekt.textures.Texture
-import com.aitorgf.threekt.textures.TextureFilter
-import com.aitorgf.threekt.textures.TextureMapping
+import com.aitorgf.threekt.textures.*
 import kotlin.js.JsExport
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -105,7 +102,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
     /** Selects the destination for subsequent draws. Null selects the canvas drawing buffer. */
     fun setRenderTarget(target: WebGLRenderTarget?) {
         val binding = target?.let(renderTargets::get)
-        gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, binding?.framebuffer)
+        gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, binding?.drawFramebuffer)
         renderTarget = target
         updateScissor()
     }
@@ -148,6 +145,37 @@ class WebGLRenderer(context: GLContext) : Renderer {
         textures.uploadSubData(source, x, y)
         if (destination.generateMipmaps) gl.generateMipmap(GL.TEXTURE_2D)
     }
+    /**
+     * Copies an entire [source] volume into a subregion of [destination].
+     * Coordinates are integer texel offsets, corresponding to Three.js's texture-copy destination.
+     * The destination array stays current so storage can be recreated after disposal.
+     */
+    fun copyTextureToTexture3D(source: Data3DTexture, destination: Data3DTexture, x: Int, y: Int, z: Int) {
+        require(source !== destination && source.format == destination.format)
+        require(x in 0..destination.width - source.width && y in 0..destination.height - source.height &&
+            z in 0..destination.depth - source.depth)
+        textures.bind(destination, 0)
+        val components = source.format.components
+        for (slice in 0 until source.depth) for (row in 0 until source.height) {
+            val start = (slice * source.height + row) * source.width * components
+            val offset = (((z + slice) * destination.height + y + row) * destination.width + x) * components
+            source.data.copyInto(destination.data, offset, start, start + source.width * components)
+        }
+        gl.texSubImage3DBytes(x, y, z, source.width, source.height, source.depth, WebGLUtils.convert(source.format), source.data)
+    }
+
+    /** Copies raw ETC2 blocks from one array texture layer to another, updating only that GPU layer. */
+    fun copyCompressedTextureLayer(source: CompressedArrayTexture, sourceLayer: Int, destination: CompressedArrayTexture, layer: Int) {
+        require(source.width == destination.width && source.height == destination.height)
+        require(sourceLayer in 0 until source.depth && layer in 0 until destination.depth)
+        val size = source.layerSize
+        val blocks = source.data.copyOfRange(sourceLayer * size, (sourceLayer + 1) * size)
+        textures.bind(destination, 0)
+        blocks.copyInto(destination.data, layer * size)
+        gl.compressedTexSubImage3D(GL.COMPRESSED_RGBA8_ETC2_EAC, source.width, source.height, layer, blocks)
+    }
+
+    private val updatedSkeletons = mutableSetOf<Skeleton>()
     private val enabledAttributes = mutableSetOf<Int>()
     /** Resolution multiplier of the opaque refraction pass. */
     var transmissionResolutionScale = 1.0
@@ -292,14 +320,16 @@ class WebGLRenderer(context: GLContext) : Renderer {
      * An [ArrayCamera] draws each subcamera in its own viewport.
      */
     override fun render(scene: Scene, camera: Camera) {
+        updatedSkeletons.clear()
         // Update the scene graph, and the camera when it is not part of it, as Three.js does.
         if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld()
         if (camera.parent == null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld()
         val target = renderTarget
         if (target != null) {
-            gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(target).framebuffer)
+            gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(target).drawFramebuffer)
             updateScissor()
             renderView(scene, camera, 0, 0, target.width, target.height)
+            renderTargets.resolve(target)
         } else if (camera is ArrayCamera) {
             renderArray(scene, camera)
         } else {
@@ -318,6 +348,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
     /** Renders all six views into [target] and restores the previous drawing framebuffer and viewport. */
     internal fun renderCube(scene: Scene, camera: CubeCamera, target: WebGLCubeRenderTarget) {
         require(target.gl === gl) { "The cube render target belongs to a different WebGL context." }
+        updatedSkeletons.clear()
         val framebuffer = gl.getParameterHandle(GL.DRAW_FRAMEBUFFER_BINDING)
         val viewport = gl.getParameterInts(GL.VIEWPORT, IntArray(4))
         if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld()
@@ -368,7 +399,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
      */
     fun clear(color: Boolean = true, depth: Boolean = true, stencil: Boolean = true) {
         renderTarget?.let {
-            gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(it).framebuffer)
+            gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(it).drawFramebuffer)
             updateScissor()
         }
         var mask = 0
@@ -431,7 +462,6 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val message = when (obj) {
             is ProjectorLight -> "ProjectorLight custom aspect is unsupported. Rendering as SpotLight."
             is IESSpotLight -> "IESSpotLight attenuation is unsupported. Rendering as SpotLight."
-            is SkinnedMesh -> "SkinnedMesh skinning is unsupported. Rendering the bind pose."
             is ClippingGroup -> "ClippingGroup is unsupported. Rendering its descendants without group clipping."
             else -> return
         }
@@ -697,6 +727,17 @@ class WebGLRenderer(context: GLContext) : Renderer {
 
         uniforms.reset()
         setBuiltInUniforms(program, obj, camera)
+        if (obj is SkinnedMesh) {
+            val boneTexture = program.uniforms["boneTexture"]
+            val skeleton = obj.skeleton
+            if (boneTexture != null && skeleton != null) {
+                if (skeleton.boneTexture == null) skeleton.computeBoneTexture()
+                if (updatedSkeletons.add(skeleton)) skeleton.update()
+                uniforms.setMatrix4(program.uniforms["bindMatrix"], obj.bindMatrix)
+                uniforms.setMatrix4(program.uniforms["bindMatrixInverse"], obj.bindMatrixInverse)
+                uniforms.set(boneTexture, checkNotNull(skeleton.boneTexture))
+            }
+        }
         if (obj is BatchedMesh) {
             program.uniforms["batchingTexture"]?.let { uniforms.set(it, obj.matricesTexture) }
             program.uniforms["batchingIdTexture"]?.let { uniforms.set(it, obj.indirectTexture) }
@@ -733,7 +774,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         ) {
             setSurfaceMaterialUniforms(program, geometry, material)
         }
-        if (useNeutralToneMapping(material)) {
+        if (useToneMapping(material)) {
             program.uniforms["toneMappingExposure"]?.let { gl.uniform1f(it.location, toneMappingExposure) }
         }
         if (legacyEnvironment != null && legacyCube != null) setLegacyEnvironmentUniforms(program, legacyEnvironment, legacyCube)
@@ -862,6 +903,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
             if (instancingColor) add("#define USE_INSTANCING_COLOR")
             if (batching) add("#define USE_BATCHING")
             if (batchingColor) add("#define USE_BATCHING_COLOR")
+            if (obj is SkinnedMesh && obj.skeleton != null &&
+                geometry.hasAttribute("skinIndex") && geometry.hasAttribute("skinWeight")
+            ) add("#define USE_SKINNING")
         }
         val shadowViews = if (obj.receiveShadow) shadowMap.views.size else 0
         val lightDefines = buildList {
@@ -874,6 +918,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
             if (shadowViews > 0) {
                 when (shadowMap.renderedType) {
                     ShadowMapType.Basic -> Unit
+                    ShadowMapType.PCSS -> add("#define SHADOWMAP_TYPE_PCSS")
                     ShadowMapType.PCF -> add("#define SHADOWMAP_TYPE_PCF")
                     ShadowMapType.VSM -> add("#define SHADOWMAP_TYPE_VSM")
                 }
@@ -1013,7 +1058,8 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 (versionString + material.vertexShader) to (versionString + material.fragmentShader)
             }
             is ShaderMaterial -> WebGLProgram.shaderMaterialSource(
-                material, instancing, instancingColor, useNeutralToneMapping(material),
+                material, instancing, instancingColor, toneMappingFunction(material),
+                material.clipCullDistance && capabilities.clipCullDistance,
             )
             else -> throw IllegalArgumentException("WebGLRenderer cannot draw ${material::class.simpleName}.")
         }
@@ -1044,10 +1090,13 @@ class WebGLRenderer(context: GLContext) : Renderer {
         }
     }
 
-    private fun useNeutralToneMapping(material: Material): Boolean =
-        toneMapping == ToneMapping.Neutral && material.toneMapped && renderTarget == null &&
+    private fun useToneMapping(material: Material): Boolean =
+        toneMapping != ToneMapping.None && material.toneMapped && renderTarget == null &&
             cubeLinearOutput == null && !shadowPass && material !is RawShaderMaterial &&
             material !is MeshDepthMaterial && material !is MeshDistanceMaterial && material !is MeshNormalMaterial
+
+    private fun toneMappingFunction(material: Material): String? =
+        if (useToneMapping(material)) toneMapping.name + "ToneMapping" else null
 
     /** Prepends `#version 300 es` and the defines of the material's features, as Three.js `WebGLProgram` does. */
     private fun builtInSource(
@@ -1057,7 +1106,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val defines = buildList {
             addAll(extraDefines)
             if (linearOutput) add("#define LINEAR_OUTPUT")
-            if (useNeutralToneMapping(material)) add("#define TONE_MAPPING")
+            toneMappingFunction(material)?.let {
+                add("#define TONE_MAPPING")
+                add("#define TONE_MAPPING_FUNCTION $it")
+            }
             val localCount = if (localClippingEnabled) material.clippingPlanes?.size ?: 0 else 0
             val globalCount = if (shadowPass) 0 else clippingPlanes.size
             val planeCount = globalCount + localCount
@@ -1078,7 +1130,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
             if (morphTargetsCount > 0) {
                 add("#define USE_MORPHTARGETS")
                 add("#define MORPHTARGETS_COUNT $morphTargetsCount")
-                add("#define MORPHTARGETS_TEXTURE_STRIDE 1")
+                val morphNormals = !geometry.morphAttributes["normal"].isNullOrEmpty()
+                if (morphNormals) add("#define USE_MORPHNORMALS")
+                add("#define MORPHTARGETS_TEXTURE_STRIDE ${if (morphNormals) 2 else 1}")
             }
         }
         val prefix = (listOf("#version 300 es") + defines).joinToString("\n", postfix = "\n")
@@ -1090,6 +1144,13 @@ class WebGLRenderer(context: GLContext) : Renderer {
      * front faces, and [reversedDepth] negates the polygon offset for a reversed depth buffer.
      */
     private fun setMaterialState(material: Material, mirrored: Boolean, reversedDepth: Boolean) {
+        if (capabilities.clipCullDistance) {
+            if (material is ShaderMaterial && material.clipCullDistance && material !is RawShaderMaterial) {
+                gl.enable(GL.CLIP_DISTANCE0)
+            } else {
+                gl.disable(GL.CLIP_DISTANCE0)
+            }
+        }
         if (material.alphaToCoverage) gl.enable(GL.SAMPLE_ALPHA_TO_COVERAGE)
         else gl.disable(GL.SAMPLE_ALPHA_TO_COVERAGE)
         if (material.side == Side.Double) {

@@ -43,12 +43,12 @@ internal class WebGLUniforms(private val gl: GLContext, private val textures: We
             }
             GL.FLOAT_MAT3 -> gl.uniformMatrix3fv(location, false, floats(expect<Matrix3>(uniform, value).elements, matrix3))
             GL.FLOAT_MAT4 -> gl.uniformMatrix4fv(location, false, floats(expect<Matrix4>(uniform, value).elements, matrix4))
-            GL.SAMPLER_2D, GL.INT_SAMPLER_2D, GL.UNSIGNED_INT_SAMPLER_2D -> setSampler2D(uniform, value)
+            GL.SAMPLER_2D, GL.INT_SAMPLER_2D, GL.UNSIGNED_INT_SAMPLER_2D, GL.SAMPLER_3D, GL.SAMPLER_2D_ARRAY -> setSampler(uniform, value)
             else -> throw IllegalArgumentException("Uniform '${uniform.name}' has an unsupported GLSL type.")
         }
     }
 
-    private fun setSampler2D(uniform: WebGLProgram.UniformInfo, value: Any) {
+    private fun setSampler(uniform: WebGLProgram.UniformInfo, value: Any) {
         val arraySize = uniform.arraySize
         if (arraySize == null) {
             val unit = allocateTextureUnit()

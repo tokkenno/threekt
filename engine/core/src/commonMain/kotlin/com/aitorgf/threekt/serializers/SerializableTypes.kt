@@ -144,6 +144,19 @@ object SerializableTypes {
         "PointsMaterial" to { _ -> PointsMaterial() },
         "ShadowMaterial" to { _ -> ShadowMaterial() },
         "SpriteMaterial" to { _ -> SpriteMaterial() },
+        "Data3DTexture" to { node ->
+            val w = node.read("width", 1)
+            val h = node.read("height", 1)
+            val d = node.read("depth", 1)
+            val format = node.enum("format", TextureFormat.RGBA)
+            Data3DTexture(ByteArray(w * h * d * format.components), w, h, d, format)
+        },
+        "CompressedArrayTexture" to { node ->
+            val w = node.read("width", 1)
+            val h = node.read("height", 1)
+            val d = node.read("depth", 1)
+            CompressedArrayTexture(ByteArray(((w + 3) / 4) * ((h + 3) / 4) * d * 16), w, h, d)
+        },
         "Uint8DataTexture" to { node -> dataTexture(node) { size, w, h, format -> Uint8DataTexture(ByteArray(size), w, h, format) } },
         "Float16DataTexture" to { node -> dataTexture(node) { size, w, h, format -> Float16DataTexture(ShortArray(size), w, h, format) } },
         "Float32DataTexture" to { node -> dataTexture(node) { size, w, h, format -> Float32DataTexture(FloatArray(size), w, h, format) } },

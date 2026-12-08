@@ -4,13 +4,13 @@ import com.aitorgf.threekt.core.BufferGeometry
 import kotlin.math.ceil
 
 /**
- * Uploads position morph targets to a `sampler2DArray` with one layer per target, as Three.js
+ * Uploads position and normal morph targets to a `sampler2DArray` with one layer per target, as Three.js
  * `WebGLMorphtargets` does, and sets the morph uniforms of a draw. Shaders read texel
  * `gl_VertexID * MORPHTARGETS_TEXTURE_STRIDE` of each layer. The texture of a geometry is built once and
- * rebuilt only when its number of targets changes. Normal and color morph targets are not supported yet.
+ * rebuilt only when its number of targets changes. Color morph targets are not supported yet.
  */
 internal class WebGLMorphtargets(private val gl: GLContext, private val uniforms: WebGLUniforms) {
-    private class Entry(val count: Int, val texture: Any, val width: Int, val height: Int)
+    private class Entry(val count: Int, val stride: Int, val texture: Any, val width: Int, val height: Int)
 
     private val entries = mutableMapOf<BufferGeometry, Entry>()
     private var influenceArray = FloatArray(0)
@@ -19,10 +19,11 @@ internal class WebGLMorphtargets(private val gl: GLContext, private val uniforms
     fun update(influences: DoubleArray, geometry: BufferGeometry, program: WebGLProgram) {
         val targets = geometry.morphAttributes["position"].orEmpty()
         val morphTargetsCount = targets.size
+        val stride = if (geometry.morphAttributes["normal"].isNullOrEmpty()) 1 else 2
         var entry = entries[geometry]
-        if (entry == null || entry.count != morphTargetsCount) {
+        if (entry == null || entry.count != morphTargetsCount || entry.stride != stride) {
             entry?.let { gl.deleteTexture(it.texture) }
-            entry = createEntry(geometry, morphTargetsCount)
+            entry = createEntry(geometry, morphTargetsCount, stride)
             entries[geometry] = entry
         }
 
@@ -45,8 +46,7 @@ internal class WebGLMorphtargets(private val gl: GLContext, private val uniforms
         programUniforms["morphTargetsTextureSize"]?.let { gl.uniform2i(it.location, entry.width, entry.height) }
     }
 
-    private fun createEntry(geometry: BufferGeometry, morphTargetsCount: Int): Entry {
-        val vertexDataCount = 1
+    private fun createEntry(geometry: BufferGeometry, morphTargetsCount: Int, vertexDataCount: Int): Entry {
         val position = requireNotNull(geometry.getAttribute("position")) { "Morph targets require positions." }
         var width = position.count * vertexDataCount
         var height = 1
@@ -56,13 +56,16 @@ internal class WebGLMorphtargets(private val gl: GLContext, private val uniforms
             width = maxTextureSize
         }
         val buffer = FloatArray(width * height * 4 * morphTargetsCount)
-        for ((layer, morphTarget) in geometry.morphAttributes["position"].orEmpty().withIndex()) {
-            val offset = width * height * 4 * layer
-            for (vertex in 0 until morphTarget.count) {
-                val stride = vertex * vertexDataCount
-                buffer[offset + stride * 4] = morphTarget.getX(vertex).toFloat()
-                buffer[offset + stride * 4 + 1] = morphTarget.getY(vertex).toFloat()
-                buffer[offset + stride * 4 + 2] = morphTarget.getZ(vertex).toFloat()
+        for ((channel, name) in listOf("position", "normal").take(vertexDataCount).withIndex()) {
+            for ((layer, morphTarget) in geometry.morphAttributes[name].orEmpty().withIndex()) {
+                require(layer < morphTargetsCount && morphTarget.count == position.count) { "Invalid morph target dimensions." }
+                val offset = width * height * 4 * layer
+                for (vertex in 0 until morphTarget.count) {
+                    val index = offset + (vertex * vertexDataCount + channel) * 4
+                    buffer[index] = morphTarget.getX(vertex).toFloat()
+                    buffer[index + 1] = morphTarget.getY(vertex).toFloat()
+                    buffer[index + 2] = morphTarget.getZ(vertex).toFloat()
+                }
             }
         }
         val texture = gl.createTexture()
@@ -70,7 +73,7 @@ internal class WebGLMorphtargets(private val gl: GLContext, private val uniforms
         gl.texImage3D(GL.TEXTURE_2D_ARRAY, 0, GL.RGBA32F, width, height, morphTargetsCount, 0, GL.RGBA, GL.FLOAT, buffer)
         gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MIN_FILTER, GL.NEAREST)
         gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MAG_FILTER, GL.NEAREST)
-        return Entry(morphTargetsCount, texture, width, height)
+        return Entry(morphTargetsCount, vertexDataCount, texture, width, height)
     }
 
     /** Deletes every morph texture. */

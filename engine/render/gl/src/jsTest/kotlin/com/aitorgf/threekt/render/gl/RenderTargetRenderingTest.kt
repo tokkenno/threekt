@@ -5,6 +5,8 @@ import com.aitorgf.threekt.geometries.PlaneGeometry
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.objects.Mesh
+import com.aitorgf.threekt.render.gl.materials.GLSLVersion
+import com.aitorgf.threekt.render.gl.materials.ShaderMaterial
 import com.aitorgf.threekt.render.gl.textures.FramebufferTexture
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
@@ -90,6 +92,45 @@ class RenderTargetRenderingTest {
             assertEquals(0, renderer.programCount)
             assertEquals(gl.NO_ERROR, gl.getError())
         } finally {
+            renderer.dispose()
+        }
+    }
+
+    @Test
+    fun multisampledColorAttachmentsResolveSeparately() {
+        val context = WebGL2Context(js("document.createElement('canvas')"))
+        val renderer = WebGLRenderer(context)
+        val gl = context.gl
+        val target = WebGLRenderTarget(8, 8, count = 2, samples = 4)
+        val camera = OrthographicCamera(-1.0, 1.0, 1.0, -1.0, 0.0, 2.0).apply { position.z = 1.0 }
+        val quad = Mesh(PlaneGeometry(2.0, 2.0), ShaderMaterial(
+            "void main() { gl_Position = vec4(position, 1.0); }",
+            """
+            layout(location = 0) out vec4 firstColor;
+            layout(location = 1) out vec4 secondColor;
+            void main() {
+                firstColor = vec4(1.0, 0.0, 0.0, 1.0);
+                secondColor = vec4(0.0, 1.0, 0.0, 1.0);
+            }
+            """.trimIndent(),
+        ).apply { glslVersion = GLSLVersion.GLSL3 })
+        val scene = Scene().apply { add(quad) }
+        try {
+            renderer.setSize(8, 8)
+            renderer.setRenderTarget(target)
+            renderer.render(scene, camera)
+            renderer.setRenderTarget(null)
+            val pixels: dynamic = js("new Uint8Array(4)")
+            for (i in 0..1) {
+                quad.material = MeshBasicMaterial(map = target.textures[i])
+                renderer.render(scene, camera)
+                gl.readPixels(4, 4, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+                assertEquals(255, pixels[i].unsafeCast<Int>())
+                assertEquals(0, pixels[1 - i].unsafeCast<Int>())
+            }
+            assertEquals(0, context.getError())
+        } finally {
+            target.dispose()
             renderer.dispose()
         }
     }

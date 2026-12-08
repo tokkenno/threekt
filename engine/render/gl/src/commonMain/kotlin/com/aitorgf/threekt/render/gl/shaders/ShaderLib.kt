@@ -113,12 +113,89 @@ internal object ShaderLib {
         #endif
     """.trimIndent()
 
+    private val skinningParsVertex = """
+        #ifdef USE_SKINNING
+            in vec4 skinIndex;
+            in vec4 skinWeight;
+
+            uniform mat4 bindMatrix;
+            uniform mat4 bindMatrixInverse;
+
+            uniform highp sampler2D boneTexture;
+
+            mat4 getBoneMatrix( const in float i ) {
+
+                int size = textureSize( boneTexture, 0 ).x;
+                int j = int( i ) * 4;
+                int x = j % size;
+                int y = j / size;
+                vec4 v1 = texelFetch( boneTexture, ivec2( x, y ), 0 );
+                vec4 v2 = texelFetch( boneTexture, ivec2( x + 1, y ), 0 );
+                vec4 v3 = texelFetch( boneTexture, ivec2( x + 2, y ), 0 );
+                vec4 v4 = texelFetch( boneTexture, ivec2( x + 3, y ), 0 );
+
+                return mat4( v1, v2, v3, v4 );
+
+            }
+
+        #endif
+    """.trimIndent()
+
+    private val skinbaseVertex = """
+        #ifdef USE_SKINNING
+
+            mat4 boneMatX = getBoneMatrix( skinIndex.x );
+            mat4 boneMatY = getBoneMatrix( skinIndex.y );
+            mat4 boneMatZ = getBoneMatrix( skinIndex.z );
+            mat4 boneMatW = getBoneMatrix( skinIndex.w );
+
+        #endif
+    """.trimIndent()
+
+    private val skinningVertex = """
+        #ifdef USE_SKINNING
+
+            vec4 skinVertex = bindMatrix * vec4( transformed, 1.0 );
+
+            vec4 skinned = vec4( 0.0 );
+            skinned += boneMatX * skinVertex * skinWeight.x;
+            skinned += boneMatY * skinVertex * skinWeight.y;
+            skinned += boneMatZ * skinVertex * skinWeight.z;
+            skinned += boneMatW * skinVertex * skinWeight.w;
+
+            transformed = ( bindMatrixInverse * skinned ).xyz;
+
+        #endif
+    """.trimIndent()
+
+    private val skinnormalVertex = """
+        #ifdef USE_SKINNING
+
+            mat4 skinMatrix = mat4( 0.0 );
+            skinMatrix += skinWeight.x * boneMatX;
+            skinMatrix += skinWeight.y * boneMatY;
+            skinMatrix += skinWeight.z * boneMatZ;
+            skinMatrix += skinWeight.w * boneMatW;
+            skinMatrix = bindMatrixInverse * skinMatrix * bindMatrix;
+
+            objectNormal = vec4( skinMatrix * vec4( objectNormal, 0.0 ) ).xyz;
+
+        #endif
+    """.trimIndent()
+
     /**
      * Transforms `objectNormal` by the batching and instance matrices, dividing by the squared axis scales so that
      * non-uniform scaling keeps normals perpendicular, then by `normalMatrix`, as `defaultnormal_vertex`.
      */
     private val defaultnormalVertex = """
         vec3 objectNormal = vec3( normal );
+        #ifdef USE_MORPHNORMALS
+        objectNormal *= morphTargetBaseInfluence;
+        for ( int i = 0; i < MORPHTARGETS_COUNT; i ++ ) {
+            if ( morphTargetInfluences[ i ] != 0.0 ) objectNormal += getMorph( gl_VertexID, i, 1 ).xyz * morphTargetInfluences[ i ];
+        }
+        #endif
+        $skinnormalVertex
         #ifdef USE_BATCHING
         // this is in lieu of a per-instance normal-matrix
         // non-uniform scaling in the instance matrix is supported
@@ -232,7 +309,7 @@ internal object ShaderLib {
         out vec4 pc_fragColor;
 
         #ifdef TONE_MAPPING
-        ${ToneMappingShader.neutral}
+        ${ToneMappingShader.operators}
         #endif
 
         vec4 sRGBTransferOETF( in vec4 value ) {
@@ -691,6 +768,36 @@ internal object ShaderLib {
                 float variance = max( pow2( distribution.y ), 0.0000001 );
                 float probability = variance / ( variance + distanceFromMean * distanceFromMean );
                 float lit = distanceFromMean <= 0.0 ? 1.0 : saturate( ( probability - 0.3 ) / 0.65 );
+                #elif defined( SHADOWMAP_TYPE_PCSS )
+                // Blocker search followed by a penumbra-sized percentage-closer filter.
+                float blockerDepth = 0.0;
+                float blockers = 0.0;
+                float lightRadius = max( shadow.params.z, 1.0 );
+                float searchRadius = lightRadius * 0.5;
+                for ( int y = -2; y <= 2; ++y ) {
+                    for ( int x = -2; x <= 2; ++x ) {
+                        vec2 tap = clamp( pixel + vec2( x, y ) * searchRadius, low, high );
+                        float storedDepth = texture( shadowAtlas, tap / atlasSize ).r;
+                        if ( storedDepth < depth ) {
+                            blockerDepth += storedDepth;
+                            blockers += 1.0;
+                        }
+                    }
+                }
+                float lit = 1.0;
+                if ( blockers > 0.0 ) {
+                    float averageBlocker = blockerDepth / blockers;
+                    float penumbra = ( depth - averageBlocker ) / max( averageBlocker, 0.001 );
+                    float radius = clamp( penumbra * lightRadius * 2.0, 0.5, 48.0 );
+                    lit = 0.0;
+                    for ( int y = -2; y <= 2; ++y ) {
+                        for ( int x = -2; x <= 2; ++x ) {
+                            vec2 tap = clamp( pixel + vec2( x, y ) * radius, low, high );
+                            lit += step( depth, texture( shadowAtlas, tap / atlasSize ).r );
+                        }
+                    }
+                    lit /= 25.0;
+                }
                 #elif defined( SHADOWMAP_TYPE_PCF )
                 float lit = 0.0;
                 for ( int y = -1; y <= 1; ++y ) {
@@ -886,6 +993,7 @@ internal object ShaderLib {
         |$instancingParsVertex
         |$batchingParsVertex
         |$morphtargetParsVertex
+        |$skinningParsVertex
         |$fogParsVertex
         |
         |#ifdef USE_DASH
@@ -901,9 +1009,11 @@ internal object ShaderLib {
         |    vMapUv = ( mapTransform * vec3( uv, 1 ) ).xy;
         |    #endif
         |
+        |    $skinbaseVertex
         |    $batchingVertex
         |    $colorVertex
         |    $beginMorphtargetVertex
+        |    $skinningVertex
         |    $projectVertex
         |    $clippingPlanesVertex
         |    $fogVertex
@@ -1126,6 +1236,7 @@ internal object ShaderLib {
         |$instancingParsVertex
         |$batchingParsVertex
         |$morphtargetParsVertex
+        |$skinningParsVertex
         |$fogParsVertex
         |
         |void main() {
@@ -1162,6 +1273,7 @@ internal object ShaderLib {
         |    #endif
         |    vTransmissionScale = vec3( length( volumeMatrix[0].xyz ), length( volumeMatrix[1].xyz ), length( volumeMatrix[2].xyz ) );
         |    #endif
+        |    $skinbaseVertex
         |    $batchingVertex
         |    $colorVertex
         |
@@ -1171,6 +1283,7 @@ internal object ShaderLib {
         |    #endif
         |
         |    $beginMorphtargetVertex
+        |    $skinningVertex
         |    ${MeshMaterialMaps.displacementVertex}
         |    $projectVertex
         |    #ifdef DEPTH_PACKING

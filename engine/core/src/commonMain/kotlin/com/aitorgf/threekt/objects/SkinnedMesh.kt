@@ -32,8 +32,6 @@ import kotlin.js.JsName
  * - The serialized mesh contains its skeleton. [deserialize] restores it, and once `Object3D.deserialize()`
  *   has restored the tree, the bones are found by UUID and skinned meshes whose skeletons have the same UUID
  *   share one skeleton, as `ObjectLoader` does.
- * - The renderer does not apply the skeleton yet, so the mesh is drawn in its bind pose. Bounds, raycasting
- *   and [getVertexPosition] already follow the bones.
  */
 @JsExport
 open class SkinnedMesh(

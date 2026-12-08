@@ -13,4 +13,7 @@ enum class ShadowMapType {
 
     /** Filtered depth moments for directional and spot lights. */
     VSM,
+
+    /** Percentage-closer soft shadows. Threekt exposes the upstream demo's filter as a type. */
+    PCSS,
 }

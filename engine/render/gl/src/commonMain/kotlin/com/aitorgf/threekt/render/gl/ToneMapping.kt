@@ -10,4 +10,18 @@ enum class ToneMapping {
 
     /** Applies the Khronos PBR Neutral tone mapping curve, as Three.js's `NeutralToneMapping`. */
     Neutral,
+    /** Applies exposure followed by a clamp to the output range. */
+    Linear,
+
+    /** Applies the Reinhard photographic tone mapping curve. */
+    Reinhard,
+
+    /** Applies the optimized Cineon filmic curve. */
+    Cineon,
+
+    /** Applies the filmic ACES fitted transform. */
+    ACESFilmic,
+
+    /** Applies the AgX contrast and gamut transform. */
+    AgX,
 }

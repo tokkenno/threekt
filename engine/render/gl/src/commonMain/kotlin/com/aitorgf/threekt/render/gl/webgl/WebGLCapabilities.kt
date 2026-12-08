@@ -11,6 +11,9 @@ class WebGLCapabilities internal constructor(gl: GLContext) {
     /** Whether `WEBGL_multi_draw` is available, which draws a `BatchedMesh` in one call. */
     internal val multiDraw: Boolean = gl.hasExtension("WEBGL_multi_draw")
 
+    /** Whether WebGL shaders can supply a clip distance for each vertex. */
+    val clipCullDistance: Boolean = gl.hasExtension("WEBGL_clip_cull_distance")
+
     /** Whether 32-bit floating-point textures can use linear filtering. */
     internal val floatLinearFiltering = gl.hasExtension("OES_texture_float_linear")
 

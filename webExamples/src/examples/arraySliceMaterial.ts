@@ -1,7 +1,9 @@
-import {Side, Uniform, Uniforms} from 'threekt';
+import {Side, type Texture, Uniform, Uniforms} from 'threekt';
 import {GLSLVersion, RawShaderMaterial} from 'threekt/render-gl';
 
-export function arraySliceMaterial(layer: Uniform, grayscale: boolean) {
+export function arraySliceMaterial(layer: Uniform, grayscale: boolean, texture?: Texture) {
+    const uniforms = new Uniforms().set("layer", layer);
+    if (texture) uniforms.set("layers", new Uniform(texture));
     const material = new RawShaderMaterial(`
         in vec3 position;
         in vec2 uv;
@@ -22,7 +24,7 @@ export function arraySliceMaterial(layer: Uniform, grayscale: boolean) {
             vec4 value = texture(layers, vec3(coordinates, layer));
             color = ${grayscale ? 'vec4(value.rrr * 1.5, 1.0)' : 'value'};
         }
-    `, new Uniforms().set('layer', layer));
+    `, uniforms);
     material.glslVersion = GLSLVersion.GLSL3;
     material.side = Side.Double;
     return material;

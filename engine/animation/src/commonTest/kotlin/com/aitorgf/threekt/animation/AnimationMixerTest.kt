@@ -46,6 +46,27 @@ class AnimationMixerTest {
     }
 
     @Test
+    fun samplesAnAdditiveSingleFramePoseAfterItsWeightIsIncreased() {
+        val root = Object3D()
+        val mixer = AnimationMixer(root)
+        val source = AnimationClip("single frame pose", -1.0, arrayOf(
+            VectorKeyframeTrack(".position", doubleArrayOf(0.0, 2.0 / 30), doubleArrayOf(0.0, 0.0, 0.0, 4.0, 0.0, 0.0)),
+        ))
+        AnimationUtils.makeClipAdditive(source)
+        val pose = AnimationUtils.subclip(source, source.name, 2.0, 3.0)
+        assertEquals(0.0, pose.duration)
+        val action = mixer.clipAction(pose).setEffectiveWeight(0.0).play()
+
+        mixer.update(0.1)
+        action.setEffectiveWeight(0.5)
+        for (delta in listOf(0.1, 0.3, -0.5)) {
+            mixer.update(delta)
+            assertEquals(0.0, action.time)
+            assertClose(2.0, root.position.x)
+        }
+    }
+
+    @Test
     fun bindsNodesMaterialsAndTheirProperties() {
         val material = MeshBasicMaterial()
         material.transparent = true

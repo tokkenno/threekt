@@ -59,10 +59,12 @@ internal class WebGLProgram(private val gl: GLContext, vertexSource: String, fra
             material: ShaderMaterial,
             instancing: Boolean = false,
             instancingColor: Boolean = false,
-            neutralToneMapping: Boolean = false,
+            toneMappingFunction: String? = null,
+            clipCullDistance: Boolean = false,
         ): Pair<String, String> {
             val vertexPrefix = """
                 #version 300 es
+                ${if (clipCullDistance) "#extension GL_ANGLE_clip_cull_distance : require\n#define USE_CLIP_DISTANCE" else ""}
                 #define attribute in
                 #define varying out
                 #define texture2D texture
@@ -106,7 +108,9 @@ internal class WebGLProgram(private val gl: GLContext, vertexSource: String, fra
             val output = if (material.glslVersion == GLSLVersion.GLSL3) "" else
                 "layout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n"
             val useColor = if (material.vertexColors) "#define USE_COLOR\n" else ""
-            val toneMapping = if (neutralToneMapping) "#define TONE_MAPPING\n${ToneMappingShader.neutral}\n" else ""
+            val toneMapping = if (toneMappingFunction != null) {
+                "#define TONE_MAPPING\n#define TONE_MAPPING_FUNCTION $toneMappingFunction\n${ToneMappingShader.operators}\n"
+            } else ""
             val fragment = material.fragmentShader.replace("#include <tonemapping_fragment>", ToneMappingShader.fragment)
             return "$vertexPrefix\n$color${material.vertexShader}" to
                 "$fragmentPrefix\n$output$useColor$toneMapping$fragment"

@@ -156,6 +156,10 @@ interface GLContext {
      */
     fun texImage2D(target: Int, level: Int, internalformat: Int, format: Int, type: Int, source: Any, flipY: Boolean)
     /** Uploads 32-bit float texels to a 3D or array texture, as `texImage3D` with a `Float32Array`. */
+    fun texImage3DBytes(internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, data: ByteArray)
+    fun texSubImage3DBytes(x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, data: ByteArray)
+    fun compressedTexImage3D(format: Int, width: Int, height: Int, depth: Int, data: ByteArray)
+    fun compressedTexSubImage3D(format: Int, width: Int, height: Int, layer: Int, data: ByteArray)
     fun texImage3D(
         target: Int, level: Int, internalformat: Int, width: Int, height: Int, depth: Int, border: Int,
         format: Int, type: Int, data: FloatArray,
@@ -192,5 +196,8 @@ interface GLContext {
     fun createRenderbuffer(): Any
     fun deleteRenderbuffer(renderbuffer: Any?)
     fun bindRenderbuffer(target: Int, renderbuffer: Any?)
+    fun drawBuffers(buffers: IntArray)
+    fun readBuffer(buffer: Int)
+    fun renderbufferStorageMultisample(target: Int, samples: Int, internalformat: Int, width: Int, height: Int)
     fun renderbufferStorage(target: Int, internalformat: Int, width: Int, height: Int)
 }

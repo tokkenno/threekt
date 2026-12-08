@@ -38,14 +38,16 @@
                        data-description="Copy the center of a colorful curve into a live inset.">Framebuffer texture</a></li>
                 <li><a href="?example=webgl_materials_texture_partialupdate"
                        data-description="Upload colored tiles into a checkerboard texture one rectangle at a time.">Partial texture updates</a></li>
-                <li><a href="?example=webgl_materials_texture_html" data-new
+                <li><a href="?example=webgl_materials_texture_html"
                        data-description="Edit the text and click the button displayed on the rotating cube.">HTML texture</a></li>
-                <li><a href="?example=webgl_test_wide_gamut" data-new
+                <li><a href="?example=webgl_test_wide_gamut"
                        data-description="Compare the sRGB and Display P3 versions of the same image.">Wide gamut comparison</a></li>
-                <li><a href="?example=webgl_texture2darray" data-new
+                <li><a href="?example=webgl_texture2darray"
                        data-description="Animate the slice index of a texture array containing a head scan.">2D texture array</a></li>
-                <li><a href="?example=webgl_texture2darray_layerupdate" data-new
+                <li><a href="?example=webgl_texture2darray_layerupdate"
                        data-description="Copy an ETC2 frame into one destination layer.">Texture array layer updates</a></li>
+                <li><a href="?example=webgl_texture2darray_compressed" data-new
+                       data-description="Play frames from an ETC2 texture array.">Compressed texture arrays</a></li>
             </ul>
         </section>
         <section>
@@ -113,7 +115,7 @@
                        data-description="Compare the numbered UV triangles and vertices of nine built-in geometries.">UV layout diagrams</a></li>
                 <li><a href="?example=webgl_geometry_text_stroke"
                         data-description="Render filled and stroked Latin, Hebrew and Chinese glyphs in three writing directions.">Multidirectional text outlines</a></li>
-                <li><a href="?example=webgl_marchingcubes" data-new
+                <li><a href="?example=webgl_marchingcubes"
                        data-description="Animate metaballs and change the resolution, isovalue and bounding planes.">Marching cubes</a></li>
             </ul>
         </section>
@@ -149,11 +151,11 @@
                     data-description="Three color schemes show how vertex colors interpolate along angular and smoothed Hilbert curves. Move the pointer to change the viewpoint.">Hilbert curve colors</a></li>
                 <li><a href="?example=webgl_lines_dashed"
                     data-description="A Hilbert spline and a box rotate together. Their line distances drive two different dash and gap patterns that fade into fog.">Dashed curves and edges</a></li>
-                <li><a href="?example=webgl_lines_fat" data-new
+                <li><a href="?example=webgl_lines_fat"
                        data-description="Adjust the width and dash pattern of a colored Hilbert spline.">Thick spline lines</a></li>
-                <li><a href="?example=webgl_lines_fat_raycasting" data-new
+                <li><a href="?example=webgl_lines_fat_raycasting"
                        data-description="Track the hit point on a thick spiral as the pointer moves.">Thick line picking</a></li>
-                <li><a href="?example=webgl_lines_fat_wireframe" data-new
+                <li><a href="?example=webgl_lines_fat_wireframe"
                        data-description="Render icosahedron edges with adjustable width and dashes.">Thick wireframe</a></li>
             </ul>
         </section>
@@ -237,21 +239,23 @@
                        data-description="See reflective spheres from two viewpoints combined for red–cyan glasses.">Red–cyan anaglyph</a></li>
                 <li><a href="?example=webgl_effects_parallaxbarrier"
                        data-description="Display alternating scanlines from the left and right views of reflective spheres.">Parallax barrier</a></li>
-                <li><a href="?example=webgl_random_uv" data-new
+                <li><a href="?example=webgl_random_uv"
                        data-description="Toggle randomized texture samples and dissolve the shader ball.">Random UVs and dissolve</a></li>
             </ul>
         </section>
         <section>
             <h2>Volume rendering</h2>
             <ul>
-                <li><a href="?example=webgl_texture3d" data-new
+                <li><a href="?example=webgl_texture3d"
                        data-description="Explore isosurface and maximum-intensity views of the original stent volume.">3D texture stent scan</a></li>
-                <li><a href="?example=webgl_volume_cloud" data-new
+                <li><a href="?example=webgl_volume_cloud"
                        data-description="Raymarch a Perlin-noise cloud with adjustable density and opacity.">Volume cloud</a></li>
-                <li><a href="?example=webgl_volume_instancing" data-new
+                <li><a href="?example=webgl_volume_instancing"
                        data-description="Raymarch 50,000 instances of the original Menger volume.">Instanced volumes</a></li>
-                <li><a href="?example=webgl_volume_perlin" data-new
+                <li><a href="?example=webgl_volume_perlin"
                        data-description="Raymarch a Perlin isosurface and toggle surface refinement.">Perlin volume</a></li>
+                <li><a href="?example=webgl_texture3d_partialupdate" data-new
+                       data-description="Upload individual cloud regions to a 3D texture.">Partial volume updates</a></li>
             </ul>
         </section>
         <section>
@@ -323,6 +327,8 @@
                        data-description="Build and release distinct programs for one hundred meshes and watch the cache count.">Shader program disposal</a></li>
                 <li><a href="?example=webgl_postprocessing_smaa"
                         data-description="Compare three-pass morphological antialiasing on rotating wireframe and textured cubes.">SMAA antialiasing</a></li>
+                <li><a href="?example=webgl_clipculldistance" data-new
+                       data-description="Sweep a clip plane through colored triangles.">Clip distance</a></li>
             </ul>
         </section>
         <section>
@@ -359,8 +365,12 @@
                        data-description="Animate a grid of cubes with a shared clock and keyframes.">Grouped animation</a></li>
                 <li><a href="?example=webgl_reversed_depth_buffer"
                         data-description="Compare standard, logarithmic and reversed floating-point depth on nearly coplanar surfaces.">Reversed depth buffer</a></li>
-                <li><a href="?example=webgl_camera_logarithmicdepthbuffer" data-new
+                <li><a href="?example=webgl_camera_logarithmicdepthbuffer"
                        data-description="Compare standard and logarithmic depth across scales from micrometers to light-years.">Logarithmic depth camera</a></li>
+                <li><a href="?example=webgl_multiple_rendertargets" data-new
+                       data-description="Draw color and view-space normals in the same pass.">Multiple render targets</a></li>
+                <li><a href="?example=webgl_multisampled_renderbuffers" data-new
+                       data-description="Compare aliased and multisampled wireframes with a divider.">Multisampled renderbuffers</a></li>
             </ul>
         </section>
         <section>
@@ -412,10 +422,12 @@
                         data-description="Edit mirrored extruded text generated from the KenPixel TrueType font.">TrueType geometry</a></li>
                 <li><a href="?example=webgl_loader_priority"
                         data-description="Compare low and automatic priority for background glTF assets while a horse loads.">Asset fetch priority</a></li>
-                <li><a href="?example=webgl_loader_draco" data-new
+                <li><a href="?example=webgl_loader_draco"
                        data-description="Decode the original Stanford bunny and inspect it under a moving view.">Draco geometry</a></li>
-                <li><a href="?example=webgl_loader_gltf" data-new
+                <li><a href="?example=webgl_loader_gltf"
                        data-description="Switch between glTF with external resources and embedded GLB models.">glTF model viewer</a></li>
+                <li><a href="?example=webgl_loader_md2" data-new
+                       data-description="Change the original character skin, weapon and morph clip.">MD2 model loader</a></li>
             </ul>
         </section>
         <section>
@@ -465,7 +477,7 @@
                        data-description="Fly and roll past the Earth, clouds, Moon and star field.">Flight controls</a></li>
                 <li><a href="?example=misc_boxselection"
                        data-description="Drag a rectangle over the cubes to highlight those whose centers fall inside it.">Box selection</a></li>
-                <li><a href="?example=webgl_interactive_cubes_gpu" data-new
+                <li><a href="?example=webgl_interactive_cubes_gpu"
                        data-description="Read a one-pixel ID attachment to highlight the cube under the pointer.">GPU cube picking</a></li>
             </ul>
         </section>
@@ -521,8 +533,10 @@
                         data-description="Fly among instanced cubes and see how their depth occludes three flares.">Occluded lens flares</a></li>
                 <li><a href="?example=webgl_shadowmap"
                         data-description="Watch animated horses and birds cast shadows and inspect the light depth map.">Directional shadow map</a></li>
-                <li><a href="?example=webgl_shadowmap_performance" data-new
+                <li><a href="?example=webgl_shadowmap_performance"
                        data-description="Measure the frame rate of 601 animated shadow casters.">Shadow map performance</a></li>
+                <li><a href="?example=webgl_shadowmap_pcss" data-new
+                       data-description="Compare shadow filters and vary the PCSS light radius.">Contact-hardening shadows</a></li>
             </ul>
         </section>
         <section>
@@ -565,8 +579,10 @@
                         data-description="Switch between a grounded HDR panorama and a distant environment around the Ferrari.">Ground-projected environment</a></li>
                 <li><a href="?example=webgl_refraction"
                         data-description="Watch a moving object through a rippling surface that samples an offscreen render.">Water refraction</a></li>
-                <li><a href="?example=webgl_loader_texture_ultrahdr" data-new
+                <li><a href="?example=webgl_loader_texture_ultrahdr"
                        data-description="Decode the JPEG gain map and vary the exposure and material on a torus knot.">Ultra HDR environment</a></li>
+                <li><a href="?example=webgl_tonemapping" data-new
+                       data-description="Compare filmic and photographic operators on the Venice mask.">Tone mapping</a></li>
             </ul>
         </section>
         <section>
@@ -593,8 +609,42 @@
         <section>
             <h2>Animation</h2>
             <ul>
-                <li><a href="?example=webgl_animation_keyframes" data-new
+                <li><a href="?example=webgl_animation_keyframes"
                        data-description="Play the animated Littlest Tokyo glTF scene.">Keyframe animation</a></li>
+                <li><a href="?example=webgl_animation_multiple" data-new
+                       data-description="Play independent idle, walk and run clips on three soldiers.">Multiple character animations</a></li>
+                <li><a href="?example=webgl_animation_skinning_additive_blending" data-new
+                       data-description="Layer head gestures and poses over idle, walking and running.">Additive skinning blends</a></li>
+                <li><a href="?example=webgl_animation_skinning_blending" data-new
+                       data-description="Blend soldier animations and inspect the animated skeleton.">Skinning crossfades</a></li>
+                <li><a href="?example=webgl_animation_skinning_ik" data-new
+                       data-description="Move the hand target and solve the character arm chain.">Skinning inverse kinematics</a></li>
+                <li><a href="?example=webgl_animation_skinning_morph" data-new
+                       data-description="Switch robot animations and adjust its facial expressions.">Skinning and facial morphs</a></li>
+                <li><a href="?example=webgl_animation_walk" data-new
+                       data-description="Move the soldier with camera-relative walking and running.">Walking character</a></li>
+                <li><a href="?example=webgl_loader_md2_control" data-new
+                       data-description="Drive a row of morph-animated Ogro characters using the keyboard.">MD2 character controls</a></li>
+            </ul>
+        </section>
+        <section>
+            <h2>GPU simulation</h2>
+            <ul>
+                <li><a href="?example=webgl_gpgpu_birds" data-new
+                       data-description="Steer the flock and tune separation, alignment and cohesion.">GPU flocking</a></li>
+                <li><a href="?example=webgl_gpgpu_birds_gltf" data-new
+                       data-description="Render instanced animated glTF parrots in the GPU simulation.">GPU flocking with glTF birds</a></li>
+                <li><a href="?example=webgl_gpgpu_protoplanet" data-new
+                       data-description="Simulate gravitational interactions and collisions in a debris disk.">Protoplanet debris</a></li>
+                <li><a href="?example=webgl_gpgpu_water" data-new
+                       data-description="Stir a wave simulation and adjust ripple size and damping.">GPU water ripples</a></li>
+            </ul>
+        </section>
+        <section>
+            <h2>Browser rendering</h2>
+            <ul>
+                <li><a href="?example=webgl_worker_offscreencanvas" data-new
+                       data-description="Compare rendering on the main thread and a worker under load.">Offscreen canvas worker</a></li>
             </ul>
         </section>
         <section>

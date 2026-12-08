@@ -91,6 +91,10 @@ object GL {
     const val LINK_STATUS = 0x8B82
     const val ACTIVE_UNIFORMS = 0x8B86
     const val ACTIVE_ATTRIBUTES = 0x8B89
+    const val TEXTURE_3D = 0x806F
+    const val SAMPLER_3D = 0x8B5F
+    const val COMPRESSED_RGBA8_ETC2_EAC = 0x9278
+    const val CLIP_DISTANCE0 = 0x3000
     const val TEXTURE_2D_ARRAY = 0x8C1A
     const val SRGB8_ALPHA8 = 0x8C43
     const val DRAW_FRAMEBUFFER_BINDING = 0x8CA6
@@ -98,6 +102,9 @@ object GL {
     const val READ_FRAMEBUFFER = 0x8CA8
     const val DRAW_FRAMEBUFFER = 0x8CA9
     const val FRAMEBUFFER_COMPLETE = 0x8CD5
+    const val MAX_SAMPLES = 0x8D57
+    const val MAX_DRAW_BUFFERS = 0x8824
+    const val MAX_COLOR_ATTACHMENTS = 0x8CDF
     const val COLOR_ATTACHMENT0 = 0x8CE0
     const val DEPTH_ATTACHMENT = 0x8D00
     const val FRAMEBUFFER = 0x8D40

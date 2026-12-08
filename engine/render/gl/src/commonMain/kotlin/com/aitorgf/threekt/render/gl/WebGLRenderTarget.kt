@@ -4,7 +4,10 @@ import com.aitorgf.threekt.core.EventDispatcher
 import com.aitorgf.threekt.textures.Texture
 import kotlin.js.JsExport
 
-/** A 2D RGBA render target. Threekt declares optional sampleable depth when constructing the target. */
+/**
+ * A 2D RGBA render target with [count] color attachments and optional [samples].
+ * Threekt declares the attachments and sampleable depth when constructing the target.
+ */
 @JsExport
 class WebGLRenderTarget(
     width: Int = 1,
@@ -12,6 +15,8 @@ class WebGLRenderTarget(
     val type: RenderTargetType = RenderTargetType.UnsignedByte,
     val depthBuffer: Boolean = true,
     sampleDepth: Boolean = false,
+    val count: Int = 1,
+    val samples: Int = 0,
 ) : EventDispatcher() {
     internal var mipmapped = false
 
@@ -19,7 +24,15 @@ class WebGLRenderTarget(
         private set
     var height: Int = height
         private set
-    val texture: Texture = RenderTargetTexture(this, false)
+    init {
+        require(count > 0 && samples >= 0)
+    }
+
+    /** Color attachments in fragment output location order. */
+    val textures: Array<Texture> = Array(count) { RenderTargetTexture(this, false, it) }
+
+    /** First color attachment, as in Three.js. */
+    val texture: Texture get() = textures[0]
     val depthTexture: Texture? = if (sampleDepth) RenderTargetTexture(this, true) else null
 
     init {

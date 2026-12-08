@@ -27,13 +27,13 @@ internal class WebGLTextures(
         gl.activeTexture(GL.TEXTURE0 + unit)
         if (texture is RenderTargetTexture) {
             val target = targets.get(texture.target)
-            val handle = if (texture.depth) requireNotNull(target.depthTexture) else target.color
+            val handle = if (texture.depth) requireNotNull(target.depthTexture) else target.colors[texture.colorIndex]
             gl.bindTexture(GL.TEXTURE_2D, handle)
             applySampling(texture, Binding(handle, texture.version))
             return
         }
         val binding = bindings[texture] ?: create(texture)
-        gl.bindTexture(GL.TEXTURE_2D, binding.handle)
+        gl.bindTexture(targetOf(texture), binding.handle)
         if (binding.version != texture.version) {
             upload(texture)
             binding.version = texture.version
@@ -44,7 +44,7 @@ internal class WebGLTextures(
     private fun create(texture: Texture): Binding {
         val handle = gl.createTexture()
         try {
-            gl.bindTexture(GL.TEXTURE_2D, handle)
+            gl.bindTexture(targetOf(texture), handle)
             upload(texture)
         } catch (error: Throwable) {
             gl.deleteTexture(handle)
@@ -55,7 +55,14 @@ internal class WebGLTextures(
         return Binding(handle, texture.version, onDispose).also { bindings[texture] = it }
     }
 
+    private fun targetOf(texture: Texture): Int = when (texture) {
+        is Data3DTexture -> GL.TEXTURE_3D
+        is CompressedArrayTexture -> GL.TEXTURE_2D_ARRAY
+        else -> GL.TEXTURE_2D
+    }
+
     private fun applySampling(texture: Texture, binding: Binding) {
+        val target = targetOf(texture)
         val floatNeedsNearest = texture is Float32DataTexture && !capabilities.floatLinearFiltering
         val minFilter = if (floatNeedsNearest) {
             when (texture.minFilter) {
@@ -65,30 +72,43 @@ internal class WebGLTextures(
         } else texture.minFilter
         val magFilter = if (floatNeedsNearest) TextureFilter.Nearest else texture.magFilter
         if (binding.minFilter != minFilter) {
-            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, WebGLUtils.convert(minFilter))
+            gl.texParameteri(target, GL.TEXTURE_MIN_FILTER, WebGLUtils.convert(minFilter))
             binding.minFilter = minFilter
         }
         if (binding.magFilter != magFilter) {
-            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, WebGLUtils.convert(magFilter))
+            gl.texParameteri(target, GL.TEXTURE_MAG_FILTER, WebGLUtils.convert(magFilter))
             binding.magFilter = magFilter
         }
         if (binding.wrapS != texture.wrapS) {
-            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, WebGLUtils.convert(texture.wrapS))
+            gl.texParameteri(target, GL.TEXTURE_WRAP_S, WebGLUtils.convert(texture.wrapS))
             binding.wrapS = texture.wrapS
         }
         if (binding.wrapT != texture.wrapT) {
-            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_T, WebGLUtils.convert(texture.wrapT))
+            gl.texParameteri(target, GL.TEXTURE_WRAP_T, WebGLUtils.convert(texture.wrapT))
             binding.wrapT = texture.wrapT
         }
         if (!capabilities.anisotropicFiltering) return
         val anisotropy = texture.anisotropy.coerceIn(1, capabilities.getMaxAnisotropy())
         if (binding.anisotropy != anisotropy) {
-            gl.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MAX_ANISOTROPY_EXT, anisotropy.toDouble())
+            gl.texParameterf(target, GL.TEXTURE_MAX_ANISOTROPY_EXT, anisotropy.toDouble())
             binding.anisotropy = anisotropy
         }
     }
 
     private fun upload(texture: Texture) {
+        if (texture is Data3DTexture) {
+            val format = WebGLUtils.convert(texture.format)
+            val internal = getInternalFormat(format, GL.UNSIGNED_BYTE, texture.colorSpace)
+            gl.texImage3DBytes(internal, texture.width, texture.height, texture.depth, format, texture.data)
+            gl.texParameteri(GL.TEXTURE_3D, GL.TEXTURE_WRAP_R, GL.CLAMP_TO_EDGE)
+            gl.texParameteri(GL.TEXTURE_3D, GL.TEXTURE_MAX_LEVEL, 0)
+            return
+        }
+        if (texture is CompressedArrayTexture) {
+            gl.compressedTexImage3D(GL.COMPRESSED_RGBA8_ETC2_EAC, texture.width, texture.height, texture.depth, texture.data)
+            gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MAX_LEVEL, 0)
+            return
+        }
         if (texture is DataTexture) {
             uploadData(texture)
             if (texture.generateMipmaps) gl.generateMipmap(GL.TEXTURE_2D)

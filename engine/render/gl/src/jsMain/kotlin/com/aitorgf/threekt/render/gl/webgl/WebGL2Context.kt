@@ -172,6 +172,23 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil:
             gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, previousFlip)
         }
     }
+    override fun texImage3DBytes(internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, data: ByteArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texImage3D(GL.TEXTURE_3D, 0, internalFormat, width, height, depth, 0, format, GL.UNSIGNED_BYTE, unsignedBytes(data))
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 4)
+    }
+    override fun texSubImage3DBytes(x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, data: ByteArray) {
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
+        gl.texSubImage3D(GL.TEXTURE_3D, 0, x, y, z, width, height, depth, format, GL.UNSIGNED_BYTE, unsignedBytes(data))
+        gl.pixelStorei(GL.UNPACK_ALIGNMENT, 4)
+    }
+    override fun compressedTexImage3D(format: Int, width: Int, height: Int, depth: Int, data: ByteArray) {
+        gl.getExtension("WEBGL_compressed_texture_etc") ?: error("ETC2 is unavailable.")
+        gl.compressedTexImage3D(GL.TEXTURE_2D_ARRAY, 0, format, width, height, depth, 0, unsignedBytes(data))
+    }
+    override fun compressedTexSubImage3D(format: Int, width: Int, height: Int, layer: Int, data: ByteArray) {
+        gl.compressedTexSubImage3D(GL.TEXTURE_2D_ARRAY, 0, 0, 0, layer, width, height, 1, format, unsignedBytes(data))
+    }
     override fun texImage3D(
         target: Int, level: Int, internalformat: Int, width: Int, height: Int, depth: Int, border: Int,
         format: Int, type: Int, data: FloatArray,
@@ -244,6 +261,11 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil:
     override fun createRenderbuffer(): Any = gl.createRenderbuffer() ?: error("Could not create a WebGL renderbuffer.")
     override fun deleteRenderbuffer(renderbuffer: Any?) { gl.deleteRenderbuffer(renderbuffer) }
     override fun bindRenderbuffer(target: Int, renderbuffer: Any?) { gl.bindRenderbuffer(target, renderbuffer) }
+    override fun drawBuffers(buffers: IntArray) { gl.drawBuffers(buffers.asDynamic()) }
+    override fun readBuffer(buffer: Int) { gl.readBuffer(buffer) }
+    override fun renderbufferStorageMultisample(target: Int, samples: Int, internalformat: Int, width: Int, height: Int) {
+        gl.renderbufferStorageMultisample(target, samples, internalformat, width, height)
+    }
     override fun renderbufferStorage(target: Int, internalformat: Int, width: Int, height: Int) {
         gl.renderbufferStorage(target, internalformat, width, height)
     }

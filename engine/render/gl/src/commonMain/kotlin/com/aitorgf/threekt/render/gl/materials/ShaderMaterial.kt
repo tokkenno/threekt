@@ -27,7 +27,15 @@ open class ShaderMaterial(
      */
     var glslVersion: GLSLVersion? = null
 
+    /**
+     * Requests `WEBGL_clip_cull_distance` for one clip distance. Threekt exposes this directly
+     * instead of using the Three.js extensions object. The vertex shader must write clip distance zero
+     * when `USE_CLIP_DISTANCE` is defined.
+     */
+    var clipCullDistance = false
+
     override fun serialize(): ObjectNode = super.serialize().append(
+        ValueNode("clipCullDistance", clipCullDistance),
         ValueNode("vertexShader", vertexShader),
         ValueNode("fragmentShader", fragmentShader),
         glslVersion?.let { ValueNode("glslVersion", it.name) },
@@ -36,6 +44,7 @@ open class ShaderMaterial(
     override fun deserialize(node: SerializedNode) {
         super.deserialize(node)
         val o = ObjectNode.of(node)
+        clipCullDistance = o.read("clipCullDistance", clipCullDistance)
         vertexShader = o.read("vertexShader", vertexShader)
         fragmentShader = o.read("fragmentShader", fragmentShader)
         glslVersion = (o.value("glslVersion") as? String)?.let { name -> enumValues<GLSLVersion>().firstOrNull { it.name == name } }

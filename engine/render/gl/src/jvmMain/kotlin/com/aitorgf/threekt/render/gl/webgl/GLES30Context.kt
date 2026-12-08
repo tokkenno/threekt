@@ -238,6 +238,46 @@ class GLES30Context(width: Int, height: Int) : GLContext {
             MemoryUtil.memFree(pixels)
         }
     }
+    override fun texImage3DBytes(internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, data: ByteArray) {
+        val buffer = MemoryUtil.memAlloc(data.size)
+        try {
+            buffer.put(data).flip()
+            GLES20.glPixelStorei(GL.UNPACK_ALIGNMENT, 1)
+            GLES30.glTexImage3D(GL.TEXTURE_3D, 0, internalFormat, width, height, depth, 0, format, GL.UNSIGNED_BYTE, buffer)
+        } finally {
+            GLES20.glPixelStorei(GL.UNPACK_ALIGNMENT, 4)
+            MemoryUtil.memFree(buffer)
+        }
+    }
+    override fun texSubImage3DBytes(x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, data: ByteArray) {
+        val buffer = MemoryUtil.memAlloc(data.size)
+        try {
+            buffer.put(data).flip()
+            GLES20.glPixelStorei(GL.UNPACK_ALIGNMENT, 1)
+            GLES30.glTexSubImage3D(GL.TEXTURE_3D, 0, x, y, z, width, height, depth, format, GL.UNSIGNED_BYTE, buffer)
+        } finally {
+            GLES20.glPixelStorei(GL.UNPACK_ALIGNMENT, 4)
+            MemoryUtil.memFree(buffer)
+        }
+    }
+    override fun compressedTexImage3D(format: Int, width: Int, height: Int, depth: Int, data: ByteArray) {
+        val buffer = MemoryUtil.memAlloc(data.size)
+        try {
+            buffer.put(data).flip()
+            GLES30.glCompressedTexImage3D(GL.TEXTURE_2D_ARRAY, 0, format, width, height, depth, 0, buffer)
+        } finally {
+            MemoryUtil.memFree(buffer)
+        }
+    }
+    override fun compressedTexSubImage3D(format: Int, width: Int, height: Int, layer: Int, data: ByteArray) {
+        val buffer = MemoryUtil.memAlloc(data.size)
+        try {
+            buffer.put(data).flip()
+            GLES30.glCompressedTexSubImage3D(GL.TEXTURE_2D_ARRAY, 0, 0, 0, layer, width, height, 1, format, buffer)
+        } finally {
+            MemoryUtil.memFree(buffer)
+        }
+    }
     override fun texImage3D(
         target: Int, level: Int, internalformat: Int, width: Int, height: Int, depth: Int, border: Int,
         format: Int, type: Int, data: FloatArray,
@@ -347,6 +387,10 @@ class GLES30Context(width: Int, height: Int) : GLContext {
     override fun createRenderbuffer(): Any = GLES20.glGenRenderbuffers()
     override fun deleteRenderbuffer(renderbuffer: Any?) { name(renderbuffer)?.let(GLES20::glDeleteRenderbuffers) }
     override fun bindRenderbuffer(target: Int, renderbuffer: Any?) = GLES20.glBindRenderbuffer(target, name(renderbuffer) ?: 0)
+    override fun drawBuffers(buffers: IntArray) = GLES30.glDrawBuffers(buffers)
+    override fun readBuffer(buffer: Int) = GLES30.glReadBuffer(buffer)
+    override fun renderbufferStorageMultisample(target: Int, samples: Int, internalformat: Int, width: Int, height: Int) =
+        GLES30.glRenderbufferStorageMultisample(target, samples, internalformat, width, height)
     override fun renderbufferStorage(target: Int, internalformat: Int, width: Int, height: Int) =
         GLES20.glRenderbufferStorage(target, internalformat, width, height)
 
