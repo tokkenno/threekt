@@ -1,11 +1,7 @@
 package com.aitorgf.threekt.examples
 
 import com.aitorgf.threekt.cameras.PerspectiveCamera
-import com.aitorgf.threekt.controls.InputListener
-import com.aitorgf.threekt.controls.InputSurface
-import com.aitorgf.threekt.controls.KeyInput
-import com.aitorgf.threekt.controls.PointerInput
-import com.aitorgf.threekt.controls.WheelInput
+import com.aitorgf.threekt.controls.*
 import com.aitorgf.threekt.core.Intersection
 import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.geometries.BoxGeometry
@@ -20,15 +16,13 @@ import com.aitorgf.threekt.math.Euler
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.Mesh
-import com.aitorgf.threekt.render.gl.WebGLRenderer
-import com.aitorgf.threekt.render.gl.webgl.GLContext
 import com.aitorgf.threekt.scenes.Scene
 import com.aitorgf.threekt.textures.Texture
 import javax.imageio.ImageIO
 import kotlin.math.PI
 
 /** Desktop voxel editor. Click to place a voxel or Shift-click to remove it. */
-class webgl_interactive_voxelpainter(context: GLContext, private val input: InputSurface) : Example, InputListener {
+class webgl_interactive_voxelpainter(context: ExampleContext, private val input: InputSurface) : Example, InputListener {
     private val scene = Scene().apply { background = Color(0xf0f0f0) }
     private val camera = PerspectiveCamera(45.0, 1.0, 1.0, 10000.0)
     private val box = BoxGeometry(50.0, 50.0, 50.0)
@@ -51,7 +45,7 @@ class webgl_interactive_voxelpainter(context: GLContext, private val input: Inpu
     private val pointer = Vector2()
     private val snap = Vector3()
     private val up = Vector3(0.0, 1.0, 0.0)
-    private val renderer = WebGLRenderer(context)
+    private val renderer = context.createRenderer()
 
     init {
         scene.add(preview)

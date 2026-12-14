@@ -11,8 +11,6 @@ import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Euler
 import com.aitorgf.threekt.math.Vector3
 import com.aitorgf.threekt.objects.Mesh
-import com.aitorgf.threekt.render.gl.WebGLRenderer
-import com.aitorgf.threekt.render.gl.webgl.GLContext
 import com.aitorgf.threekt.scenes.Fog
 import com.aitorgf.threekt.scenes.Scene
 import kotlin.random.Random
@@ -21,12 +19,12 @@ import kotlin.random.Random
  * Port of Three.js examples/webgl_buffergeometry.html, without the Stats panel. Threekt keeps attribute
  * arrays after upload, so the upstream `onUpload( disposeArray )` calls are omitted.
  */
-class WebglBuffergeometry(context: GLContext) : Example {
+class WebglBuffergeometry(context: ExampleContext) : Example {
     private val camera = PerspectiveCamera(27.0, 1.0, 1.0, 3500.0).apply { position.z = 2750.0 }
     private val scene = Scene()
     private val mesh: Mesh
     private val rotation = Euler()
-    private val renderer = WebGLRenderer(context)
+    private val renderer = context.createRenderer()
 
     init {
         scene.background = Color(0x050505)

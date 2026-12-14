@@ -19,6 +19,7 @@ val lwjglNatives = run {
 
 dependencies {
     implementation(project(":engine:render:gl"))
+    implementation(project(":engine:render:vulkan"))
     implementation(project(":engine:controls"))
     implementation(project(":engine:geometry"))
     implementation(project(":engine:helpers"))
@@ -27,9 +28,13 @@ dependencies {
     implementation(libs.lwjgl.egl)
     implementation(libs.lwjgl.glfw)
     implementation(libs.lwjgl.opengles)
+    implementation(libs.lwjgl.vulkan)
     runtimeOnly(variantOf(libs.lwjgl) { classifier(lwjglNatives) })
     runtimeOnly(variantOf(libs.lwjgl.glfw) { classifier(lwjglNatives) })
     runtimeOnly(variantOf(libs.lwjgl.opengles) { classifier(lwjglNatives) })
+    runtimeOnly(variantOf(libs.lwjgl.shaderc) { classifier(lwjglNatives) })
+    // LWJGL ships a Vulkan loader only for macOS, as MoltenVK; other systems provide their own.
+    if (lwjglNatives.startsWith("natives-macos")) runtimeOnly(variantOf(libs.lwjgl.vulkan) { classifier(lwjglNatives) })
 }
 
 application {

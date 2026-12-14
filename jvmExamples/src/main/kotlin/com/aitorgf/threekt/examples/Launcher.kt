@@ -6,17 +6,7 @@ import java.awt.event.MouseEvent
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.util.concurrent.LinkedBlockingQueue
-import javax.swing.BorderFactory
-import javax.swing.DefaultListCellRenderer
-import javax.swing.JButton
-import javax.swing.JFrame
-import javax.swing.JLabel
-import javax.swing.JList
-import javax.swing.JPanel
-import javax.swing.JScrollPane
-import javax.swing.ListSelectionModel
-import javax.swing.SwingUtilities
-import javax.swing.WindowConstants
+import javax.swing.*
 
 /**
  * Menu window that lists [Examples.all]. Swing runs on its own thread, so the chosen example is handed to
@@ -29,7 +19,7 @@ class Launcher {
     private lateinit var status: JLabel
 
     private sealed interface Request {
-        class Open(val entry: ExampleEntry) : Request
+        class Open(val entry: ExampleEntry, val backend: RendererBackend) : Request
         data object Quit : Request
     }
 
@@ -41,7 +31,7 @@ class Launcher {
             if (request !is Request.Open) break
             setRunning(request.entry)
             try {
-                ExampleWindow(request.entry).run()
+                ExampleWindow(request.entry, request.backend).run()
             } catch (error: Exception) {
                 error.printStackTrace()
                 SwingUtilities.invokeLater { status.text = "No se pudo iniciar el ejemplo: ${error.message}" }
@@ -60,18 +50,30 @@ class Launcher {
                 ) = super.getListCellRendererComponent(list, (value as ExampleEntry).title, index, isSelected, cellHasFocus)
             }
         }
+        val backends = JComboBox(RendererBackend.entries.toTypedArray())
+        fun request(entry: ExampleEntry) {
+            val backend = backends.selectedItem as RendererBackend
+            if (backend in entry.backends) {
+                requests.put(Request.Open(entry, backend))
+            } else {
+                status.text = "${entry.title} no está disponible con ${backend.title}."
+            }
+        }
         open = JButton("Abrir").apply {
-            addActionListener { list.selectedValue?.let { requests.put(Request.Open(it)) } }
+            addActionListener { list.selectedValue?.let(::request) }
         }
         list.addMouseListener(object : MouseAdapter() {
             override fun mouseClicked(event: MouseEvent) {
-                if (event.clickCount == 2 && open.isEnabled) list.selectedValue?.let { requests.put(Request.Open(it)) }
+                if (event.clickCount == 2 && open.isEnabled) list.selectedValue?.let(::request)
             }
         })
         status = JLabel("Elige un ejemplo y pulsa Abrir.")
         val buttons = JPanel(BorderLayout(8, 0)).apply {
             add(status, BorderLayout.CENTER)
-            add(open, BorderLayout.EAST)
+            add(JPanel(BorderLayout(8, 0)).apply {
+                add(backends, BorderLayout.CENTER)
+                add(open, BorderLayout.EAST)
+            }, BorderLayout.EAST)
         }
         frame = JFrame("Ejemplos de Threekt").apply {
             defaultCloseOperation = WindowConstants.DISPOSE_ON_CLOSE
@@ -83,7 +85,7 @@ class Launcher {
                 add(JScrollPane(list), BorderLayout.CENTER)
                 add(buttons, BorderLayout.SOUTH)
             }
-            setSize(420, 320)
+            setSize(560, 320)
             setLocationRelativeTo(null)
             isVisible = true
         }

@@ -7,18 +7,16 @@ import com.aitorgf.threekt.lights.AmbientLight
 import com.aitorgf.threekt.lights.DirectionalLight
 import com.aitorgf.threekt.loaders.wavefront.MTLLoader
 import com.aitorgf.threekt.loaders.wavefront.OBJLoader
-import com.aitorgf.threekt.render.gl.WebGLRenderer
-import com.aitorgf.threekt.render.gl.webgl.GLContext
 import com.aitorgf.threekt.scenes.Scene
 import com.aitorgf.threekt.textures.Texture
 import java.io.InputStream
 import javax.imageio.ImageIO
 
 /** Loads the original OBJ, MTL and diffuse maps using the same scene and orbit controls as the web port. */
-class webgl_loader_obj(context: GLContext, input: InputSurface) : Example {
+class webgl_loader_obj(context: ExampleContext, input: InputSurface) : Example {
     private val camera = PerspectiveCamera(45.0, 1.0, 0.1, 20.0).apply { position.z = 2.5 }
     private val scene = Scene()
-    private val renderer: WebGLRenderer
+    private val renderer: ExampleRenderer
     private val controls: OrbitControls
 
     init {
@@ -35,7 +33,7 @@ class webgl_loader_obj(context: GLContext, input: InputSurface) : Example {
         scene.add(DirectionalLight(0xffffff, 2.0).apply { position.set(1.0, 1.0, 2.0) })
         scene.add(model)
 
-        renderer = WebGLRenderer(context)
+        renderer = context.createRenderer()
         controls = OrbitControls(camera, input).apply {
             enableDamping = true
             minDistance = 2.0

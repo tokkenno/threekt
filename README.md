@@ -82,8 +82,10 @@ renderer.render(new Scene(), new PerspectiveCamera());
 ```
 
 ### Parameters
+- `--example <id>` runs one example instead of opening the menu.
+- `--renderer <gl|vulkan>` draws with OpenGL ES 3.0 (`gl`, the default) or Vulkan 1.3 (`vulkan`). The menu has the same choice. Vulkan needs a Vulkan 1.3 driver with dynamic rendering, for example Mesa's `lavapipe` on Linux; examples that need the WebGL-only `RawShaderMaterial` run only with `gl`.
 - `--headless` runs without a window.
-- `--software` use software rendering without a GPU.
+- `--software` use software rendering without a GPU. With Vulkan it prefers Mesa's `llvmpipe`.
   - `--angle-dir <path>` on Windows points to the directory with the matching `libEGL.dll` and `libGLESv2.dll` for your JVM architecture. Include that directory in `PATH` so Windows can resolve any dependencies of the DLLs.
 - `--width <pixels>` framebuffer width.
 - `--height <pixels>` framebuffer height.
@@ -97,6 +99,8 @@ Can run the JVM app without a window to render offscreen and save a screenshot.
 #### Dependencies
 - Linux: Mesa EGL and OpenGL ES
    - Debian/Ubuntu: `libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri`
+- Linux with `--renderer vulkan`: the Vulkan loader and a Vulkan 1.3 driver
+   - Debian/Ubuntu: `libvulkan1 mesa-vulkan-drivers`
 - Windows: ANGLE with D3D11 and OpenGL ES 3 support
 
 ## API documentation

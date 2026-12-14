@@ -4,12 +4,20 @@ import com.aitorgf.threekt.controls.Cursor
 import com.aitorgf.threekt.controls.InputListener
 import com.aitorgf.threekt.controls.InputSurface
 import com.aitorgf.threekt.render.gl.EglHeadlessContext
+import com.aitorgf.threekt.render.vulkan.LwjglVulkanContext
+import java.awt.image.BufferedImage
 import java.io.File
 import java.nio.file.Path
 import javax.imageio.ImageIO
 
+/**
+ * Renders one frame of [entry] off screen with [backend] and saves it. With OpenGL ES it uses an EGL context,
+ * with [software] Mesa's renderer and with [angleDirectory] ANGLE; with Vulkan it renders into the color image
+ * of a context without surface, preferring Mesa's lavapipe when [software] is set.
+ */
 internal class HeadlessExample(
     private val entry: ExampleEntry,
+    private val backend: RendererBackend,
     private val width: Int,
     private val height: Int,
     private val seconds: Double,
@@ -17,22 +25,44 @@ internal class HeadlessExample(
     private val angleDirectory: Path?,
 ) {
     fun save(screenshot: File) {
+        require(backend in entry.backends) { "${entry.id} cannot draw with ${backend.title}." }
         System.setProperty("java.awt.headless", "true")
-        EglHeadlessContext(width, height, software, angleDirectory).use { egl ->
-            println("OpenGL ES renderer: ${egl.driver}")
-            val example = entry.create(egl.context, OffscreenInput(width.toDouble(), height.toDouble()))
-            try {
-                example.resize(width, height, 1.0)
-                example.render(seconds)
-                val glError = egl.context.getError()
-                check(glError == 0) { "Rendering failed (OpenGL ES error 0x${glError.toString(16)})." }
-                val image = egl.readImage()
-                val readError = egl.context.getError()
-                check(readError == 0) { "Reading pixels failed (OpenGL ES error 0x${readError.toString(16)})." }
-                check(ImageIO.write(image, "png", screenshot)) { "No PNG writer available." }
-            } finally {
-                example.dispose()
-            }
+        val image = when (backend) {
+            RendererBackend.OpenGLES -> renderGl()
+            RendererBackend.Vulkan -> renderVulkan()
+        }
+        check(ImageIO.write(image, "png", screenshot)) { "No PNG writer available." }
+    }
+
+    private fun renderGl(): BufferedImage = EglHeadlessContext(width, height, software, angleDirectory).use { egl ->
+        println("OpenGL ES renderer: ${egl.driver}")
+        draw(ExampleContext.Gl(egl.context)) {
+            val glError = egl.context.getError()
+            check(glError == 0) { "Rendering failed (OpenGL ES error 0x${glError.toString(16)})." }
+            val image = egl.readImage()
+            val readError = egl.context.getError()
+            check(readError == 0) { "Reading pixels failed (OpenGL ES error 0x${readError.toString(16)})." }
+            image
+        }
+    }
+
+    private fun renderVulkan(): BufferedImage {
+        require(angleDirectory == null) { "--angle-dir applies only to OpenGL ES." }
+        if (software) System.setProperty("threekt.vulkan.device", "llvmpipe")
+        return LwjglVulkanContext(width, height).use { context ->
+            println("Vulkan device: ${context.deviceName}")
+            draw(ExampleContext.Vulkan(context)) { context.readImage(includeAlpha = false) }
+        }
+    }
+
+    private fun draw(context: ExampleContext, read: () -> BufferedImage): BufferedImage {
+        val example = entry.create(context, OffscreenInput(width.toDouble(), height.toDouble()))
+        try {
+            example.resize(width, height, 1.0)
+            example.render(seconds)
+            return read()
+        } finally {
+            example.dispose()
         }
     }
 
