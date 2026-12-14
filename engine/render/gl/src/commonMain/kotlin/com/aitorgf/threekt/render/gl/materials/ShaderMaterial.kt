@@ -1,6 +1,7 @@
 package com.aitorgf.threekt.render.gl.materials
 
 import com.aitorgf.threekt.core.Uniforms
+import com.aitorgf.threekt.core.UniformsGroup
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.serializers.ObjectNode
 import com.aitorgf.threekt.serializers.SerializedNode
@@ -26,6 +27,9 @@ open class ShaderMaterial(
      * provides the legacy fragment output. [RawShaderMaterial] uses this as its exact version prefix.
      */
     var glslVersion: GLSLVersion? = null
+
+    /** Shared uniform blocks declared in the shader. */
+    var uniformsGroups: Array<UniformsGroup> = emptyArray()
 
     /**
      * Requests `WEBGL_clip_cull_distance` for one clip distance. Threekt exposes this directly

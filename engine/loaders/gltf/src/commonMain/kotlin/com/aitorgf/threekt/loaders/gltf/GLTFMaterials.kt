@@ -1,5 +1,6 @@
 package com.aitorgf.threekt.loaders.gltf
 
+import com.aitorgf.threekt.loaders.textures.KTX2Loader
 import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.materials.MeshPhysicalMaterial
@@ -12,7 +13,11 @@ import com.aitorgf.threekt.textures.Texture
 import com.aitorgf.threekt.textures.TextureFilter
 import com.aitorgf.threekt.textures.Wrapping
 
-internal class GLTFMaterials(private val json: ObjectNode, private val data: GLTFAccessors) {
+internal class GLTFMaterials(
+    private val json: ObjectNode,
+    private val data: GLTFAccessors,
+    private val ktx2Loader: KTX2Loader?,
+) {
     private val images = mutableMapOf<Int, Texture>()
     private val textures = mutableMapOf<Triple<Int, ColorSpace, ObjectNode?>, Texture>()
     private val materials = mutableMapOf<Triple<Int, Boolean, Boolean>, Material>()
@@ -30,7 +35,10 @@ internal class GLTFMaterials(private val json: ObjectNode, private val data: GLT
             uri?.endsWith(".png", true) == true -> "image/png"
             else -> "image/jpeg"
         }
-        return ImageTextureDecoder.decode(bytes, mime).apply { flipY = false }
+        val texture = if (mime == "image/ktx2" || uri?.endsWith(".ktx2", true) == true) {
+            requireNotNull(ktx2Loader) { "GLTFLoader: KTX2 textures require a KTX2Loader." }.parse(bytes)
+        } else ImageTextureDecoder.decode(bytes, mime)
+        return texture.apply { flipY = false }
     }
 
     private fun wrapping(value: Int): Wrapping = when (value) {
@@ -56,7 +64,8 @@ internal class GLTFMaterials(private val json: ObjectNode, private val data: GLT
         val key = Triple(index, space, if (transform != null || info.read("texCoord", 0) != 0) info else null)
         return textures.getOrPut(key) {
             val source = json.objects("textures")[index]
-            val alternative = source.extension("EXT_texture_avif") ?: source.extension("EXT_texture_webp")
+            val basis = source.extension("KHR_texture_basisu").takeIf { ktx2Loader != null || source.read("source", -1) < 0 }
+            val alternative = basis ?: source.extension("EXT_texture_avif") ?: source.extension("EXT_texture_webp")
             val image = alternative?.read("source", -1) ?: source.read("source", -1)
             val sampler = json.objects("samplers").getOrNull(source.read("sampler", -1))
             decodeImage(image).apply {

@@ -68,6 +68,7 @@ class GPUComputationRenderer(private val sizeX: Int, private val sizeY: Int, pri
         check(!initialized)
         require(sizeX > 0 && sizeY > 0 && variables.isNotEmpty())
         val previous = renderer.getRenderTarget()
+        val previousLayer = renderer.getActiveLayer()
         try {
             for (variable in variables) {
                 val declarations = variable.dependencies.joinToString("\n") { dependency ->
@@ -84,7 +85,7 @@ class GPUComputationRenderer(private val sizeX: Int, private val sizeY: Int, pri
             throw error
         } finally {
             initialSource.value = 0
-            renderer.setRenderTarget(previous)
+            renderer.setRenderTarget(previous, previousLayer)
         }
         initialized = true
     }
@@ -93,6 +94,7 @@ class GPUComputationRenderer(private val sizeX: Int, private val sizeY: Int, pri
     fun compute() {
         check(initialized)
         val previous = renderer.getRenderTarget()
+        val previousLayer = renderer.getActiveLayer()
         val next = 1 - currentTextureIndex
         try {
             for (variable in variables) {
@@ -104,7 +106,7 @@ class GPUComputationRenderer(private val sizeX: Int, private val sizeY: Int, pri
             }
             currentTextureIndex = next
         } finally {
-            renderer.setRenderTarget(previous)
+            renderer.setRenderTarget(previous, previousLayer)
         }
     }
 

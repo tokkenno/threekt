@@ -20,6 +20,7 @@ interface GLContext {
     fun resizeDrawingBuffer(width: Int, height: Int)
 
     /** Enables extension [name], such as `EXT_texture_filter_anisotropic`. Returns whether it is available. */
+    val supportsCoreEtc2: Boolean get() = false
     fun hasExtension(name: String): Boolean
 
     fun getError(): Int
@@ -127,6 +128,10 @@ interface GLContext {
     fun getAttribLocation(program: Any, name: String): Int
     /** Returns the uniform location, or null when the program has no such active uniform. */
     fun getUniformLocation(program: Any, name: String): Any?
+    fun getUniformBlockIndex(program: Any, name: String): Int = -1
+    fun uniformBlockBinding(program: Any, blockIndex: Int, binding: Int) = Unit
+    fun bindBufferBase(target: Int, binding: Int, buffer: Any) = Unit
+
 
     fun uniform1f(location: Any?, x: Double)
     fun uniform1fv(location: Any?, value: FloatArray)
@@ -149,6 +154,7 @@ interface GLContext {
     fun texParameteri(target: Int, pname: Int, param: Int)
     fun texParameterf(target: Int, pname: Int, param: Double)
     fun texStorage2D(target: Int, levels: Int, internalformat: Int, width: Int, height: Int)
+    fun texStorage3D(target: Int, levels: Int, internalformat: Int, width: Int, height: Int, depth: Int) = Unit
     /**
      * Uploads a platform image, such as an `HTMLImageElement` or canvas in the browser. [flipY] replaces
      * WebGL's `UNPACK_FLIP_Y_WEBGL` state and flips only this upload. Throws
@@ -168,6 +174,8 @@ interface GLContext {
      * Uploads tightly packed unsigned bytes in [format] to level zero of the bound 2D texture, with an unpack
      * alignment of one. The typed variants below do the same for the other array types.
      */
+    fun texImage2DMipBytes(level: Int, internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray)
+    fun compressedTexImage2D(level: Int, format: Int, width: Int, height: Int, data: ByteArray)
     fun texImage2DBytes(internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray)
     /** Uploads 16-bit texels of [type] `HALF_FLOAT` or `UNSIGNED_SHORT`, keeping their bits. */
     fun texImage2DShorts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray)
@@ -191,6 +199,7 @@ interface GLContext {
     fun deleteFramebuffer(framebuffer: Any?)
     fun bindFramebuffer(target: Int, framebuffer: Any?)
     fun framebufferTexture2D(target: Int, attachment: Int, textarget: Int, texture: Any?, level: Int)
+    fun framebufferTextureLayer(target: Int, attachment: Int, texture: Any, level: Int, layer: Int) = Unit
     fun framebufferRenderbuffer(target: Int, attachment: Int, renderbuffertarget: Int, renderbuffer: Any?)
     fun checkFramebufferStatus(target: Int): Int
     fun createRenderbuffer(): Any

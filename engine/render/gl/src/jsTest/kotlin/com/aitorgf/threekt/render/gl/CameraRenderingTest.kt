@@ -3,18 +3,14 @@ package com.aitorgf.threekt.render.gl
 import com.aitorgf.threekt.cameras.ArrayCamera
 import com.aitorgf.threekt.cameras.CubeCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
-import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.geometries.BoxGeometry
 import com.aitorgf.threekt.materials.MeshBasicMaterial
 import com.aitorgf.threekt.math.Color
+import com.aitorgf.threekt.math.CoordinateSystem
 import com.aitorgf.threekt.objects.Mesh
 import com.aitorgf.threekt.render.gl.webgl.WebGL2Context
 import com.aitorgf.threekt.scenes.Scene
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
+import kotlin.test.*
 
 class CameraRenderingTest {
     @Test
@@ -63,7 +59,7 @@ class CameraRenderingTest {
             assertEquals(listOf(3, 5, 19, 23), readViewport(gl))
 
             target.dispose()
-            assertFalse(gl.isTexture(target.texture).unsafeCast<Boolean>())
+            assertFalse(gl.isTexture(target.handle).unsafeCast<Boolean>())
             assertFailsWith<IllegalStateException> { renderer.renderCube(scene, camera, target) }
             assertEquals(framebuffer, gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING))
             assertEquals(listOf(3, 5, 19, 23), readViewport(gl))

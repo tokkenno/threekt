@@ -34,6 +34,12 @@ internal class WebGLUniforms(private val gl: GLContext, private val textures: We
             GL.FLOAT_VEC3 -> when (value) {
                 is Vector3 -> gl.uniform3f(location, value.x, value.y, value.z)
                 is Color -> gl.uniform3f(location, value.r, value.g, value.b)
+                is FloatArray -> {
+                    require(value.size == (uniform.arraySize ?: 1) * 3) {
+                        "Uniform '${uniform.name}' needs three floats per vector."
+                    }
+                    gl.uniform3fv(location, value)
+                }
                 else -> unsupported(uniform, value)
             }
             GL.FLOAT_VEC4 -> when (value) {
@@ -43,7 +49,7 @@ internal class WebGLUniforms(private val gl: GLContext, private val textures: We
             }
             GL.FLOAT_MAT3 -> gl.uniformMatrix3fv(location, false, floats(expect<Matrix3>(uniform, value).elements, matrix3))
             GL.FLOAT_MAT4 -> gl.uniformMatrix4fv(location, false, floats(expect<Matrix4>(uniform, value).elements, matrix4))
-            GL.SAMPLER_2D, GL.INT_SAMPLER_2D, GL.UNSIGNED_INT_SAMPLER_2D, GL.SAMPLER_3D, GL.SAMPLER_2D_ARRAY -> setSampler(uniform, value)
+            GL.SAMPLER_2D, GL.SAMPLER_CUBE, GL.INT_SAMPLER_2D, GL.UNSIGNED_INT_SAMPLER_2D, GL.SAMPLER_3D, GL.SAMPLER_2D_ARRAY -> setSampler(uniform, value)
             else -> throw IllegalArgumentException("Uniform '${uniform.name}' has an unsupported GLSL type.")
         }
     }

@@ -3,6 +3,7 @@
 package com.aitorgf.threekt.render.gl.webgl
 
 import com.aitorgf.threekt.core.*
+import com.aitorgf.threekt.render.gl.GLBufferAttribute
 import com.aitorgf.threekt.renderers.RendererApi
 
 /**
@@ -14,7 +15,7 @@ import com.aitorgf.threekt.renderers.RendererApi
  */
 internal class WebGLAttributes(private val gl: GLContext) {
     /** A GPU buffer with the WebGL component [type] and element size of the uploaded array. */
-    class Buffer(val buffer: Any, val type: Int, val bytesPerElement: Int, var version: Int, val size: Int)
+    class Buffer(val buffer: Any, val type: Int, val bytesPerElement: Int, var version: Int, val size: Int, val owned: Boolean = true)
 
     private val buffers = mutableMapOf<BufferAttribute, Buffer>()
 
@@ -26,7 +27,7 @@ internal class WebGLAttributes(private val gl: GLContext) {
 
     /** Deletes the buffer of [attribute], if any. */
     fun remove(attribute: BufferAttribute) {
-        buffers.remove(key(attribute))?.let { gl.deleteBuffer(it.buffer) }
+        buffers.remove(key(attribute))?.takeIf { it.owned }?.let { gl.deleteBuffer(it.buffer) }
     }
 
     /**
@@ -36,7 +37,13 @@ internal class WebGLAttributes(private val gl: GLContext) {
     fun update(attribute: BufferAttribute, bufferType: Int) {
         val source = key(attribute)
         val data = buffers[source]
-        if (data == null) {
+        if (source is GLBufferAttribute) {
+            val current = if (data == null || data.version < source.version) {
+                Buffer(source.buffer, source.type.glType, source.bytesPerElement, source.version, 0, owned = false)
+                    .also { buffers[source] = it }
+            } else data
+            gl.bindBuffer(bufferType, current.buffer)
+        } else if (data == null) {
             buffers[source] = createBuffer(source, bufferType)
         } else {
             gl.bindBuffer(bufferType, data.buffer)
@@ -125,7 +132,7 @@ internal class WebGLAttributes(private val gl: GLContext) {
 
     /** Deletes every buffer. */
     fun dispose() {
-        for (buffer in buffers.values) gl.deleteBuffer(buffer.buffer)
+        for (buffer in buffers.values) if (buffer.owned) gl.deleteBuffer(buffer.buffer)
         buffers.clear()
     }
 }

@@ -139,6 +139,10 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil:
     override fun getActiveUniform(program: Any, index: Int): GLActiveInfo = activeInfo(gl.getActiveUniform(program, index))
     override fun getAttribLocation(program: Any, name: String): Int = gl.getAttribLocation(program, name).unsafeCast<Int>()
     override fun getUniformLocation(program: Any, name: String): Any? = gl.getUniformLocation(program, name)
+    override fun getUniformBlockIndex(program: Any, name: String): Int = gl.getUniformBlockIndex(program, name).unsafeCast<Double>().toLong().toInt()
+    override fun uniformBlockBinding(program: Any, blockIndex: Int, binding: Int) { gl.uniformBlockBinding(program, blockIndex, binding) }
+    override fun bindBufferBase(target: Int, binding: Int, buffer: Any) { gl.bindBufferBase(target, binding, buffer) }
+
 
     override fun uniform1f(location: Any?, x: Double) { gl.uniform1f(location, x) }
     override fun uniform1fv(location: Any?, value: FloatArray) { gl.uniform1fv(location, value) }
@@ -160,6 +164,9 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil:
     override fun activeTexture(texture: Int) { gl.activeTexture(texture) }
     override fun texParameteri(target: Int, pname: Int, param: Int) { gl.texParameteri(target, pname, param) }
     override fun texParameterf(target: Int, pname: Int, param: Double) { gl.texParameterf(target, pname, param) }
+    override fun texStorage3D(target: Int, levels: Int, internalformat: Int, width: Int, height: Int, depth: Int) {
+        gl.texStorage3D(target, levels, internalformat, width, height, depth)
+    }
     override fun texStorage2D(target: Int, levels: Int, internalformat: Int, width: Int, height: Int) {
         gl.texStorage2D(target, levels, internalformat, width, height)
     }
@@ -195,10 +202,17 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil:
     ) {
         gl.texImage3D(target, level, internalformat, width, height, depth, border, format, type, data)
     }
-    override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray) {
+    override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray) =
+        texImage2DMipBytes(0, internalformat, width, height, format, data)
+
+    override fun texImage2DMipBytes(level: Int, internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray) {
         gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
-        gl.texImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, GL.UNSIGNED_BYTE, unsignedBytes(data))
+        gl.texImage2D(GL.TEXTURE_2D, level, internalformat, width, height, 0, format, GL.UNSIGNED_BYTE, unsignedBytes(data))
     }
+    override fun compressedTexImage2D(level: Int, format: Int, width: Int, height: Int, data: ByteArray) {
+        gl.compressedTexImage2D(GL.TEXTURE_2D, level, format, width, height, 0, unsignedBytes(data))
+    }
+
     override fun texImage2DShorts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray) {
         gl.pixelStorei(GL.UNPACK_ALIGNMENT, 1)
         gl.texImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, type, unsignedShorts(data))
@@ -251,6 +265,9 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil:
     override fun createFramebuffer(): Any = gl.createFramebuffer() ?: error("Could not create a WebGL framebuffer.")
     override fun deleteFramebuffer(framebuffer: Any?) { gl.deleteFramebuffer(framebuffer) }
     override fun bindFramebuffer(target: Int, framebuffer: Any?) { gl.bindFramebuffer(target, framebuffer) }
+    override fun framebufferTextureLayer(target: Int, attachment: Int, texture: Any, level: Int, layer: Int) {
+        gl.framebufferTextureLayer(target, attachment, texture, level, layer)
+    }
     override fun framebufferTexture2D(target: Int, attachment: Int, textarget: Int, texture: Any?, level: Int) {
         gl.framebufferTexture2D(target, attachment, textarget, texture, level)
     }

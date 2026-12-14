@@ -59,6 +59,7 @@ class GLES30Context(width: Int, height: Int) : GLContext {
         }
     }
 
+    override val supportsCoreEtc2: Boolean get() = true
     override fun hasExtension(name: String): Boolean = "GL_$name" in extensions
 
     override fun getError(): Int = GLES20.glGetError()
@@ -182,6 +183,13 @@ class GLES30Context(width: Int, height: Int) : GLContext {
         GLES20.glGetUniformLocation(program as Int, name).takeIf { it >= 0 }
 
     // As in WebGL, a null location is ignored.
+    override fun getUniformBlockIndex(program: Any, name: String): Int =
+        GLES30.glGetUniformBlockIndex(this.name(program)!!, name)
+    override fun uniformBlockBinding(program: Any, blockIndex: Int, binding: Int) =
+        GLES30.glUniformBlockBinding(name(program)!!, blockIndex, binding)
+    override fun bindBufferBase(target: Int, binding: Int, buffer: Any) =
+        GLES30.glBindBufferBase(target, binding, name(buffer)!!)
+
     override fun uniform1f(location: Any?, x: Double) { name(location)?.let { GLES20.glUniform1f(it, x.toFloat()) } }
     override fun uniform1fv(location: Any?, value: FloatArray) { name(location)?.let { GLES20.glUniform1fv(it, value) } }
     override fun uniform1i(location: Any?, x: Int) { name(location)?.let { GLES20.glUniform1i(it, x) } }
@@ -214,6 +222,8 @@ class GLES30Context(width: Int, height: Int) : GLContext {
     override fun activeTexture(texture: Int) = GLES20.glActiveTexture(texture)
     override fun texParameteri(target: Int, pname: Int, param: Int) = GLES20.glTexParameteri(target, pname, param)
     override fun texParameterf(target: Int, pname: Int, param: Double) = GLES20.glTexParameterf(target, pname, param.toFloat())
+    override fun texStorage3D(target: Int, levels: Int, internalformat: Int, width: Int, height: Int, depth: Int) =
+        GLES30.glTexStorage3D(target, levels, internalformat, width, height, depth)
     override fun texStorage2D(target: Int, levels: Int, internalformat: Int, width: Int, height: Int) =
         GLES30.glTexStorage2D(target, levels, internalformat, width, height)
     override fun texImage2D(target: Int, level: Int, internalformat: Int, format: Int, type: Int, source: Any, flipY: Boolean) {
@@ -290,16 +300,29 @@ class GLES30Context(width: Int, height: Int) : GLContext {
             MemoryUtil.memFree(buffer)
         }
     }
-    override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray) {
+    override fun texImage2DBytes(internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray) =
+        texImage2DMipBytes(0, internalformat, width, height, format, data)
+
+    override fun texImage2DMipBytes(level: Int, internalformat: Int, width: Int, height: Int, format: Int, data: ByteArray) {
         val pixels = MemoryUtil.memAlloc(data.size)
         try {
             pixels.put(data).flip()
             GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-            GLES20.glTexImage2D(GL.TEXTURE_2D, 0, internalformat, width, height, 0, format, GL.UNSIGNED_BYTE, pixels)
+            GLES20.glTexImage2D(GL.TEXTURE_2D, level, internalformat, width, height, 0, format, GL.UNSIGNED_BYTE, pixels)
         } finally {
             MemoryUtil.memFree(pixels)
         }
     }
+    override fun compressedTexImage2D(level: Int, format: Int, width: Int, height: Int, data: ByteArray) {
+        val buffer = MemoryUtil.memAlloc(data.size)
+        try {
+            buffer.put(data).flip()
+            GLES20.glCompressedTexImage2D(GL.TEXTURE_2D, level, format, width, height, 0, buffer)
+        } finally {
+            MemoryUtil.memFree(buffer)
+        }
+    }
+
     override fun texImage2DShorts(internalformat: Int, width: Int, height: Int, format: Int, type: Int, data: ShortArray) {
         val pixels = MemoryUtil.memAllocShort(data.size)
         try {
@@ -379,6 +402,8 @@ class GLES30Context(width: Int, height: Int) : GLContext {
     override fun createFramebuffer(): Any = GLES20.glGenFramebuffers()
     override fun deleteFramebuffer(framebuffer: Any?) { name(framebuffer)?.let(GLES20::glDeleteFramebuffers) }
     override fun bindFramebuffer(target: Int, framebuffer: Any?) = GLES20.glBindFramebuffer(target, name(framebuffer) ?: 0)
+    override fun framebufferTextureLayer(target: Int, attachment: Int, texture: Any, level: Int, layer: Int) =
+        GLES30.glFramebufferTextureLayer(target, attachment, name(texture)!!, level, layer)
     override fun framebufferTexture2D(target: Int, attachment: Int, textarget: Int, texture: Any?, level: Int) =
         GLES20.glFramebufferTexture2D(target, attachment, textarget, name(texture) ?: 0, level)
     override fun framebufferRenderbuffer(target: Int, attachment: Int, renderbuffertarget: Int, renderbuffer: Any?) =

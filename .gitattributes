@@ -72,3 +72,6 @@ webExamples/src/examples/assets/**/*.json filter=lfs diff=lfs merge=lfs -text
 
 # Color lookup tables
 *.[cC][uU][bB][eE] filter=lfs diff=lfs merge=lfs -text
+
+# Basis Universal WebAssembly binaries
+engine/loaders/textures/src/jsMain/resources/basis/*.[wW][aA][sS][mM] filter=lfs diff=lfs merge=lfs -text

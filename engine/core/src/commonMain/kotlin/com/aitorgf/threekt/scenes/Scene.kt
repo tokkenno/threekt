@@ -1,6 +1,7 @@
 package com.aitorgf.threekt.scenes
 
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.materials.Material
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Euler
 import com.aitorgf.threekt.serializers.ObjectNode
@@ -31,12 +32,16 @@ class Scene : Object3D() {
     /** Fog applied to the materials that support it, or null for no fog. */
     var fog: SceneFog? = null
 
+    /** Material used to draw the scene in place of its object materials, or null to use them. */
+    var overrideMaterial: Material? = null
+
     /** Copies the background color and a clone of the fog of [source] when it is a scene. Returns this scene. */
     override fun copy(source: Object3D, recursive: Boolean): Scene {
         super.copy(source, recursive)
         if (source is Scene) {
             background = source.background?.let { Color(it.r, it.g, it.b) }
             fog = source.fog?.clone()
+            overrideMaterial = source.overrideMaterial
             environment = source.environment
             environmentIntensity = source.environmentIntensity
             environmentRotation.copy(source.environmentRotation)
@@ -54,6 +59,7 @@ class Scene : Object3D() {
         ValueNode("environmentRotation", doubleArrayOf(environmentRotation.x, environmentRotation.y, environmentRotation.z)),
         ValueNode("environmentRotationOrder", environmentRotation.order.name),
         ObjectNode.property("fog", fog?.serialize()),
+        ObjectNode.property("overrideMaterial", overrideMaterial?.serialize()),
     )
 
     override fun deserialize(node: SerializedNode) {
@@ -66,5 +72,6 @@ class Scene : Object3D() {
             environmentRotation.set(it[0], it[1], it[2], o.enum("environmentRotationOrder", environmentRotation.order))
         }
         fog = SerializableTypes.restore(o.objects("fog").firstOrNull(), fog)
+        overrideMaterial = SerializableTypes.restore(o.objects("overrideMaterial").firstOrNull(), overrideMaterial)
     }
 }

@@ -9,7 +9,7 @@ import kotlin.js.JsExport
  * Threekt declares the attachments and sampleable depth when constructing the target.
  */
 @JsExport
-class WebGLRenderTarget(
+open class WebGLRenderTarget(
     width: Int = 1,
     height: Int = 1,
     val type: RenderTargetType = RenderTargetType.UnsignedByte,

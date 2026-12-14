@@ -12,9 +12,10 @@ export function orbitExample(canvas: HTMLCanvasElement, position: Point, target:
     const controls = new OrbitControls(camera, new DomInputSurface(canvas));
     controls.target.set(...target);
     controls.update();
-    const renderer = new WebGLRenderer(new WebGL2Context(canvas));
+    const context = new WebGL2Context(canvas);
+    const renderer = new WebGLRenderer(context);
     return {
-        scene, camera, renderer, controls,
+        scene, camera, renderer, controls, context,
         frame(update: (seconds: number) => void = () => {}, cleanup: () => void = () => {}) {
             return {
                 render(seconds: number) {

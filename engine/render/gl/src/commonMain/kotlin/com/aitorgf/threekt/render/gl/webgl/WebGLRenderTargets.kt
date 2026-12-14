@@ -2,7 +2,9 @@ package com.aitorgf.threekt.render.gl.webgl
 
 import com.aitorgf.threekt.core.DispatchedEvent
 import com.aitorgf.threekt.render.gl.RenderTargetType
+import com.aitorgf.threekt.render.gl.WebGLArrayRenderTarget
 import com.aitorgf.threekt.render.gl.WebGLRenderTarget
+import com.aitorgf.threekt.textures.TextureFormat
 
 /** Framebuffer and attachment storage shared by rendering, sampling and readback. */
 internal class WebGLRenderTargets(private val gl: GLContext) {
@@ -16,6 +18,7 @@ internal class WebGLRenderTargets(private val gl: GLContext) {
         val depthBuffer: Any?,
         val onDispose: (DispatchedEvent) -> Unit,
     ) {
+        var layer: Int = 0
         val color: Any get() = colors[0]
         val drawFramebuffer: Any get() = multisampleFramebuffer ?: framebuffer
     }
@@ -23,6 +26,16 @@ internal class WebGLRenderTargets(private val gl: GLContext) {
     private val bindings = mutableMapOf<WebGLRenderTarget, Binding>()
 
     fun get(target: WebGLRenderTarget): Binding = bindings.getOrPut(target) { create(target) }
+
+    fun bind(target: WebGLRenderTarget, layer: Int): Binding {
+        val binding = get(target)
+        gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, binding.drawFramebuffer)
+        if (target is WebGLArrayRenderTarget && binding.layer != layer) {
+            gl.framebufferTextureLayer(GL.DRAW_FRAMEBUFFER, GL.COLOR_ATTACHMENT0, binding.color, 0, layer)
+            binding.layer = layer
+        }
+        return binding
+    }
 
     private fun create(target: WebGLRenderTarget): Binding {
         if (target.type == RenderTargetType.Float) {
@@ -35,6 +48,10 @@ internal class WebGLRenderTargets(private val gl: GLContext) {
         }
         val previousFramebuffer = gl.getParameterHandle(GL.DRAW_FRAMEBUFFER_BINDING)
         val previousTexture = gl.getParameterHandle(GL.TEXTURE_BINDING_2D)
+        val previousArrayTexture = if (target is WebGLArrayRenderTarget) {
+            require(target.depth <= gl.getParameterInt(GL.MAX_ARRAY_TEXTURE_LAYERS))
+            gl.getParameterHandle(GL.TEXTURE_BINDING_2D_ARRAY)
+        } else null
         val previousRenderbuffer = gl.getParameterHandle(GL.RENDERBUFFER_BINDING)
         require(target.count <= minOf(gl.getParameterInt(GL.MAX_DRAW_BUFFERS), gl.getParameterInt(GL.MAX_COLOR_ATTACHMENTS))) {
             "Too many color attachments for this context."
@@ -83,6 +100,7 @@ internal class WebGLRenderTargets(private val gl: GLContext) {
         } finally {
             gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, previousFramebuffer)
             gl.bindTexture(GL.TEXTURE_2D, previousTexture)
+            if (target is WebGLArrayRenderTarget) gl.bindTexture(GL.TEXTURE_2D_ARRAY, previousArrayTexture)
             gl.bindRenderbuffer(GL.RENDERBUFFER, previousRenderbuffer)
         }
         return binding
@@ -130,6 +148,18 @@ internal class WebGLRenderTargets(private val gl: GLContext) {
     }
 
     private fun attach(target: WebGLRenderTarget, handle: Any, format: Int, point: Int) {
+        if (target is WebGLArrayRenderTarget) {
+            val arrayFormat = if (target.format == TextureFormat.Red) when (target.type) {
+                RenderTargetType.UnsignedByte -> GL.R8
+                RenderTargetType.HalfFloat -> GL.R16F
+                RenderTargetType.Float -> GL.R32F
+            } else format
+            gl.bindTexture(GL.TEXTURE_2D_ARRAY, handle)
+            gl.texStorage3D(GL.TEXTURE_2D_ARRAY, 1, arrayFormat, target.width, target.height, target.depth)
+            gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MAX_LEVEL, 0)
+            gl.framebufferTextureLayer(GL.DRAW_FRAMEBUFFER, point, handle, 0, 0)
+            return
+        }
         gl.bindTexture(GL.TEXTURE_2D, handle)
         val levels = if (target.mipmapped && point >= GL.COLOR_ATTACHMENT0) {
             32 - maxOf(target.width, target.height).countLeadingZeroBits()

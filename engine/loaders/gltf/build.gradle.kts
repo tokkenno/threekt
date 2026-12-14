@@ -12,6 +12,7 @@ kotlin {
             api(project(":engine:animation"))
             implementation(project(":engine:serializers:json"))
             implementation(project(":engine:textures"))
+            api(project(":engine:loaders:textures"))
         }
     }
 }

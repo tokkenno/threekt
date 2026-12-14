@@ -16,9 +16,9 @@ import com.aitorgf.threekt.objects.*
 import com.aitorgf.threekt.render.gl.materials.RawShaderMaterial
 import com.aitorgf.threekt.render.gl.materials.ShaderMaterial
 import com.aitorgf.threekt.render.gl.shaders.ShaderLib
+import com.aitorgf.threekt.render.gl.textures.CubeRenderTargetTexture
 import com.aitorgf.threekt.render.gl.textures.DFGLUTData
 import com.aitorgf.threekt.render.gl.textures.FramebufferTexture
-import com.aitorgf.threekt.render.gl.textures.PMREMTexture
 import com.aitorgf.threekt.render.gl.textures.RectAreaLightTexturesLib
 import com.aitorgf.threekt.render.gl.webgl.*
 import com.aitorgf.threekt.renderers.Renderer
@@ -69,6 +69,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
     private val renderTargets = WebGLRenderTargets(gl)
     private val textures = WebGLTextures(gl, capabilities, renderTargets)
     private val attributes = WebGLAttributes(gl)
+    private val uniformsGroups = WebGLUniformsGroups(gl)
     private val geometries = WebGLGeometries(attributes)
     private val uniforms = WebGLUniforms(gl, textures)
     private val morphtargets = WebGLMorphtargets(gl, uniforms)
@@ -98,16 +99,22 @@ class WebGLRenderer(context: GLContext) : Renderer {
     val programCount: Int get() = programs.size
 
     private var renderTarget: WebGLRenderTarget? = null
+    private var renderTargetLayer = 0
 
-    /** Selects the destination for subsequent draws. Null selects the canvas drawing buffer. */
-    fun setRenderTarget(target: WebGLRenderTarget?) {
-        val binding = target?.let(renderTargets::get)
-        gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, binding?.drawFramebuffer)
+    /** Selects a render target or array [layer]. Null selects the canvas drawing buffer. */
+    fun setRenderTarget(target: WebGLRenderTarget?, layer: Int = 0) {
+        require(if (target is WebGLArrayRenderTarget) layer in 0 until target.depth else layer == 0)
+        if (target == null) gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, null)
+        else renderTargets.bind(target, layer)
         renderTarget = target
+        renderTargetLayer = layer
         updateScissor()
     }
 
     fun getRenderTarget(): WebGLRenderTarget? = renderTarget
+
+    /** Returns the selected layer of the active target, or zero for a two-dimensional target. */
+    fun getActiveLayer(): Int = renderTargetLayer
 
     /** Reads a bottom-left-origin RGBA rectangle from a floating-point color attachment. */
     fun readRenderTargetPixels(target: WebGLRenderTarget, x: Int, y: Int, width: Int, height: Int, buffer: FloatArray) {
@@ -320,13 +327,14 @@ class WebGLRenderer(context: GLContext) : Renderer {
      * An [ArrayCamera] draws each subcamera in its own viewport.
      */
     override fun render(scene: Scene, camera: Camera) {
+        uniformsGroups.beginRender()
         updatedSkeletons.clear()
         // Update the scene graph, and the camera when it is not part of it, as Three.js does.
         if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld()
         if (camera.parent == null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld()
         val target = renderTarget
         if (target != null) {
-            gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(target).drawFramebuffer)
+            renderTargets.bind(target, renderTargetLayer)
             updateScissor()
             renderView(scene, camera, 0, 0, target.width, target.height)
             renderTargets.resolve(target)
@@ -346,8 +354,11 @@ class WebGLRenderer(context: GLContext) : Renderer {
     }
 
     /** Renders all six views into [target] and restores the previous drawing framebuffer and viewport. */
-    internal fun renderCube(scene: Scene, camera: CubeCamera, target: WebGLCubeRenderTarget) {
+    fun renderCube(scene: Scene, camera: CubeCamera, target: WebGLCubeRenderTarget, level: Int = 0) {
+        require(level in 0 until target.levels)
+        val resolution = target.size shr level
         require(target.gl === gl) { "The cube render target belongs to a different WebGL context." }
+        uniformsGroups.beginRender()
         updatedSkeletons.clear()
         val framebuffer = gl.getParameterHandle(GL.DRAW_FRAMEBUFFER_BINDING)
         val viewport = gl.getParameterInts(GL.VIEWPORT, IntArray(4))
@@ -359,8 +370,8 @@ class WebGLRenderer(context: GLContext) : Renderer {
         cubeLinearOutput = target.halfFloat
         try {
             camera.update { face, faceCamera ->
-                target.bindFace(face)
-                renderView(scene, faceCamera, 0, 0, target.size, target.size, scissorActive = false)
+                target.bindFace(face, level)
+                renderView(scene, faceCamera, 0, 0, resolution, resolution, scissorActive = false)
             }
         } finally {
             gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, framebuffer)
@@ -399,7 +410,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
      */
     fun clear(color: Boolean = true, depth: Boolean = true, stencil: Boolean = true) {
         renderTarget?.let {
-            gl.bindFramebuffer(GL.DRAW_FRAMEBUFFER, renderTargets.get(it).drawFramebuffer)
+            renderTargets.bind(it, renderTargetLayer)
             updateScissor()
         }
         var mask = 0
@@ -486,6 +497,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
         frustum.setFromProjectionMatrix(projScreenMatrix, camera.coordinateSystem, camera.reversedDepth)
         renderList.build(scene, camera, viewProjection, frustum)
+        val overrideMaterial = scene.overrideMaterial
         if (shadowMap.enabled || shadowMap.views.isNotEmpty()) renderShadows(scene, camera, scissorActive)
         cameraPosition.setFromMatrixPosition(camera.matrixWorld)
         gl.viewport(x, y, width, height)
@@ -498,12 +510,18 @@ class WebGLRenderer(context: GLContext) : Renderer {
 
         lights.setup(renderList.lights, shadowMap)
         lights.setupView(renderList.lights, camera.matrixWorldInverse)
-        if (renderList.transmissive.isNotEmpty() && width > 0 && height > 0) {
+        if (overrideMaterial == null && renderList.transmissive.isNotEmpty() && width > 0 && height > 0) {
             renderTransmission(scene, camera, width, height)
         }
-        for (item in renderList.opaque) renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
-        for (item in renderList.transmissive) renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
-        for (item in renderList.transparent) renderObject(item.obj, item.geometry, item.material, scene, camera, item.group)
+        for (item in renderList.opaque) {
+            renderObject(item.obj, item.geometry, overrideMaterial ?: item.material, scene, camera, item.group)
+        }
+        for (item in renderList.transmissive) {
+            renderObject(item.obj, item.geometry, overrideMaterial ?: item.material, scene, camera, item.group)
+        }
+        for (item in renderList.transparent) {
+            renderObject(item.obj, item.geometry, overrideMaterial ?: item.material, scene, camera, item.group)
+        }
         gl.disable(GL.BLEND)
         gl.disable(GL.SAMPLE_ALPHA_TO_COVERAGE)
         gl.disable(GL.STENCIL_TEST)
@@ -723,6 +741,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         } else null
         val program = getProgram(material, obj, geometry, morphTargetsCount, fog, environment != null, legacyEnvironment)
         gl.useProgram(program.handle)
+        if (material is ShaderMaterial) uniformsGroups.bind(program, material.uniformsGroups)
         setMaterialState(material, obj.matrixWorld.determinantAffine() < 0.0, camera.reversedDepth && !shadowPass)
 
         uniforms.reset()
@@ -797,6 +816,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 }
                 is FogExp2 -> program.uniforms["fogDensity"]?.let { gl.uniform1f(it.location, fog.density) }
             }
+        }
+        if (obj is InstancedMesh) {
+            val texture = obj.morphTexture
+            if (texture != null) program.uniforms["morphTexture"]?.let { uniforms.set(it, texture) }
         }
         if (morphTargetsCount > 0) morphtargets.update(morphTargetInfluences!!, geometry, program)
         bindAttributes(program, obj, geometry)
@@ -901,6 +924,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val instancingDefines = buildList {
             if (instancing) add("#define USE_INSTANCING")
             if (instancingColor) add("#define USE_INSTANCING_COLOR")
+            if (obj is InstancedMesh && obj.morphTexture != null && morphTargetsCount > 0) add("#define USE_INSTANCING_MORPH")
             if (batching) add("#define USE_BATCHING")
             if (batchingColor) add("#define USE_BATCHING_COLOR")
             if (obj is SkinnedMesh && obj.skeleton != null &&
@@ -1217,7 +1241,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
 
     /** Sets the metallic-roughness parameters and dielectric Fresnel reflectance. */
     private fun setStandardUniforms(
-        program: WebGLProgram, geometry: BufferGeometry, material: MeshStandardMaterial, scene: Scene, environment: PMREMTexture?,
+        program: WebGLProgram, geometry: BufferGeometry, material: MeshStandardMaterial, scene: Scene, environment: CubeRenderTargetTexture?,
     ) {
         setBasicUniforms(program, geometry, material.color, material.opacity, material.map)
         val programUniforms = program.uniforms
@@ -1475,7 +1499,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         else -> null
     }
 
-    private fun setLegacyEnvironmentUniforms(program: WebGLProgram, environment: LegacyEnvironment, cube: PMREMTexture) {
+    private fun setLegacyEnvironmentUniforms(program: WebGLProgram, environment: LegacyEnvironment, cube: CubeRenderTargetTexture) {
         val location = program.uniforms["envMap"]?.location ?: return
         check(cube.target.gl === gl) { "The environment belongs to a different WebGL context." }
         val unit = uniforms.allocateTextureUnit()
@@ -1493,6 +1517,10 @@ class WebGLRenderer(context: GLContext) : Renderer {
         val surface = materialSurface(material)
         for ((name, _) in surface.maps) add("#define USE_${name.uppercase()}")
         if (surface.normalMapType == NormalMapType.ObjectSpace) add("#define OBJECTSPACE_NORMALMAP")
+        val compressedNormal = (surface.normalMap as? CompressedTexture)?.format
+        if (compressedNormal == CompressedTextureFormat.Bc5 || compressedNormal == CompressedTextureFormat.EacRg) {
+            add("#define NORMALMAP_RG")
+        }
         if (material is MeshToonMaterial && material.gradientMap != null) add("#define USE_GRADIENTMAP")
         if (material is MeshMatcapMaterial && material.matcap != null) add("#define USE_MATCAP")
     }
@@ -1720,6 +1748,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
         textures.dispose()
         geometries.dispose()
         attributes.dispose()
+        uniformsGroups.dispose()
         morphtargets.dispose()
         materialPrograms.keys.toList().forEach(::releaseMaterial)
         setRenderTarget(null)

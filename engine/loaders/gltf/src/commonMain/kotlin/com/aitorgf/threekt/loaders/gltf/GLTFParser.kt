@@ -15,6 +15,7 @@ import com.aitorgf.threekt.core.Object3D
 import com.aitorgf.threekt.lights.DirectionalLight
 import com.aitorgf.threekt.lights.PointLight
 import com.aitorgf.threekt.lights.SpotLight
+import com.aitorgf.threekt.loaders.textures.KTX2Loader
 import com.aitorgf.threekt.materials.LineBasicMaterial
 import com.aitorgf.threekt.materials.PointsMaterial
 import com.aitorgf.threekt.math.Color
@@ -28,9 +29,11 @@ internal class GLTFParser(
     binary: ByteArray?,
     resources: Map<String, ByteArray>,
     private val dracoLoader: DRACOLoader?,
+    meshoptDecoder: MeshoptDecoder?,
+    ktx2Loader: KTX2Loader?,
 ) {
-    private val data = GLTFAccessors(json, binary, resources)
-    val materials = GLTFMaterials(json, data)
+    private val data = GLTFAccessors(json, binary, resources, meshoptDecoder)
+    val materials = GLTFMaterials(json, data, ktx2Loader)
     private val meshDefinitions = json.objects("meshes")
     private val nodeDefinitions = json.objects("nodes")
     private val skinDefinitions = json.objects("skins")
@@ -360,7 +363,7 @@ internal class GLTFParser(
     private companion object {
         const val tag = "engine:loaders:gltf/loaders/gltf/GLTFLoader"
         val knownExtensions = setOf(
-            "KHR_draco_mesh_compression", "KHR_lights_punctual", "KHR_mesh_quantization", "KHR_texture_transform",
+            "KHR_draco_mesh_compression", "KHR_lights_punctual", "KHR_mesh_quantization", "EXT_meshopt_compression", "KHR_texture_basisu", "KHR_texture_transform",
             "EXT_mesh_gpu_instancing", "EXT_texture_avif", "EXT_texture_webp", "KHR_materials_variants",
             "KHR_materials_anisotropy", "KHR_materials_clearcoat", "KHR_materials_diffuse_roughness",
             "KHR_materials_dispersion", "KHR_materials_emissive_strength", "KHR_materials_ior",

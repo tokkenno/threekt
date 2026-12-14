@@ -4,7 +4,7 @@ import com.aitorgf.threekt.core.DispatchedEvent
 import com.aitorgf.threekt.render.gl.PMREMGenerator
 import com.aitorgf.threekt.render.gl.PMREMRenderTarget
 import com.aitorgf.threekt.render.gl.WebGLRenderer
-import com.aitorgf.threekt.render.gl.textures.PMREMTexture
+import com.aitorgf.threekt.render.gl.textures.CubeRenderTargetTexture
 import com.aitorgf.threekt.textures.CubeTexture
 import com.aitorgf.threekt.textures.Texture
 
@@ -19,10 +19,10 @@ internal class WebGLEnvironments(renderer: WebGLRenderer) {
     private val generator = PMREMGenerator(renderer)
     private val cache = mutableMapOf<Texture, Entry>()
 
-    fun get(texture: Texture): PMREMTexture {
-        if (texture is PMREMTexture) return texture
+    fun get(texture: Texture): CubeRenderTargetTexture {
+        if (texture is CubeRenderTargetTexture) return texture
         val cached = cache[texture]
-        if (cached?.version == texture.version) return cached.result.texture as PMREMTexture
+        if (cached?.version == texture.version) return cached.result.texture as CubeRenderTargetTexture
         val result = when (texture) {
             is CubeTexture -> generator.fromCubemap(texture)
             else -> generator.fromEquirectangular(texture)
@@ -31,7 +31,7 @@ internal class WebGLEnvironments(renderer: WebGLRenderer) {
         val onDispose: (DispatchedEvent) -> Unit = { release(texture) }
         texture.addEventListener("dispose", onDispose)
         cache[texture] = Entry(result, texture.version, onDispose)
-        return result.texture as PMREMTexture
+        return result.texture as CubeRenderTargetTexture
     }
 
     private fun release(texture: Texture) {

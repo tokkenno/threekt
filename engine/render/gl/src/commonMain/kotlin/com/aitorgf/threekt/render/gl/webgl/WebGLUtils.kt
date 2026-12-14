@@ -5,10 +5,7 @@ import com.aitorgf.threekt.materials.BlendEquation
 import com.aitorgf.threekt.materials.BlendFactor
 import com.aitorgf.threekt.materials.StencilFunc
 import com.aitorgf.threekt.materials.StencilOp
-import com.aitorgf.threekt.textures.TextureDataType
-import com.aitorgf.threekt.textures.TextureFilter
-import com.aitorgf.threekt.textures.TextureFormat
-import com.aitorgf.threekt.textures.Wrapping
+import com.aitorgf.threekt.textures.*
 
 /**
  * Translates the renderer-neutral enums of the core into WebGL 2 and OpenGL ES 3.0 values, as Three.js
@@ -106,4 +103,26 @@ internal object WebGLUtils {
         TextureDataType.Int -> GL.INT
         TextureDataType.UnsignedInt -> GL.UNSIGNED_INT
     }
+    /** GL internal format for the encoded mipmap blocks. ETC1 blocks are a subset of ETC2 RGB. */
+    fun convert(format: CompressedTextureFormat): Int = when (format) {
+        CompressedTextureFormat.Dxt1 -> 0x83F0
+        CompressedTextureFormat.Dxt3 -> 0x83F2
+        CompressedTextureFormat.Dxt5 -> 0x83F3
+        CompressedTextureFormat.Bc4 -> 0x8DBB
+        CompressedTextureFormat.Bc5 -> 0x8DBD
+        CompressedTextureFormat.Bc6hSigned -> 0x8E8E
+        CompressedTextureFormat.Bc6hUnsigned -> 0x8E8F
+        CompressedTextureFormat.Bc7 -> 0x8E8C
+        CompressedTextureFormat.Etc1 -> 0x9274
+        CompressedTextureFormat.Etc2Rgba -> 0x9278
+        CompressedTextureFormat.EacRg -> 0x9272
+        CompressedTextureFormat.Astc4x4 -> 0x93B0
+        CompressedTextureFormat.Astc8x8 -> 0x93B7
+        CompressedTextureFormat.Pvrtc2Rgb -> 0x8C01
+        CompressedTextureFormat.Pvrtc2Rgba -> 0x8C03
+        CompressedTextureFormat.Pvrtc4Rgb -> 0x8C00
+        CompressedTextureFormat.Pvrtc4Rgba -> 0x8C02
+        CompressedTextureFormat.Rgba -> GL.RGBA
+    }
+
 }

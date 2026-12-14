@@ -190,9 +190,9 @@ internal object ShaderLib {
     private val defaultnormalVertex = """
         vec3 objectNormal = vec3( normal );
         #ifdef USE_MORPHNORMALS
-        objectNormal *= morphTargetBaseInfluence;
+        objectNormal *= morphBase();
         for ( int i = 0; i < MORPHTARGETS_COUNT; i ++ ) {
-            if ( morphTargetInfluences[ i ] != 0.0 ) objectNormal += getMorph( gl_VertexID, i, 1 ).xyz * morphTargetInfluences[ i ];
+            if ( morphWeight( i ) != 0.0 ) objectNormal += getMorph( gl_VertexID, i, 1 ).xyz * morphWeight( i );
         }
         #endif
         $skinnormalVertex
@@ -217,8 +217,16 @@ internal object ShaderLib {
 
     private val morphtargetParsVertex = """
         #ifdef USE_MORPHTARGETS
+        #ifdef USE_INSTANCING_MORPH
+        uniform highp sampler2D morphTexture;
+        float morphBase() { return texelFetch( morphTexture, ivec2( 0, gl_InstanceID ), 0 ).r; }
+        float morphWeight( int index ) { return texelFetch( morphTexture, ivec2( index + 1, gl_InstanceID ), 0 ).r; }
+        #else
         uniform float morphTargetBaseInfluence;
         uniform float morphTargetInfluences[ MORPHTARGETS_COUNT ];
+        float morphBase() { return morphTargetBaseInfluence; }
+        float morphWeight( int index ) { return morphTargetInfluences[ index ]; }
+        #endif
         uniform sampler2DArray morphTargetsTexture;
         uniform ivec2 morphTargetsTextureSize;
 
@@ -238,9 +246,9 @@ internal object ShaderLib {
 
         #ifdef USE_MORPHTARGETS
         // With absolute targets the base influence is 1 - sum(influences); with relative targets it is 1.
-        transformed *= morphTargetBaseInfluence;
+        transformed *= morphBase();
         for ( int i = 0; i < MORPHTARGETS_COUNT; i ++ ) {
-            if ( morphTargetInfluences[ i ] != 0.0 ) transformed += getMorph( gl_VertexID, i, 0 ).xyz * morphTargetInfluences[ i ];
+            if ( morphWeight( i ) != 0.0 ) transformed += getMorph( gl_VertexID, i, 0 ).xyz * morphWeight( i );
         }
         #endif
     """.trimIndent()
@@ -1582,6 +1590,9 @@ internal object ShaderLib {
     private val surfaceNormalFragment = """
         #ifdef USE_NORMALMAP
         vec3 mapNormal = texture( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+        #ifdef NORMALMAP_RG
+        mapNormal.z = sqrt( max( 0.0, 1.0 - dot( mapNormal.xy, mapNormal.xy ) ) );
+        #endif
         #ifdef OBJECTSPACE_NORMALMAP
         #ifdef FLIP_SIDED
         mapNormal = -mapNormal;

@@ -254,6 +254,15 @@ abstract class BufferAttribute(
         return this
     }
 
+    /** Returns a compact attribute of the same type with the items at [indices] in the supplied order. */
+    fun copyItems(indices: IntArray): BufferAttribute =
+        createEmpty(indices.size * itemSize, itemSize, normalized).also { result ->
+            result.name = name
+            result.gpuType = gpuType
+            result.setUsage(usage)
+            indices.forEachIndexed { index, source -> result.copyAt(index, this, source) }
+        }
+
     /** Returns an independent copy of this attribute with the same type, settings and values. */
     abstract fun clone(): BufferAttribute
 

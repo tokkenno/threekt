@@ -13,6 +13,9 @@ internal class WebGLProgram(private val gl: GLContext, vertexSource: String, fra
     class UniformInfo(val name: String, val location: Any?, val type: Int, val arraySize: Int?)
 
     val handle: Any = link(vertexSource, fragmentSource)
+    private val uniformBlocks = mutableMapOf<String, Int>()
+
+    fun getUniformBlockIndex(name: String): Int = uniformBlocks.getOrPut(name) { gl.getUniformBlockIndex(handle, name) }
 
     /** Locations of the active vertex attributes by name. */
     val attributes: Map<String, Int>

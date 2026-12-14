@@ -4,7 +4,7 @@ import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
 import kotlin.js.JsExport
 
-/** A centered box subdivided along each axis. */
+/** A centered box subdivided along each axis, with one material group per face. */
 @JsExport
 class BoxGeometry(
     width: Double = 1.0,
@@ -27,7 +27,8 @@ class BoxGeometry(
         var firstVertex = 0
         var index = 0
 
-        fun addFace(u: Int, v: Int, normalAxis: Int, uDirection: Int, vDirection: Int, side: Int) {
+        fun addFace(u: Int, v: Int, normalAxis: Int, uDirection: Int, vDirection: Int, side: Int, materialIndex: Int) {
+            val groupStart = index
             val columns = segments[u]
             val rows = segments[v]
             val faceDepth = halfSize[normalAxis] * side
@@ -54,15 +55,16 @@ class BoxGeometry(
                     indices[index++] = a + 1
                 }
             }
+            addGroup(groupStart, index - groupStart, materialIndex)
             firstVertex += (columns + 1) * (rows + 1)
         }
 
-        addFace(2, 1, 0, -1, -1, 1)
-        addFace(2, 1, 0, 1, -1, -1)
-        addFace(0, 2, 1, 1, 1, 1)
-        addFace(0, 2, 1, 1, -1, -1)
-        addFace(0, 1, 2, 1, -1, 1)
-        addFace(0, 1, 2, -1, -1, -1)
+        addFace(2, 1, 0, -1, -1, 1, 0)
+        addFace(2, 1, 0, 1, -1, -1, 1)
+        addFace(0, 2, 1, 1, 1, 1, 2)
+        addFace(0, 2, 1, 1, -1, -1, 3)
+        addFace(0, 1, 2, 1, -1, 1, 4)
+        addFace(0, 1, 2, -1, -1, -1, 5)
 
         setIndex(indices)
         setAttribute("position", Float32BufferAttribute(positions, 3))

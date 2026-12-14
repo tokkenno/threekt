@@ -73,6 +73,8 @@ object GL {
     const val RGBA16F = 0x881A
     const val RGBA32F = 0x8814
     const val ARRAY_BUFFER = 0x8892
+    const val UNIFORM_BUFFER = 0x8A11
+    const val MAX_UNIFORM_BUFFER_BINDINGS = 0x8A2F
     const val ELEMENT_ARRAY_BUFFER = 0x8893
     const val STREAM_DRAW = 0x88E0
     const val STATIC_DRAW = 0x88E4
@@ -87,6 +89,7 @@ object GL {
     const val FLOAT_MAT3 = 0x8B5B
     const val FLOAT_MAT4 = 0x8B5C
     const val SAMPLER_2D = 0x8B5E
+    const val SAMPLER_CUBE = 0x8B60
     const val COMPILE_STATUS = 0x8B81
     const val LINK_STATUS = 0x8B82
     const val ACTIVE_UNIFORMS = 0x8B86
@@ -96,6 +99,8 @@ object GL {
     const val COMPRESSED_RGBA8_ETC2_EAC = 0x9278
     const val CLIP_DISTANCE0 = 0x3000
     const val TEXTURE_2D_ARRAY = 0x8C1A
+    const val TEXTURE_BINDING_2D_ARRAY = 0x8C1D
+    const val MAX_ARRAY_TEXTURE_LAYERS = 0x88FF
     const val SRGB8_ALPHA8 = 0x8C43
     const val DRAW_FRAMEBUFFER_BINDING = 0x8CA6
     const val RENDERBUFFER_BINDING = 0x8CA7

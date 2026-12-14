@@ -1,5 +1,6 @@
 package com.aitorgf.threekt.loaders.gltf
 
+import com.aitorgf.threekt.loaders.textures.KTX2Loader
 import com.aitorgf.threekt.serializers.ObjectNode
 import com.aitorgf.threekt.serializers.json.JsonSerializer
 import kotlin.js.JsExport
@@ -8,11 +9,19 @@ import kotlin.js.JsExport
  * Reads glTF 2.0 JSON and GLB containers. As with other Threekt loaders, callers fetch the model and
  * its external resources. Use [getResourceUris] to discover the latter before calling [parse].
  * Browser textures update in place as their images finish decoding. The loader uses the renderer's
- * existing texture coordinates and skinning support. Meshopt and Basis Universal codecs are not bundled.
+ * existing texture coordinates and skinning support. Applications supply compression decoders through the setters.
  */
 @JsExport
 class GLTFLoader {
     private var dracoLoader: DRACOLoader? = null
+    private var meshoptDecoder: MeshoptDecoder? = null
+    private var ktx2Loader: KTX2Loader? = null
+
+    /** Installs the decoder for EXT_meshopt_compression buffer views. */
+    fun setMeshoptDecoder(decoder: MeshoptDecoder): GLTFLoader = apply { meshoptDecoder = decoder }
+
+    /** Installs the loader for KHR_texture_basisu images. */
+    fun setKTX2Loader(loader: KTX2Loader): GLTFLoader = apply { ktx2Loader = loader }
 
     /** Installs the decoder used for primitives with KHR_draco_mesh_compression. */
     fun setDRACOLoader(loader: DRACOLoader): GLTFLoader = apply { dracoLoader = loader }
@@ -28,7 +37,7 @@ class GLTFLoader {
     fun parse(data: ByteArray, resources: Array<GLTFResource> = emptyArray()): GLTF {
         val (json, binary) = readContainer(data)
         require(json.objects("asset").firstOrNull()?.value("version") == "2.0") { "GLTFLoader: Expected glTF 2.0." }
-        return GLTF(GLTFParser(json, binary, resources.associate { it.uri to it.data }, dracoLoader))
+        return GLTF(GLTFParser(json, binary, resources.associate { it.uri to it.data }, dracoLoader, meshoptDecoder, ktx2Loader))
     }
 
     private fun readContainer(data: ByteArray): Pair<ObjectNode, ByteArray?> {

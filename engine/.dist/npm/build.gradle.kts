@@ -11,10 +11,12 @@ val engineModules = mapOf(
     ":engine:controls" to "threekt-controls",
     ":engine:exporters" to "threekt-exporters",
     ":engine:geometry" to "threekt-geometry",
+    ":engine:modifiers" to "threekt-modifiers",
     ":engine:helpers" to "threekt-helpers",
     ":engine:loaders:gltf" to "threekt-loaders-gltf",
     ":engine:loaders:wavefront" to "threekt-loaders-wavefront",
     ":engine:loaders:3mf" to "threekt-loaders-3mf",
+    ":engine:loaders:3ds" to "threekt-loaders-3ds",
     ":engine:loaders:ply" to "threekt-loaders-ply",
     ":engine:loaders:stl" to "threekt-loaders-stl",
     ":engine:loaders:pointcloud" to "threekt-loaders-pointcloud",
@@ -97,7 +99,13 @@ fun registerNpmPackage(name: String, distribution: String, declarations: TaskPro
         }
     }
     from(rootProject.layout.projectDirectory.dir("engine/loaders/gltf/src/jsMain/resources")) {
-        include("draco/**")
+        include("draco/**", "meshopt/**")
+    }
+    from(rootProject.layout.projectDirectory.dir("engine/modifiers/src/jsMain/resources")) {
+        include("meshopt/**")
+    }
+    from(rootProject.layout.projectDirectory.dir("engine/loaders/textures/src/jsMain/resources")) {
+        include("basis/**")
     }
     from(declarations)
     into(layout.buildDirectory.dir("packages/${distribution.lowercase()}"))

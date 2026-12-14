@@ -151,6 +151,9 @@ object SerializableTypes {
             val format = node.enum("format", TextureFormat.RGBA)
             Data3DTexture(ByteArray(w * h * d * format.components), w, h, d, format)
         },
+        "CompressedTexture" to { node ->
+            CompressedTexture(arrayOf(CompressedMipmap(ByteArray(4), 1, 1)), node.enum("format", CompressedTextureFormat.Rgba))
+        },
         "CompressedArrayTexture" to { node ->
             val w = node.read("width", 1)
             val h = node.read("height", 1)

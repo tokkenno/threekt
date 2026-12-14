@@ -4,7 +4,13 @@ import com.aitorgf.threekt.core.*
 import com.aitorgf.threekt.serializers.ObjectNode
 import kotlin.io.encoding.Base64
 
-internal class GLTFAccessors(private val json: ObjectNode, private val binary: ByteArray?, private val resources: Map<String, ByteArray>) {
+internal class GLTFAccessors(
+    private val json: ObjectNode,
+    private val binary: ByteArray?,
+    private val resources: Map<String, ByteArray>,
+    private val meshoptDecoder: MeshoptDecoder?,
+) {
+    private val decodedViews = mutableMapOf<Int, ByteArray>()
     private val buffers = mutableMapOf<Int, ByteArray>()
     private val accessors = mutableMapOf<Int, BufferAttribute>()
     private val views = json.objects("bufferViews")
@@ -38,9 +44,25 @@ internal class GLTFAccessors(private val json: ObjectNode, private val binary: B
 
     private fun view(index: Int): Triple<ByteArray, Int, Int> {
         val view = views[index]
+        val compressed = view.extension("EXT_meshopt_compression")
+        if (compressed != null && meshoptDecoder != null) {
+            val decoded = decodedViews.getOrPut(index) {
+                val count = compressed.read("count", 0)
+                val stride = compressed.read("byteStride", 0)
+                val offset = compressed.read("byteOffset", 0)
+                val length = compressed.read("byteLength", 0)
+                val bytes = buffer(compressed.read("buffer", 0))
+                require(stride > 0 && count in 0..Int.MAX_VALUE / stride &&
+                    offset in 0..bytes.size && length in 0..bytes.size - offset)
+                meshoptDecoder.decode(bytes.copyOfRange(offset, offset + length), count, stride,
+                    compressed.read("mode", ""), compressed.read("filter", "NONE")).also {
+                    require(it.size == count * stride && it.size == view.read("byteLength", 0))
+                }
+            }
+            return Triple(decoded, 0, decoded.size)
+        }
         val required = json.strings("extensionsRequired") ?: emptyArray()
-        require(required.none { it == "EXT_meshopt_compression" || it == "KHR_meshopt_compression" } ||
-            (view.extension("EXT_meshopt_compression") == null && view.extension("KHR_meshopt_compression") == null)) {
+        require(compressed == null || "EXT_meshopt_compression" !in required) {
             "GLTFLoader: Meshopt compression requires a decoder."
         }
         val bytes = buffer(view.read("buffer", 0))

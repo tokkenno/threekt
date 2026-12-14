@@ -3,6 +3,8 @@ package com.aitorgf.threekt.render.gl.webgl
 import com.aitorgf.threekt.core.DispatchedEvent
 import com.aitorgf.threekt.math.color.ColorSpace
 import com.aitorgf.threekt.render.gl.RenderTargetTexture
+import com.aitorgf.threekt.render.gl.WebGLArrayRenderTarget
+import com.aitorgf.threekt.render.gl.textures.CubeRenderTargetTexture
 import com.aitorgf.threekt.textures.*
 
 /**
@@ -25,10 +27,15 @@ internal class WebGLTextures(
     /** Binds [texture] to texture [unit], uploading pixels and sampling settings when needed. */
     fun bind(texture: Texture, unit: Int) {
         gl.activeTexture(GL.TEXTURE0 + unit)
+        if (texture is CubeRenderTargetTexture) {
+            require(texture.target.gl === gl) { "The cube texture belongs to a different WebGL context." }
+            texture.target.bind()
+            return
+        }
         if (texture is RenderTargetTexture) {
             val target = targets.get(texture.target)
             val handle = if (texture.depth) requireNotNull(target.depthTexture) else target.colors[texture.colorIndex]
-            gl.bindTexture(GL.TEXTURE_2D, handle)
+            gl.bindTexture(targetOf(texture), handle)
             applySampling(texture, Binding(handle, texture.version))
             return
         }
@@ -56,6 +63,7 @@ internal class WebGLTextures(
     }
 
     private fun targetOf(texture: Texture): Int = when (texture) {
+        is RenderTargetTexture -> if (texture.target is WebGLArrayRenderTarget) GL.TEXTURE_2D_ARRAY else GL.TEXTURE_2D
         is Data3DTexture -> GL.TEXTURE_3D
         is CompressedArrayTexture -> GL.TEXTURE_2D_ARRAY
         else -> GL.TEXTURE_2D
@@ -96,6 +104,31 @@ internal class WebGLTextures(
     }
 
     private fun upload(texture: Texture) {
+        if (texture is CompressedTexture) {
+            require(capabilities.supportsCompressedTexture(texture.format)) {
+                "Texture compression ${texture.format} is unsupported on this context."
+            }
+            val linearFormat = WebGLUtils.convert(texture.format)
+            val format = if (texture.colorSpace == ColorSpace.SRGB) when (texture.format) {
+                CompressedTextureFormat.Dxt1, CompressedTextureFormat.Dxt3, CompressedTextureFormat.Dxt5 ->
+                    if (gl.hasExtension("WEBGL_compressed_texture_s3tc_srgb")) linearFormat + 0x85c else linearFormat
+                CompressedTextureFormat.Etc1 -> 0x9275
+                CompressedTextureFormat.Etc2Rgba -> 0x9279
+                CompressedTextureFormat.Bc7 -> 0x8E8D
+                CompressedTextureFormat.Astc4x4, CompressedTextureFormat.Astc8x8 -> linearFormat + 0x20
+                else -> linearFormat
+            } else linearFormat
+            texture.levels.forEachIndexed { index, level ->
+                if (texture.format == CompressedTextureFormat.Rgba) {
+                    val internal = if (texture.colorSpace == ColorSpace.SRGB) GL.SRGB8_ALPHA8 else GL.RGBA8
+                    gl.texImage2DMipBytes(index, internal, level.width, level.height, GL.RGBA, level.data)
+                } else {
+                    gl.compressedTexImage2D(index, format, level.width, level.height, level.data)
+                }
+            }
+            gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAX_LEVEL, texture.levels.lastIndex)
+            return
+        }
         if (texture is Data3DTexture) {
             val format = WebGLUtils.convert(texture.format)
             val internal = getInternalFormat(format, GL.UNSIGNED_BYTE, texture.colorSpace)

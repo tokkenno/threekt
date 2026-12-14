@@ -10,6 +10,8 @@ import com.aitorgf.threekt.serializers.ObjectNode
 import com.aitorgf.threekt.serializers.SerializableTypes
 import com.aitorgf.threekt.serializers.SerializedNode
 import com.aitorgf.threekt.serializers.ValueNode
+import com.aitorgf.threekt.textures.Float32DataTexture
+import com.aitorgf.threekt.textures.TextureFormat
 import kotlin.js.JsExport
 
 /**
@@ -104,6 +106,33 @@ class InstancedMesh(
         colors.array[index * 3 + 2] = color.b.toFloat()
     }
 
+    /** Per-instance morph weights. Call [Float32DataTexture.markUpdated] after writing a batch. */
+    var morphTexture: Float32DataTexture? = null
+        private set
+
+    /** Writes the weights of [mesh] into instance [index], allocating a texture on the first write. */
+    fun setMorphAt(index: Int, mesh: Mesh) {
+        val influences = requireNotNull(mesh.morphTargetInfluences)
+        val width = influences.size + 1
+        require(index in 0 until instanceMatrix.count && influences.size == morphTargetInfluences?.size)
+        val texture = morphTexture ?: Float32DataTexture(
+            FloatArray(width * instanceMatrix.count), width, instanceMatrix.count, TextureFormat.Red,
+        ).also { morphTexture = it }
+        require(texture.width == width)
+        val offset = index * width
+        texture.data[offset] = if (geometry.morphTargetsRelative) 1f else (1.0 - influences.sum()).toFloat()
+        for (i in influences.indices) texture.data[offset + i + 1] = influences[i].toFloat()
+    }
+
+    /** Copies instance [index]'s morph weights into [mesh]. */
+    fun getMorphAt(index: Int, mesh: Mesh) {
+        val texture = requireNotNull(morphTexture)
+        val influences = requireNotNull(mesh.morphTargetInfluences)
+        require(index in 0 until texture.height && influences.size + 1 == texture.width)
+        val offset = index * texture.width + 1
+        for (i in influences.indices) influences[i] = texture.data[offset + i].toDouble()
+    }
+
     /** Sets the transform of instance [index]. */
     fun setMatrixAt(index: Int, matrix: Matrix4) {
         val elements = matrix.elements
@@ -121,6 +150,9 @@ class InstancedMesh(
             source.instanceMatrix.array.copyInto(instanceMatrix.array, endIndex = minOf(source.instanceMatrix.array.size, instanceMatrix.array.size))
             instanceMatrix.markUpdated()
             instanceColor = source.instanceColor?.clone()
+            morphTexture = source.morphTexture?.let {
+                Float32DataTexture(it.data.copyOf(), it.width, it.height, it.format)
+            }
             count = source.count
             boundingBox = source.boundingBox?.copy()
             boundingSphere = source.boundingSphere?.copy()
@@ -167,6 +199,7 @@ class InstancedMesh(
         ValueNode("count", count),
         ObjectNode.property("instanceMatrix", instanceMatrix.serialize()),
         ObjectNode.property("instanceColor", instanceColor?.serialize()),
+        ObjectNode.property("morphTexture", morphTexture?.serialize()),
     )
 
     override fun deserialize(node: SerializedNode) {
@@ -174,6 +207,7 @@ class InstancedMesh(
         val o = ObjectNode.of(node)
         o.objects("instanceMatrix").firstOrNull()?.let { instanceMatrix.deserialize(it) }
         instanceColor = SerializableTypes.restore(o.objects("instanceColor").firstOrNull(), instanceColor)
+        morphTexture = SerializableTypes.restore(o.objects("morphTexture").firstOrNull(), morphTexture)
         count = o.read("count", count)
         boundingBox = null
         boundingSphere = null
