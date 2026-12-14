@@ -5,8 +5,7 @@ import com.aitorgf.threekt.cameras.PerspectiveCamera
 import com.aitorgf.threekt.core.BufferGeometry
 import com.aitorgf.threekt.core.Float32BufferAttribute
 import com.aitorgf.threekt.geometries.PlaneGeometry
-import com.aitorgf.threekt.lights.AmbientLight
-import com.aitorgf.threekt.lights.DirectionalLight
+import com.aitorgf.threekt.lights.*
 import com.aitorgf.threekt.materials.*
 import com.aitorgf.threekt.math.Color
 import com.aitorgf.threekt.math.Matrix4
@@ -481,5 +480,110 @@ class VulkanRendererTest {
         assertColor(intArrayOf(255, 255, 255, 255), pixels[16, 48], message = "lower left")
         assertColor(intArrayOf(0, 0, 0, 0), pixels[48, 16], message = "outside the scissor, transparent black from the frame start")
         assertEquals(0, pixels[48, 48][2], "lower right stays outside")
+    }
+
+    /**
+     * Lights a white floor at z = 0 through an occluder at z = 1 that covers the left half of the view. The
+     * occluder writes neither color nor depth, so only its shadow is visible. With [lowerQuadrant], it covers
+     * only the lower-left quadrant.
+     */
+    private fun renderShadowScene(
+        light: Light,
+        floorMaterial: Material = MeshLambertMaterial(Color(1.0, 1.0, 1.0)),
+        lowerQuadrant: Boolean = false,
+        configure: (VulkanRenderer, Mesh) -> Unit = { _, _ -> },
+    ): Pixels? = render { scene, renderer ->
+        renderer.shadowMap.enabled = true
+        val floor = Mesh(PlaneGeometry(2.0, 2.0), floorMaterial).apply { receiveShadow = true }
+        val occluder = Mesh(
+            PlaneGeometry(1.0, if (lowerQuadrant) 1.0 else 2.0),
+            MeshBasicMaterial().apply {
+                side = Side.Double
+                colorWrite = false
+                depthWrite = false
+            },
+        ).apply {
+            position.set(-0.5, if (lowerQuadrant) -0.5 else 0.0, 1.0)
+            castShadow = true
+        }
+        light.castShadow = true
+        scene.add(floor, occluder, light)
+        configure(renderer, floor)
+        null
+    }
+
+    @Test
+    fun directionalLightsCastShadows() {
+        val pixels = renderShadowScene(DirectionalLight().apply { position.set(0.0, 0.0, 5.0) }, lowerQuadrant = true) ?: return
+        assertTrue(pixels[48, 48][0] > 100, "lit floor: ${pixels[48, 48].toList()}")
+        assertTrue(pixels[16, 16][0] > 100, "lit upper left: ${pixels[16, 16].toList()}")
+        assertColor(intArrayOf(0, 0, 0, 255), pixels[16, 48], message = "shadowed lower left")
+    }
+
+    @Test
+    fun shadowsFollowTheSettingsOfTheReceiverAndTheLight() {
+        val lit = renderShadowScene(DirectionalLight().apply { position.set(0.0, 0.0, 5.0) }) { _, floor ->
+            floor.receiveShadow = false
+        } ?: return
+        assertEquals(lit[48, 32].toList(), lit[16, 32].toList(), "a floor that receives no shadow")
+        val disabled = renderShadowScene(DirectionalLight().apply { position.set(0.0, 0.0, 5.0) }) { renderer, _ ->
+            renderer.shadowMap.enabled = false
+        } ?: return
+        assertEquals(disabled[48, 32].toList(), disabled[16, 32].toList(), "a disabled shadow map")
+        val half = renderShadowScene(DirectionalLight().apply { position.set(0.0, 0.0, 5.0); shadow.intensity = 0.5 }) { renderer, _ ->
+            renderer.shadowMap.type = ShadowMapType.Basic
+        } ?: return
+        val shadowed = half[16, 32][0]
+        assertTrue(shadowed in 60..(half[48, 32][0] - 20), "half-intensity shadow: $shadowed of ${half[48, 32][0]}")
+    }
+
+    @Test
+    fun spotLightsCastShadows() {
+        val light = SpotLight(intensity = 30.0, angle = PI / 3).apply { position.set(0.0, 0.0, 3.0) }
+        val pixels = renderShadowScene(light) { renderer, _ -> renderer.shadowMap.type = ShadowMapType.PCSS } ?: return
+        assertTrue(pixels[48, 32][0] > 100, "lit floor: ${pixels[48, 32].toList()}")
+        assertColor(intArrayOf(0, 0, 0, 255), pixels[12, 32], message = "shadowed floor")
+    }
+
+    @Test
+    fun pointLightsCastShadowsThroughTheirCubeViews() {
+        val light = PointLight(intensity = 30.0).apply { position.set(0.0, 0.0, 2.0) }
+        val pixels = renderShadowScene(light) ?: return
+        assertTrue(pixels[48, 32][0] > 100, "lit floor: ${pixels[48, 32].toList()}")
+        assertColor(intArrayOf(0, 0, 0, 255), pixels[12, 32], message = "shadowed floor")
+    }
+
+    @Test
+    fun shadowMaterialsShowOnlyTheShadow() {
+        val pixels = renderShadowScene(DirectionalLight().apply { position.set(0.0, 0.0, 5.0) }, ShadowMaterial()) { renderer, _ ->
+            renderer.setClearColor(Color(1.0, 1.0, 1.0))
+        } ?: return
+        assertColor(intArrayOf(255, 255, 255, 255), pixels[48, 32], message = "lit floor shows the background")
+        assertColor(intArrayOf(0, 0, 0, 255), pixels[16, 32], message = "shadow")
+    }
+
+    @Test
+    fun varianceShadowsFilterTheDepthMoments() {
+        val directional = DirectionalLight().apply { position.set(0.0, 0.0, 5.0) }
+        val pixels = renderShadowScene(directional, lowerQuadrant = true) { renderer, _ ->
+            renderer.shadowMap.type = ShadowMapType.VSM
+        } ?: return
+        assertTrue(pixels[48, 48][0] > 100, "lit floor: ${pixels[48, 48].toList()}")
+        assertTrue(pixels[16, 16][0] > 100, "lit upper left: ${pixels[16, 16].toList()}")
+        assertColor(intArrayOf(0, 0, 0, 255), pixels[16, 48], message = "shadowed lower left")
+        val reference = renderShadowScene(DirectionalLight().apply { position.set(0.0, 0.0, 5.0) }, lowerQuadrant = true) ?: return
+        assertColor(reference[48, 48], pixels[48, 48], message = "the lit floor matches PCF")
+
+        val spot = SpotLight(intensity = 30.0, angle = PI / 3).apply { position.set(0.0, 0.0, 3.0) }
+        val spotPixels = renderShadowScene(spot) { renderer, _ -> renderer.shadowMap.type = ShadowMapType.VSM } ?: return
+        assertTrue(spotPixels[48, 32][0] > 100, "lit floor under the spot light: ${spotPixels[48, 32].toList()}")
+        assertColor(intArrayOf(0, 0, 0, 255), spotPixels[12, 32], message = "shadowed floor under the spot light")
+    }
+
+    @Test
+    fun pointLightsCastNoVarianceShadows() {
+        val light = PointLight(intensity = 30.0).apply { position.set(0.0, 0.0, 2.0) }
+        val pixels = renderShadowScene(light) { renderer, _ -> renderer.shadowMap.type = ShadowMapType.VSM } ?: return
+        assertColor(pixels[52, 32], pixels[12, 32], message = "mirrored points of the floor")
     }
 }

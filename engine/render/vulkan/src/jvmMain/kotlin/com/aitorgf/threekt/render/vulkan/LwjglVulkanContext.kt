@@ -62,6 +62,7 @@ class LwjglVulkanContext(
     private val memoryProperties = VkPhysicalDeviceMemoryProperties.calloc()
     private val minUniformAlignment: Int
     private val maxAnisotropy: Float
+    override val maxTextureSize: Int
     private val anisotropyEnabled: Boolean
     private val depthFormat: Int
     private val depthHasStencil: Boolean
@@ -129,6 +130,7 @@ class LwjglVulkanContext(
             deviceName = properties.deviceNameString()
             minUniformAlignment = properties.limits().minUniformBufferOffsetAlignment().toInt().coerceAtLeast(16)
             maxAnisotropy = properties.limits().maxSamplerAnisotropy()
+            maxTextureSize = properties.limits().maxImageDimension2D()
             val features = VkPhysicalDeviceFeatures.malloc(stack)
             vkGetPhysicalDeviceFeatures(physicalDevice, features)
             anisotropySupported = features.samplerAnisotropy()
@@ -1300,10 +1302,13 @@ class LwjglVulkanContext(
                 commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0,
                 stack.longs(view.set, draw.set, texture), stack.ints(view.offset, draw.offset),
             )
-            val buffers = stack.mallocLong(call.vertexBuffers.size)
-            for (buffer in call.vertexBuffers) buffers.put((buffer as Buffer).handle)
-            buffers.flip()
-            vkCmdBindVertexBuffers(commands, 0, buffers, stack.callocLong(call.vertexBuffers.size))
+            // Full-screen passes generate their vertices and bind no buffers.
+            if (call.vertexBuffers.isNotEmpty()) {
+                val buffers = stack.mallocLong(call.vertexBuffers.size)
+                for (buffer in call.vertexBuffers) buffers.put((buffer as Buffer).handle)
+                buffers.flip()
+                vkCmdBindVertexBuffers(commands, 0, buffers, stack.callocLong(call.vertexBuffers.size))
+            }
         }
         val index = call.indexBuffer as Buffer?
         if (index != null) {

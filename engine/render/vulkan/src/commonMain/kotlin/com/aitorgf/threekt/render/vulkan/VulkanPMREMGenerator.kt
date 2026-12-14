@@ -80,11 +80,11 @@ internal class VulkanPMREMGenerator(private val context: VulkanContext, private 
         }
     }
 
-    /** The set-2 bindings of a pass: a two-dimensional source, a cube source and an unused third texture. */
+    /** The set-2 bindings of a pass: a two-dimensional source, a cube source and two unused textures. */
     private fun bindings(
         flat: TextureBinding = textures.binding(null),
         cube: TextureBinding = TextureBinding(textures.blackCube, context.getSampler(CUBE_SAMPLER)),
-    ): List<TextureBinding> = listOf(flat, cube, textures.binding(null))
+    ): List<TextureBinding> = listOf(flat, cube, textures.binding(null), textures.binding(null))
 
     private fun pipeline(fragment: String): Any = pipelines.getOrPut(fragment) {
         context.createPipeline(

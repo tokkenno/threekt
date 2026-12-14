@@ -37,7 +37,11 @@ import kotlin.math.roundToInt
  * half-float and float HDR data textures, or [com.aitorgf.threekt.textures.CubeTexture]s. [InstancedMesh]es are drawn with one instanced
  * draw call, and multi-material meshes with one draw per group. Opaque objects are drawn before transparent
  * ones, which are blended back to front. [setRenderTarget] draws into a [VulkanRenderTarget] instead of the
- * color image of the context, with linear output as in the WebGL renderer. Other materials and objects, shadows, morph targets,
+ * color image of the context, with linear output as in the WebGL renderer. With [shadowMap] enabled, meshes
+ * that cast shadows are drawn into a depth atlas for each directional, spot and point light that casts them,
+ * and lit materials and [ShadowMaterial] on meshes that receive shadows sample it with the basic, PCF, PCSS or
+ * VSM filters of the WebGL renderer. [MeshDepthMaterial] draws depth with basic packing. Other materials and
+ * objects, morph targets,
  * skinning and tone mapping are not supported yet; the renderer logs an error once per
  * unsupported feature and skips what it cannot draw.
  *
@@ -52,12 +56,23 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
     private val renderTargets = VulkanRenderTargets(context)
     private val textures = VulkanTextures(context, renderTargets)
     private val environments = VulkanEnvironments(context, textures)
+    private val vsm = VulkanVSM(context, textures, renderTargets)
     private val lights = VulkanLights()
     private val renderList = VulkanRenderList(::checkObjectSupport)
     private val pipelines = mutableMapOf<PipelineKey, Any>()
     private val derivedIndices = mutableMapOf<Pair<BufferGeometry, DerivedIndexKind>, DerivedIndex>()
     private val geometryListeners = mutableMapOf<BufferGeometry, (DispatchedEvent) -> Unit>()
     private val reported = mutableSetOf<String>()
+
+    /** Controls shadow rendering for directional, spot and point lights, as `WebGLRenderer.shadowMap`. */
+    val shadowMap = VulkanShadowMap()
+
+    private val shadowMaterial = MeshDepthMaterial().apply { colorWrite = false }
+    private val shadowMatrix = Matrix4()
+    private val shadowViewWorld = Matrix4()
+
+    /** Whether draws go to the shadow atlas, as depth only. */
+    private var shadowPass = false
 
     /** Number of graphics pipelines created for the material variants drawn so far. */
     val pipelineCount: Int get() = pipelines.size
@@ -221,18 +236,10 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
 
     /** Draws the view of [camera] into the viewport ([x], [y], [width], [height]), in pixels from the lower-left corner. */
     private fun renderView(scene: Scene, camera: Camera, x: Int, y: Int, width: Int, height: Int) {
-        // Vulkan clips depth to [0, 1]; remap projections that target the [-1, 1] range of WebGL.
-        projection.copy(camera.projectionMatrix)
-        if (camera.coordinateSystem == CoordinateSystem.WebGL) {
-            val elements = projection.elements
-            for (column in 0 until 16 step 4) {
-                elements[column + 2] = 0.5 * elements[column + 2] + 0.5 * elements[column + 3]
-            }
-        }
         projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
         frustum.setFromProjectionMatrix(projScreenMatrix, camera.coordinateSystem, camera.reversedDepth)
         renderList.build(scene, camera, projScreenMatrix, frustum)
-        cameraPosition.setFromMatrixPosition(camera.matrixWorld)
+        if (shadowMap.enabled || shadowMap.views.isNotEmpty()) renderShadows(scene, camera)
 
         context.setViewport(x, imageRow(y, height), width, height)
         applyScissor()
@@ -244,14 +251,17 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
             clearRegion(backgroundValue, null)
         }
 
-        writeMatrix4(viewData, View.PROJECTION_MATRIX, projection)
-        writeMatrix4(viewData, View.VIEW_MATRIX, camera.matrixWorldInverse)
-        viewData[View.CAMERA_POSITION] = cameraPosition.x.toFloat()
-        viewData[View.CAMERA_POSITION + 1] = cameraPosition.y.toFloat()
-        viewData[View.CAMERA_POSITION + 2] = cameraPosition.z.toFloat()
-        viewData[View.CAMERA_POSITION + 3] = if (camera is OrthographicCamera) 1f else 0f
-        viewData[View.RENDER_PARAMETERS] = if (renderTarget != null) 1f else -1f
-        lights.write(renderList.lights, camera.matrixWorldInverse, viewData)
+        writeCameraUniforms(camera, intoTarget = renderTarget != null)
+        lights.write(renderList.lights, camera.matrixWorldInverse, viewData, shadowMap::indexOf)
+        // Shadow matrices take view-space positions of this camera to the clip space of each shadow camera.
+        shadowViewWorld.copy(camera.matrixWorldInverse).invert()
+        for ((index, view) in shadowMap.views.withIndex()) {
+            val offset = View.SHADOW_VIEWS + index * View.SHADOW_VIEW_SIZE
+            writeMatrix4(viewData, offset, shadowMatrix.multiplyMatrices(view.matrix, shadowViewWorld))
+            writeVector(viewData, offset + 16, view.x.toDouble(), view.y.toDouble(), view.width.toDouble(), view.height.toDouble())
+            val shadow = view.shadow
+            writeVector(viewData, offset + 20, shadow.bias, shadow.normalBias, shadow.radius, shadow.intensity)
+        }
         val fog = scene.fog
         if (fog != null) {
             // The fog is blended after the sRGB encoding, so its color is encoded too, as in the WebGL renderer.
@@ -271,6 +281,85 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
         for (item in renderList.transparent) {
             renderObject(item.obj, item.geometry, overrideMaterial ?: item.material, scene, camera, item.group, viewUniforms)
         }
+    }
+
+    /**
+     * Writes the projection, view matrix and position of [camera] into the view block. Vulkan clips depth to
+     * [0, 1], so projections that target the [-1, 1] range of WebGL are remapped; the depth written is then the
+     * window depth of the WebGL renderer.
+     */
+    private fun writeCameraUniforms(camera: Camera, intoTarget: Boolean) {
+        projection.copy(camera.projectionMatrix)
+        if (camera.coordinateSystem == CoordinateSystem.WebGL) {
+            val elements = projection.elements
+            for (column in 0 until 16 step 4) {
+                elements[column + 2] = 0.5 * elements[column + 2] + 0.5 * elements[column + 3]
+            }
+        }
+        cameraPosition.setFromMatrixPosition(camera.matrixWorld)
+        writeMatrix4(viewData, View.PROJECTION_MATRIX, projection)
+        writeMatrix4(viewData, View.VIEW_MATRIX, camera.matrixWorldInverse)
+        viewData[View.CAMERA_POSITION] = cameraPosition.x.toFloat()
+        viewData[View.CAMERA_POSITION + 1] = cameraPosition.y.toFloat()
+        viewData[View.CAMERA_POSITION + 2] = cameraPosition.z.toFloat()
+        viewData[View.CAMERA_POSITION + 3] = if (camera is OrthographicCamera) 1f else 0f
+        viewData[View.RENDER_PARAMETERS] = if (intoTarget) 1f else -1f
+    }
+
+    /**
+     * Draws the depth of shadow casters into the atlas of [shadowMap], as `WebGLShadowMap.render` does with the
+     * WebGL renderer, and selects the target of the frame again. Only meshes cast shadows here. VSM also draws
+     * the meshes that receive shadows, with their own side, and then filters the depth moments.
+     */
+    private fun renderShadows(scene: Scene, camera: Camera) {
+        shadowPass = true
+        try {
+            shadowMap.render(scene, camera, renderList.lights, context.maxTextureSize, begin = { atlas ->
+                context.setRenderTarget(renderTargets.get(atlas))
+                context.clear(null, 1.0, 0, 0, atlas.width, atlas.height)
+            }, finish = { atlas, views ->
+                if (shadowMap.type == ShadowMapType.VSM) vsm.render(atlas, views)
+            }) { view, shadowCamera, casters ->
+                context.setViewport(view.x, view.y, view.width, view.height)
+                context.setScissor(0, 0, shadowMap.target.width, shadowMap.target.height)
+                writeCameraUniforms(shadowCamera, intoTarget = true)
+                val viewUniforms = context.writeUniforms(viewData, View.SIZE)
+                for (item in casters.opaque) renderShadowObject(item, scene, camera, shadowCamera, viewUniforms)
+                for (item in casters.transparent) renderShadowObject(item, scene, camera, shadowCamera, viewUniforms)
+            }
+        } finally {
+            shadowPass = false
+            shadowMaterial.map = null
+            bindRenderTarget()
+        }
+    }
+
+    /**
+     * Draws the depth of [item] into the shadow map of [camera] with a depth material that copies the sides,
+     * alpha test and map of the object's material, between its [Object3D.onBeforeShadow] and
+     * [Object3D.onAfterShadow] callbacks, as Three.js `WebGLShadowMap` does; [viewCamera] is the camera of the
+     * frame.
+     */
+    private fun renderShadowObject(item: VulkanRenderList.RenderItem, scene: Scene, viewCamera: Camera, camera: Camera, viewUniforms: Any) {
+        val obj = item.obj
+        val variance = shadowMap.type == ShadowMapType.VSM
+        if (!obj.castShadow && !(variance && obj.receiveShadow) || obj !is Mesh) return
+        val source = item.material
+        val surface = surfaceOf(source) ?: return
+        shadowMaterial.side = source.shadowSide ?: if (variance) source.side else when (source.side) {
+            Side.Front -> Side.Back
+            Side.Back -> Side.Front
+            Side.Double -> Side.Double
+        }
+        shadowMaterial.wireframe = source.wireframe
+        shadowMaterial.alphaTest = source.alphaTest
+        shadowMaterial.opacity = source.opacity
+        shadowMaterial.map = if (source.alphaTest <= 0) null else surface.map(source)
+        obj.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, obj.matrixWorld)
+        obj.normalMatrix.getNormalMatrix(obj.modelViewMatrix)
+        obj.onBeforeShadow(this, obj, viewCamera, camera, item.geometry, shadowMaterial, item.group)
+        renderBufferDirect(obj, item.geometry, shadowMaterial, scene, camera, item.group, viewUniforms)
+        obj.onAfterShadow(this, obj, viewCamera, camera, item.geometry, shadowMaterial, item.group)
     }
 
     private fun renderObject(
@@ -397,6 +486,14 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
         if ((material as? PointsMaterial)?.sizeAttenuation == true) defines += "USE_SIZEATTENUATION"
         when (material) {
             is MeshNormalMaterial -> defines += "MATERIAL_NORMAL"
+            is MeshDepthMaterial -> {
+                defines += "DEPTH_ONLY"
+                if (material.depthPacking != DepthPacking.Basic) report("MeshDepthMaterial.depthPacking ${material.depthPacking}", "Using basic packing.")
+                if (material.alphaMap != null || material.displacementMap != null) {
+                    report("MeshDepthMaterial alphaMap and displacementMap", "The maps are ignored.")
+                }
+            }
+            is ShadowMaterial -> defines += "SHADOW_MATERIAL"
             is MeshPhongMaterial -> defines += listOf("USE_LIGHTS", "USE_SPECULAR")
             is MeshStandardMaterial -> {
                 defines += listOf("USE_LIGHTS", "STANDARD")
@@ -419,7 +516,19 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
             Side.Back -> defines += "FLIP_SIDED"
             Side.Front -> Unit
         }
-        val fog = scene.fog
+        // Shadows received from the atlas, drawn earlier in this view.
+        val receivesShadows = !shadowPass && obj.receiveShadow && shadowMap.views.isNotEmpty() &&
+            (material is MeshLambertMaterial || material is MeshPhongMaterial || material is MeshStandardMaterial || material is ShadowMaterial)
+        if (receivesShadows) {
+            defines += "USE_SHADOWMAP"
+            when (shadowMap.renderedType) {
+                ShadowMapType.PCF -> defines += "SHADOWMAP_TYPE_PCF"
+                ShadowMapType.VSM -> defines += "SHADOWMAP_TYPE_VSM"
+                ShadowMapType.PCSS -> defines += "SHADOWMAP_TYPE_PCSS"
+                ShadowMapType.Basic -> Unit
+            }
+        }
+        val fog = scene.fog.takeUnless { shadowPass }
         if (fog != null && surface.fog(material)) {
             defines += "USE_FOG"
             if (fog is FogExp2) defines += "FOG_EXP2"
@@ -430,7 +539,8 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
         if (linearOutput) defines += "LINEAR_OUTPUT"
         if (material.alphaToCoverage) report("alphaToCoverage", "Materials blend without it.")
 
-        val output = renderTarget?.let { VulkanContext.Output.of(VulkanRenderTargets.formatOf(it)) } ?: VulkanContext.Output.Frame
+        val output = (if (shadowPass) shadowMap.target else renderTarget)
+            ?.let { VulkanContext.Output.of(VulkanRenderTargets.formatOf(it)) } ?: VulkanContext.Output.Frame
         val key = PipelineKey(defines, topology, layouts, blendOf(material), material.colorWrite, output)
         val pipeline = pipelines.getOrPut(key) {
             context.createPipeline(
@@ -460,7 +570,16 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
                 instanceCount = instanceCount,
                 viewUniforms = viewUniforms,
                 drawUniforms = drawUniforms,
-                textures = listOf(mapBinding, environmentBinding, dfgBinding),
+                textures = listOf(
+                    mapBinding, environmentBinding, dfgBinding,
+                    textures.binding(
+                        when {
+                            !receivesShadows -> null
+                            shadowMap.renderedType == ShadowMapType.VSM -> shadowMap.target.texture
+                            else -> shadowMap.target.depthTexture
+                        },
+                    ),
+                ),
                 cullMode = when (material.side) {
                     Side.Front -> CullMode.Back
                     Side.Back -> CullMode.Front
@@ -468,8 +587,8 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
                 },
                 frontFaceClockwise = obj.matrixWorld.determinantAffine() < 0.0,
                 // A target without a depth buffer passes every fragment, as a framebuffer without one does in WebGL.
-                depthTest = material.depthTest && renderTarget?.depthBuffer != false,
-                depthWrite = material.depthWrite && renderTarget?.depthBuffer != false,
+                depthTest = material.depthTest && (shadowPass || renderTarget?.depthBuffer != false),
+                depthWrite = material.depthWrite && (shadowPass || renderTarget?.depthBuffer != false),
                 depthCompare = if (camera.reversedDepth) DepthCompare.GreaterOrEqual else DepthCompare.LessOrEqual,
             ),
         )
@@ -751,6 +870,8 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
         derivedIndices.clear()
         attributes.dispose()
         environments.dispose()
+        shadowMap.dispose()
+        vsm.dispose()
         textures.dispose()
         renderTargets.dispose()
     }
@@ -781,6 +902,7 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
             is MeshLambertMaterial -> material.color
             is MeshPhongMaterial -> material.color
             is MeshStandardMaterial -> material.color
+            is ShadowMaterial -> material.color
             else -> null
         }
 
@@ -791,6 +913,7 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
             is MeshLambertMaterial -> material.map
             is MeshPhongMaterial -> material.map
             is MeshStandardMaterial -> material.map
+            is MeshDepthMaterial -> material.map
             else -> null
         }
 
@@ -801,6 +924,7 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
             is MeshLambertMaterial -> material.fog
             is MeshPhongMaterial -> material.fog
             is MeshStandardMaterial -> material.fog
+            is ShadowMaterial -> material.fog
             else -> false
         }
 
@@ -818,6 +942,8 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
         is PointsMaterial -> POINTS
         is MeshLambertMaterial, is MeshPhongMaterial, is MeshStandardMaterial -> LIT
         is MeshNormalMaterial -> NORMAL
+        is MeshDepthMaterial -> DEPTH
+        is ShadowMaterial -> SHADOW
         else -> null
     }
 
@@ -827,6 +953,8 @@ class VulkanRenderer(context: VulkanContext) : Renderer {
         val POINTS = Surface(points = true)
         val LIT = Surface(normals = true)
         val NORMAL = Surface(normals = true, vertexColors = false)
+        val DEPTH = Surface(vertexColors = false)
+        val SHADOW = Surface(normals = true, vertexColors = false)
 
         fun writeMatrix4(data: FloatArray, offset: Int, matrix: Matrix4) {
             val elements = matrix.elements

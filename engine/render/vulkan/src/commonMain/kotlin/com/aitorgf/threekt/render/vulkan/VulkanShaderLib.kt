@@ -16,6 +16,7 @@ internal object VulkanShaderLib {
     const val MAX_POINT_LIGHTS = 8
     const val MAX_SPOT_LIGHTS = 8
     const val MAX_HEMISPHERE_LIGHTS = 8
+    const val MAX_SHADOW_VIEWS = 32
 
     const val LOCATION_POSITION = 0
     const val LOCATION_NORMAL = 1
@@ -49,7 +50,13 @@ internal object VulkanShaderLib {
          * top, and 1 for render targets, whose first row is their bottom.
          */
         const val RENDER_PARAMETERS = HEMISPHERE_LIGHTS + MAX_HEMISPHERE_LIGHTS * HEMISPHERE_LIGHT_SIZE
-        const val SIZE = RENDER_PARAMETERS + 4
+        /**
+         * Shadow views: the matrix from view space to the clip space of the shadow camera, the atlas rectangle in
+         * texels from its lower-left corner, and the bias, normal bias, radius and intensity of the shadow.
+         */
+        const val SHADOW_VIEWS = RENDER_PARAMETERS + 4
+        const val SHADOW_VIEW_SIZE = 24
+        const val SIZE = SHADOW_VIEWS + MAX_SHADOW_VIEWS * SHADOW_VIEW_SIZE
     }
 
     /** Float offsets of the members of the draw block. Three-by-three matrices fill the first three columns of a `mat4`. */
@@ -78,16 +85,16 @@ internal object VulkanShaderLib {
 
     private val uniformBlocks = """
         struct DirectionalLight {
-            vec4 direction;
+            vec4 direction; // w: first shadow view, or -1
             vec4 color;
         };
         struct PointLight {
             vec4 position;
             vec4 color;
-            vec4 parameters; // distance, decay
+            vec4 parameters; // distance, decay, first shadow view or -1
         };
         struct SpotLight {
-            vec4 position;
+            vec4 position; // w: first shadow view, or -1
             vec4 direction;
             vec4 color;
             vec4 parameters; // distance, decay, coneCos, penumbraCos
@@ -96,6 +103,11 @@ internal object VulkanShaderLib {
             vec4 direction;
             vec4 skyColor;
             vec4 groundColor;
+        };
+        struct ShadowView {
+            mat4 matrix;
+            vec4 viewport;
+            vec4 params; // bias, normalBias, radius, intensity
         };
 
         layout( std140, set = 0, binding = 0 ) uniform ViewUniforms {
@@ -111,6 +123,7 @@ internal object VulkanShaderLib {
             SpotLight spotLights[ $MAX_SPOT_LIGHTS ];
             HemisphereLight hemisphereLights[ $MAX_HEMISPHERE_LIGHTS ];
             vec4 renderParameters; // y sign of the image rows
+            ShadowView shadowViews[ $MAX_SHADOW_VIEWS ];
         };
 
         layout( std140, set = 1, binding = 0 ) uniform DrawUniforms {
@@ -327,6 +340,83 @@ internal object VulkanShaderLib {
     """.trimIndent()
 
     /**
+     * Visibility of a light from the shadow atlas, as `shadowMapParsFragment` in the WebGL renderer: the first
+     * of [viewCount] views (six for point lights) that contains the fragment is compared with the stored depth
+     * once, with a 3 × 3 percentage-closer filter for `SHADOWMAP_TYPE_PCF`, with a blocker search and a
+     * penumbra-sized filter for `SHADOWMAP_TYPE_PCSS`, or with the Chebyshev bound of the filtered depth moments
+     * of the color atlas for `SHADOWMAP_TYPE_VSM`.
+     */
+    private val shadowMapPars = """
+        #ifdef USE_SHADOWMAP
+        float getShadow( int firstView, int viewCount, vec3 position, vec3 normal ) {
+            if ( firstView < 0 ) return 1.0;
+            vec2 atlasSize = vec2( textureSize( shadowAtlas, 0 ) );
+            for ( int face = 0; face < viewCount; ++face ) {
+                ShadowView shadow = shadowViews[ firstView + face ];
+                vec4 projected = shadow.matrix * vec4( position + normal * shadow.params.y, 1.0 );
+                if ( projected.w <= 0.0 ) continue;
+                vec3 coord = projected.xyz / projected.w * 0.5 + 0.5;
+                if ( any( lessThan( coord, vec3( 0.0 ) ) ) || any( greaterThan( coord, vec3( 1.0 ) ) ) ) continue;
+                vec2 pixel = shadow.viewport.xy + coord.xy * shadow.viewport.zw;
+                vec2 low = shadow.viewport.xy + 0.5;
+                vec2 high = shadow.viewport.xy + shadow.viewport.zw - 0.5;
+                float depth = coord.z + shadow.params.x;
+                #if defined( SHADOWMAP_TYPE_VSM )
+                vec2 distribution = texture( shadowAtlas, clamp( pixel, low, high ) / atlasSize ).rg;
+                float distanceFromMean = depth - distribution.x;
+                float variance = max( pow2( distribution.y ), 0.0000001 );
+                float probability = variance / ( variance + distanceFromMean * distanceFromMean );
+                float lit = distanceFromMean <= 0.0 ? 1.0 : saturate( ( probability - 0.3 ) / 0.65 );
+                #elif defined( SHADOWMAP_TYPE_PCSS )
+                // Blocker search followed by a penumbra-sized percentage-closer filter.
+                float blockerDepth = 0.0;
+                float blockers = 0.0;
+                float lightRadius = max( shadow.params.z, 1.0 );
+                float searchRadius = lightRadius * 0.5;
+                for ( int y = -2; y <= 2; ++y ) {
+                    for ( int x = -2; x <= 2; ++x ) {
+                        vec2 tap = clamp( pixel + vec2( x, y ) * searchRadius, low, high );
+                        float storedDepth = texture( shadowAtlas, tap / atlasSize ).r;
+                        if ( storedDepth < depth ) {
+                            blockerDepth += storedDepth;
+                            blockers += 1.0;
+                        }
+                    }
+                }
+                float lit = 1.0;
+                if ( blockers > 0.0 ) {
+                    float averageBlocker = blockerDepth / blockers;
+                    float penumbra = ( depth - averageBlocker ) / max( averageBlocker, 0.001 );
+                    float radius = clamp( penumbra * lightRadius * 2.0, 0.5, 48.0 );
+                    lit = 0.0;
+                    for ( int y = -2; y <= 2; ++y ) {
+                        for ( int x = -2; x <= 2; ++x ) {
+                            vec2 tap = clamp( pixel + vec2( x, y ) * radius, low, high );
+                            lit += step( depth, texture( shadowAtlas, tap / atlasSize ).r );
+                        }
+                    }
+                    lit /= 25.0;
+                }
+                #elif defined( SHADOWMAP_TYPE_PCF )
+                float lit = 0.0;
+                for ( int y = -1; y <= 1; ++y ) {
+                    for ( int x = -1; x <= 1; ++x ) {
+                        vec2 tap = clamp( pixel + vec2( x, y ) * shadow.params.z, low, high );
+                        lit += step( depth, texture( shadowAtlas, tap / atlasSize ).r );
+                    }
+                }
+                lit /= 9.0;
+                #else
+                float lit = step( depth, texture( shadowAtlas, clamp( pixel, low, high ) / atlasSize ).r );
+                #endif
+                return mix( 1.0, lit, shadow.params.w );
+            }
+            return 1.0;
+        }
+        #endif
+    """.trimIndent()
+
+    /**
      * Image-based light of standard materials from a prefiltered environment, as `envmap_physical_pars_fragment`
      * in the WebGL renderer without the anisotropy, retroreflection, iridescence, sheen and diffuse roughness
      * terms: diffuse irradiance from the roughest level, and specular radiance from the level of the surface
@@ -434,6 +524,9 @@ internal object VulkanShaderLib {
             vec3 lightColor = pointLights[ i ].color.rgb * getDistanceAttenuation( length( lVector ), pointLights[ i ].parameters.x, pointLights[ i ].parameters.y );
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             vec3 irradiance = dotNL * lightColor;
+            #ifdef USE_SHADOWMAP
+            irradiance *= getShadow( int( pointLights[ i ].parameters.z ), 6, geometryPosition, geometryNormal );
+            #endif
             RE_Direct( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, specularStrength, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
         }
 
@@ -446,6 +539,9 @@ internal object VulkanShaderLib {
             vec3 lightColor = light.color.rgb * spotAttenuation * getDistanceAttenuation( length( lVector ), light.parameters.x, light.parameters.y );
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             vec3 irradiance = dotNL * lightColor;
+            #ifdef USE_SHADOWMAP
+            irradiance *= getShadow( int( light.position.w ), 1, geometryPosition, geometryNormal );
+            #endif
             RE_Direct( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, specularStrength, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
         }
 
@@ -453,6 +549,9 @@ internal object VulkanShaderLib {
             vec3 lightDirection = directionalLights[ i ].direction.xyz;
             float dotNL = saturate( dot( geometryNormal, lightDirection ) );
             vec3 irradiance = dotNL * directionalLights[ i ].color.rgb;
+            #ifdef USE_SHADOWMAP
+            irradiance *= getShadow( int( directionalLights[ i ].direction.w ), 1, geometryPosition, geometryNormal );
+            #endif
             RE_Direct( irradiance, lightDirection, geometryViewDir, geometryNormal, diffuseColor.rgb, specularStrength, perceptualRoughness, metalnessFactor, directDiffuse, directSpecular );
         }
 
@@ -525,6 +624,9 @@ internal object VulkanShaderLib {
      * otherwise the color is unlit like `MeshBasicMaterial`, `LineBasicMaterial` and `PointsMaterial`. Standard
      * materials add image-based light with `ENVMAP_TYPE_PMREM`, and the other mesh materials reflect or refract
      * the environment with `USE_LEGACY_ENVMAP`. Points sample the map across each point through `gl_PointCoord`.
+     * With `USE_SHADOWMAP`, lights are attenuated by the shadow atlas of binding 3. `DEPTH_ONLY` writes the depth
+     * of `MeshDepthMaterial` and of shadow casters, and `SHADOW_MATERIAL` shows only the shadows received, as
+     * `ShadowMaterial`.
      */
     val fragment = """
         |$uniformBlocks
@@ -532,6 +634,7 @@ internal object VulkanShaderLib {
         |layout( set = 2, binding = 0 ) uniform sampler2D map;
         |layout( set = 2, binding = 1 ) uniform samplerCube envMap;
         |layout( set = 2, binding = 2 ) uniform sampler2D dfgLUT;
+        |layout( set = 2, binding = 3 ) uniform sampler2D shadowAtlas;
         |
         |${varyings("in")}
         |
@@ -543,12 +646,42 @@ internal object VulkanShaderLib {
         |
         |$bsdfs
         |
+        |$shadowMapPars
+        |
         |$environmentPhysicalPars
         |
         |$legacyEnvironmentPars
         |
         |void main() {
-        |    #ifdef MATERIAL_NORMAL
+        |    #if defined( DEPTH_ONLY )
+        |    // MeshDepthMaterial with basic packing, and the depth of shadow casters.
+        |    vec4 diffuseColor = vec4( 1.0, 1.0, 1.0, diffuse.a );
+        |    #ifdef USE_MAP
+        |    diffuseColor *= texture( map, vMapUv );
+        |    #endif
+        |    #ifdef USE_ALPHATEST
+        |    if ( diffuseColor.a < parameters.x ) discard;
+        |    #endif
+        |    pc_fragColor = vec4( vec3( 1.0 - gl_FragCoord.z ), diffuseColor.a );
+        |    #elif defined( SHADOW_MATERIAL )
+        |    $normalFragment
+        |    float shadow = 1.0;
+        |    #ifdef USE_SHADOWMAP
+        |    vec3 shadowPosition = - vViewPosition;
+        |    for ( int i = 0; i < int( lightCounts.x ); i ++ ) {
+        |        shadow *= getShadow( int( directionalLights[ i ].direction.w ), 1, shadowPosition, normal );
+        |    }
+        |    for ( int i = 0; i < int( lightCounts.z ); i ++ ) {
+        |        shadow *= getShadow( int( spotLights[ i ].position.w ), 1, shadowPosition, normal );
+        |    }
+        |    for ( int i = 0; i < int( lightCounts.y ); i ++ ) {
+        |        shadow *= getShadow( int( pointLights[ i ].parameters.z ), 6, shadowPosition, normal );
+        |    }
+        |    #endif
+        |    vec4 diffuseColor = vec4( diffuse.rgb, diffuse.a * ( 1.0 - shadow ) );
+        |    vec3 outgoingLight = diffuse.rgb;
+        |    $outputFragment
+        |    #elif defined( MATERIAL_NORMAL )
         |    vec4 diffuseColor = vec4( 0.0, 0.0, 0.0, diffuse.a );
         |    $normalFragment
         |    pc_fragColor = vec4( normalize( normal ) * 0.5 + 0.5, diffuseColor.a );

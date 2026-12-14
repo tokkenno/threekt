@@ -14,7 +14,7 @@ import com.aitorgf.threekt.textures.Wrapping
  * Handles returned as [Any] belong to the context that created them. Every pipeline uses the same layout:
  * set 0 and set 1 each hold one dynamic uniform buffer, written with [writeUniforms], for the view and the
  * draw; set 2 holds [TEXTURE_BINDINGS] combined image samplers: a 2D texture at binding 0, a cube texture at
- * binding 1 and a 2D texture at binding 2; and [PUSH_CONSTANT_FLOATS] floats of push constants are visible to
+ * binding 1 and 2D textures at bindings 2 and 3; and [PUSH_CONSTANT_FLOATS] floats of push constants are visible to
  * both stages. Vertex attributes are 32-bit floats and indices 32-bit unsigned integers.
  *
  * Commands are recorded into the current frame, which begins with the first [clear] or [draw]. Its color
@@ -31,6 +31,9 @@ interface VulkanContext {
 
     /** Height of the color image in pixels. */
     val drawingBufferHeight: Int
+
+    /** Largest width and height of a two-dimensional image that the device supports. */
+    val maxTextureSize: Int
 
     /** Recreates the color and depth images with the given size in pixels, discarding their contents. */
     fun resizeDrawingBuffer(width: Int, height: Int)
@@ -284,10 +287,10 @@ interface VulkanContext {
 
     companion object {
         /** Largest uniform block, in floats, that [writeUniforms] accepts. */
-        const val MAX_UNIFORM_BLOCK_FLOATS = 1024
+        const val MAX_UNIFORM_BLOCK_FLOATS = 4096
 
         /** Number of texture bindings in set 2. */
-        const val TEXTURE_BINDINGS = 3
+        const val TEXTURE_BINDINGS = 4
 
         /** Number of floats of push constants. */
         const val PUSH_CONSTANT_FLOATS = 16

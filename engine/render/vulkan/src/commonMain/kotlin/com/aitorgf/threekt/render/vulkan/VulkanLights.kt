@@ -11,15 +11,19 @@ import kotlin.math.cos
  * Writes the light members of the view uniform block, as Three.js `WebGLLights` computes them: ambient lights
  * are summed, and the other lights store their color times intensity with positions and directions in view
  * space. Each kind holds at most the `MAX_*_LIGHTS` of [VulkanShaderLib]; further lights are ignored with a
- * warning. Light probes, rectangular area lights, shadows and spotlight maps are not supported yet.
+ * warning. Directional, point and spot lights also store the index of their first view in the shadow atlas,
+ * or -1 without one. Light probes, rectangular area lights and spotlight maps are not supported yet.
  */
 internal class VulkanLights {
     private val position = Vector3()
     private val target = Vector3()
     private val reported = mutableSetOf<String>()
 
-    /** Writes the lights of [lights] seen through [viewMatrix] into the view block [data]. */
-    fun write(lights: List<Light>, viewMatrix: Matrix4, data: FloatArray) {
+    /**
+     * Writes the lights of [lights] seen through [viewMatrix] into the view block [data], with the first shadow
+     * view that [shadowIndex] returns for each light.
+     */
+    fun write(lights: List<Light>, viewMatrix: Matrix4, data: FloatArray, shadowIndex: (Light) -> Int) {
         var ambientR = 0.0
         var ambientG = 0.0
         var ambientB = 0.0
@@ -47,6 +51,7 @@ internal class VulkanLights {
                     position.sub(target).transformDirection(viewMatrix)
                     writeVector(data, offset, position.x, position.y, position.z)
                     writeVector(data, offset + 4, color.r * intensity, color.g * intensity, color.b * intensity)
+                    data[offset + 3] = shadowIndex(light).toFloat()
                 }
                 is PointLight -> {
                     if (point == VulkanShaderLib.MAX_POINT_LIGHTS) {
@@ -57,7 +62,7 @@ internal class VulkanLights {
                     position.setFromMatrixPosition(light.matrixWorld).applyMatrix4(viewMatrix)
                     writeVector(data, offset, position.x, position.y, position.z)
                     writeVector(data, offset + 4, color.r * intensity, color.g * intensity, color.b * intensity)
-                    writeVector(data, offset + 8, light.distance, light.decay, 0.0)
+                    writeVector(data, offset + 8, light.distance, light.decay, shadowIndex(light).toDouble())
                 }
                 is SpotLight -> {
                     if (spot == VulkanShaderLib.MAX_SPOT_LIGHTS) {
@@ -70,6 +75,7 @@ internal class VulkanLights {
                     target.subVectors(position, target).transformDirection(viewMatrix)
                     position.applyMatrix4(viewMatrix)
                     writeVector(data, offset, position.x, position.y, position.z)
+                    data[offset + 3] = shadowIndex(light).toFloat()
                     writeVector(data, offset + 4, target.x, target.y, target.z)
                     writeVector(data, offset + 8, color.r * intensity, color.g * intensity, color.b * intensity)
                     data[offset + 12] = light.distance.toFloat()
@@ -92,9 +98,6 @@ internal class VulkanLights {
                 else -> if (reported.add(light::class.simpleName ?: "Light")) {
                     Logger.w(tag = TAG) { "VulkanRenderer: ${light::class.simpleName} is not supported yet and is ignored." }
                 }
-            }
-            if (light.castShadow && reported.add("shadows")) {
-                Logger.w(tag = TAG) { "VulkanRenderer: Shadows are not supported yet." }
             }
         }
         writeVector(data, View.AMBIENT_LIGHT_COLOR, ambientR, ambientG, ambientB)
