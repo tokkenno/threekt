@@ -22,7 +22,9 @@ npm start
 ```
 
 Vite prints both URLs. From another device on the same network, open
-`http://<development-machine-ip>:8080` or `https://<development-machine-ip>:8443`.
+`http://<development-machine-ip>:8080` or `https://<development-machine-ip>:8443`, or use the machine's name,
+for example `http://<hostname>.local:8080`. The server accepts the machine's name and `.local`, `.lan` and
+`.home.arpa` names; Vite rejects other host names to prevent DNS rebinding.
 
 To build the examples for production, run `npm run build`.
 
@@ -87,10 +89,17 @@ renderer.render(new Scene(), new PerspectiveCamera());
 - `--headless` runs without a window.
 - `--software` use software rendering without a GPU. With Vulkan it prefers Mesa's `llvmpipe`.
   - `--angle-dir <path>` on Windows points to the directory with the matching `libEGL.dll` and `libGLESv2.dll` for your JVM architecture. Include that directory in `PATH` so Windows can resolve any dependencies of the DLLs.
+- `--list-gpus` lists the GPUs the chosen `--renderer` can draw with, and `--gpu <number|name>` chooses one by its
+  number in that list or part of its name. Vulkan chooses in a window and off screen; OpenGL ES chooses only with
+  `--headless` on Linux, through EGL devices. An OpenGL ES window uses the GPU the system assigns: on Linux start the
+  app with `DRI_PRIME=1` (Mesa) or `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia` (NVIDIA), and on
+  Windows use the graphics settings. The menu shows a GPU selector for Vulkan when there are several.
 - `--width <pixels>` framebuffer width.
 - `--height <pixels>` framebuffer height.
 - `--time <seconds>` passes a timestamp to the example's frame callback and defaults to zero.
 - `--screenshot <file>` saves a screenshot after two seconds and closes the app.
+- `--report <path>` with `--example benchmark` writes the benchmark report to `<path>.html` and `<path>.json`.
+  With `--headless`, the benchmark runs without `--screenshot`.
 
 ### Render without a window
 
@@ -102,6 +111,45 @@ Can run the JVM app without a window to render offscreen and save a screenshot.
 - Linux with `--renderer vulkan`: the Vulkan loader and a Vulkan 1.3 driver
    - Debian/Ubuntu: `libvulkan1 mesa-vulkan-drivers`
 - Windows: ANGLE with D3D11 and OpenGL ES 3 support
+
+## Benchmark
+
+The web and JVM example apps include the same benchmark: five scenes that mix the engine's features, which run
+in series and produce a report with a score.
+
+1. Instanced city: instancing, per-frame instance updates, hundreds of draw calls with mixed lit materials, fog.
+2. Shadows and lights: directional, spot and point light shadows on physical materials.
+3. PBR, environment and render to texture: metallic-roughness and physical materials, an HDR environment,
+   transparency sorting, a textured floor and a live render target.
+4. Particles and dynamic lines: points, line segments and buffers recomputed on the CPU every frame, additive blending.
+5. Scene graph, animation and raycasting: a deep hierarchy, keyframe animation, raycasts and geometry rebuilt at runtime.
+
+Run it on the web with `?example=benchmark`, or on the JVM with:
+
+```sh
+./gradlew :jvmExamples:run --args="--example benchmark --renderer vulkan"
+./gradlew :jvmExamples:run --args="--example benchmark --headless --renderer gl --report results/gl"
+```
+
+Each scene builds its content from a seeded random generator and advances a fixed 1/60 s per frame, so every
+device draws the same frames at 1280 × 720. After 30 warm-up frames it measures 600 frames, or 15 seconds at most.
+Every frame waits for the GPU. A scene drawn at 60 frames per second scores 1000 points, and the total is the
+geometric mean of the five scores. The JVM window disables vertical synchronization; browsers present at most
+once per refresh, so the web app draws several frames per refresh and its frame times leave out compositing.
+
+The report page (`webExamples/src/benchmark/report.html`) is shared by both apps. The JVM writes it with the JSON
+result to `--report <path>` or to the working directory and opens it in the browser. Its send button POSTs the
+JSON to `SUBMIT_URL`, which is empty until there is an endpoint to collect results.
+
+Besides the scores, the result describes the machine: CPU model and threads, system memory, display, and the
+GPU vendor, model, type, driver, API version, video memory, limits (texture, cube map and render buffer sizes,
+samples, anisotropy, texture units…) and extensions. Each API exposes a different part of it: Vulkan reports
+the driver, the device type and its device-local memory, which integrated GPUs share with the system; OpenGL ES
+reports video memory only through `GL_NVX_gpu_memory_info`, `GL_ATI_meminfo` or amdgpu's sysfs files; browsers
+hide the CPU model and video memory and round the system memory. Unknown values are `null`.
+
+The scenes are written twice, in `jvmExamples/src/main/kotlin/com/aitorgf/threekt/examples/benchmark` and in
+`webExamples/src/benchmark`; keep both in sync so scores stay comparable.
 
 ## API documentation
 

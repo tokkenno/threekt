@@ -1,5 +1,6 @@
 package com.aitorgf.threekt.examples
 
+import com.aitorgf.threekt.examples.benchmark.BenchmarkSettings
 import com.aitorgf.threekt.render.gl.webgl.GLES30Context
 import com.aitorgf.threekt.render.vulkan.LwjglVulkanContext
 import org.lwjgl.glfw.GLFW
@@ -16,21 +17,26 @@ import javax.imageio.ImageIO
 /**
  * Shows [entry] in a GLFW window until the window is closed, drawing with [backend]: an OpenGL ES 3.0 context, or
  * a Vulkan surface. Must run on the main thread. When [screenshot] is set, the window closes after
- * [screenshotDelay] seconds and saves the last frame there as a PNG.
+ * [screenshotDelay] seconds and saves the last frame there as a PNG. [gpu] is the index of the Vulkan device to
+ * use, from [Gpus.list]; OpenGL ES windows use the GPU the system assigns.
  */
 class ExampleWindow(
     private val entry: ExampleEntry,
     private val backend: RendererBackend = RendererBackend.OpenGLES,
     private val screenshot: File? = null,
     private val screenshotDelay: Double = 2.0,
+    private val gpu: Int? = null,
 ) {
     fun run() {
         require(backend in entry.backends) { "${entry.id} cannot draw with ${backend.title}." }
+        require(gpu == null || backend == RendererBackend.Vulkan) { Gpus.GL_WINDOW_HINT }
         GLFWErrorCallback.createPrint(System.err).set()
         check(GLFW.glfwInit()) { "GLFW could not be initialized." }
         try {
             GLFW.glfwDefaultWindowHints()
-            GLFW.glfwWindowHint(GLFW.GLFW_SCALE_TO_MONITOR, GLFW.GLFW_TRUE)
+            // Benchmarks draw a fixed number of pixels, so their window neither scales nor resizes.
+            GLFW.glfwWindowHint(GLFW.GLFW_SCALE_TO_MONITOR, if (entry.benchmark) GLFW.GLFW_FALSE else GLFW.GLFW_TRUE)
+            if (entry.benchmark) GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, GLFW.GLFW_FALSE)
             when (backend) {
                 RendererBackend.OpenGLES -> runGl()
                 RendererBackend.Vulkan -> runVulkan()
@@ -42,7 +48,8 @@ class ExampleWindow(
     }
 
     private fun createWindow(): Long {
-        val window = GLFW.glfwCreateWindow(960, 640, "${entry.id} · ${backend.title} · Threekt", MemoryUtil.NULL, MemoryUtil.NULL)
+        val (width, height) = if (entry.benchmark) BenchmarkSettings.WIDTH to BenchmarkSettings.HEIGHT else 960 to 640
+        val window = GLFW.glfwCreateWindow(width, height, "${entry.id} · ${backend.title} · Threekt", MemoryUtil.NULL, MemoryUtil.NULL)
         check(window != MemoryUtil.NULL) { "The ${backend.title} window could not be created." }
         return window
     }
@@ -57,7 +64,7 @@ class ExampleWindow(
         try {
             GLFW.glfwMakeContextCurrent(window)
             GLES.createCapabilities()
-            GLFW.glfwSwapInterval(1)
+            GLFW.glfwSwapInterval(if (entry.benchmark) 0 else 1)
             val (framebufferWidth, framebufferHeight) = framebufferSize(window)
             val context = GLES30Context(framebufferWidth, framebufferHeight)
             GlfwInputSurface(window).use { input ->
@@ -87,6 +94,8 @@ class ExampleWindow(
                         surface[0]
                     }
                 },
+                vsync = !entry.benchmark,
+                deviceIndex = gpu,
             )
             context.use {
                 GlfwInputSurface(window).use { input ->
@@ -114,6 +123,7 @@ class ExampleWindow(
                 }
                 val seconds = (System.nanoTime() - start) / 1e9
                 if (size.isNotEmpty()) example.render(seconds)
+                if (example.finished) GLFW.glfwSetWindowShouldClose(window, true)
                 if (screenshot != null && seconds >= screenshotDelay) {
                     ImageIO.write(readImage(), "png", screenshot)
                     GLFW.glfwSetWindowShouldClose(window, true)

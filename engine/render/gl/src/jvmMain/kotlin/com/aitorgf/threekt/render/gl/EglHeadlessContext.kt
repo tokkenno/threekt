@@ -29,7 +29,8 @@ import java.nio.file.Path
 
 /**
  * Fixed-size OpenGL ES 3 pbuffer for rendering without a window. On Linux uses Mesa EGL. On Windows
- * requires ANGLE with D3D11 support. [software] selects a Mesa software device or Windows WARP.
+ * requires ANGLE with D3D11 support. [software] selects a Mesa software device or Windows WARP. On Linux,
+ * [device] selects the EGL device with that index in [devices], when there are several GPUs.
  * Create, render, read and close on the same thread. Dispose GPU resources before closing.
  *
  * Supply [angleDirectory] before the first use of LWJGL EGL or OpenGL ES in the process to specify
@@ -40,6 +41,7 @@ class EglHeadlessContext(
     height: Int,
     software: Boolean = false,
     angleDirectory: Path? = null,
+    device: Int? = null,
 ) : AutoCloseable {
     private val owner = Thread.currentThread()
     private val display: Long
@@ -56,7 +58,8 @@ class EglHeadlessContext(
 
     init {
         require(width > 0 && height > 0 && width.toLong() * height <= Int.MAX_VALUE / 4)
-        display = acquireDisplay(software, angleDirectory)
+        require(device == null || !software) { "Choose either a software or a hardware EGL device." }
+        display = acquireDisplay(software, angleDirectory, device)
         var newSurface = EGL_NO_SURFACE
         var newContext = EGL_NO_CONTEXT
         var current = false
@@ -140,7 +143,7 @@ class EglHeadlessContext(
 private val displayUsers = mutableMapOf<Long, Int>()
 private var configuredAngleDirectory: Path? = null
 
-private fun acquireDisplay(software: Boolean, angleDirectory: Path?): Long = synchronized(displayUsers) {
+private fun acquireDisplay(software: Boolean, angleDirectory: Path?, deviceIndex: Int?): Long = synchronized(displayUsers) {
     val platform = Platform.get()
     if (platform == Platform.WINDOWS && angleDirectory != null) {
         val directory = angleDirectory.toAbsolutePath().normalize()
@@ -157,6 +160,7 @@ private fun acquireDisplay(software: Boolean, angleDirectory: Path?): Long = syn
         require(angleDirectory == null) { "ANGLE paths are supported on Windows only." }
     }
     check(platform == Platform.LINUX || platform == Platform.WINDOWS) { "Headless EGL supports Linux and Windows." }
+    require(deviceIndex == null || platform == Platform.LINUX) { "EGL devices can be chosen on Linux only." }
     check(eglGetCurrentContext() == EGL_NO_CONTEXT) { "This thread already owns a current EGL context." }
     val extensions = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS).orEmpty().split(' ')
     check("EGL_EXT_platform_base" in extensions) { "EGL_EXT_platform_base is required for headless EGL." }
@@ -172,14 +176,13 @@ private fun acquireDisplay(software: Boolean, angleDirectory: Path?): Long = syn
                 )
                 getPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, EGL_DEFAULT_DISPLAY, attributes)
             }
+            deviceIndex != null -> {
+                val devices = queryDevices(extensions)
+                require(deviceIndex in devices.indices) { "There is no EGL device $deviceIndex; EGL lists ${devices.size}." }
+                getPlatformDisplay(EGL_PLATFORM_DEVICE_EXT, devices[deviceIndex], null)
+            }
             software -> {
-                check(EGL.getCapabilities().eglQueryDevicesEXT != 0L && EGL.getCapabilities().eglQueryDeviceStringEXT != 0L &&
-                    "EGL_EXT_platform_device" in extensions) { "Mesa EGL device enumeration is required for software rendering." }
-                val count = stack.mallocInt(1)
-                requireEgl(eglQueryDevicesEXT(null, count), "eglQueryDevicesEXT")
-                val devices = stack.mallocPointer(count[0])
-                requireEgl(eglQueryDevicesEXT(devices, count), "eglQueryDevicesEXT")
-                val device = (0 until count[0]).map { devices[it] }.firstOrNull {
+                val device = queryDevices(extensions).firstOrNull {
                     eglQueryDeviceStringEXT(it, EGL_EXTENSIONS).orEmpty().split(' ').contains("EGL_MESA_device_software")
                 } ?: error("Mesa did not expose a software EGL device.")
                 getPlatformDisplay(EGL_PLATFORM_DEVICE_EXT, device, null)
@@ -196,6 +199,56 @@ private fun acquireDisplay(software: Boolean, angleDirectory: Path?): Long = syn
     displayUsers[display] = users + 1
     display
 }
+
+/** The EGL devices, which need EGL_EXT_device_enumeration and EGL_EXT_platform_device. */
+private fun queryDevices(extensions: List<String>): List<Long> = MemoryStack.stackPush().use { stack ->
+    check(EGL.getCapabilities().eglQueryDevicesEXT != 0L && EGL.getCapabilities().eglQueryDeviceStringEXT != 0L &&
+        "EGL_EXT_platform_device" in extensions) { "EGL device enumeration is required to choose a device." }
+    val count = stack.mallocInt(1)
+    requireEgl(eglQueryDevicesEXT(null, count), "eglQueryDevicesEXT")
+    val devices = stack.mallocPointer(count[0])
+    requireEgl(eglQueryDevicesEXT(devices, count), "eglQueryDevicesEXT")
+    List(count[0]) { devices[it] }
+}
+
+/**
+ * A GPU that headless EGL can render with on Linux. [index] is what the `device` parameter of
+ * [EglHeadlessContext] takes. [name] comes from the DRM node and the PCI vendor, since EGL does not name devices.
+ */
+data class EglDeviceInfo(val index: Int, val name: String, val software: Boolean)
+
+/** Lists the EGL devices on Linux, or returns an empty list elsewhere or when EGL cannot enumerate them. */
+fun eglHeadlessDevices(): List<EglDeviceInfo> = runCatching {
+    if (Platform.get() != Platform.LINUX) return emptyList()
+    val extensions = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS).orEmpty().split(' ')
+    queryDevices(extensions).mapIndexed { index, device ->
+        val deviceExtensions = eglQueryDeviceStringEXT(device, EGL_EXTENSIONS).orEmpty().split(' ')
+        if ("EGL_MESA_device_software" in deviceExtensions) return@mapIndexed EglDeviceInfo(index, "Software (Mesa llvmpipe)", true)
+        val node = (if ("EGL_EXT_device_drm_render_node" in deviceExtensions) eglQueryDeviceStringEXT(device, EGL_DRM_RENDER_NODE_FILE_EXT) else null)
+            ?: (if ("EGL_EXT_device_drm" in deviceExtensions) eglQueryDeviceStringEXT(device, EGL_DRM_DEVICE_FILE_EXT) else null)
+        EglDeviceInfo(index, node?.let(::drmDeviceName) ?: "EGL device $index", false)
+    }
+}.getOrElse { emptyList() }
+
+/** Describes a DRM node such as `/dev/dri/renderD128` by its PCI vendor, kernel driver and IDs, read from sysfs. */
+private fun drmDeviceName(node: String): String {
+    val sysfs = java.io.File("/sys/class/drm/${node.substringAfterLast('/')}/device")
+    fun read(name: String) = runCatching { java.io.File(sysfs, name).readText().trim() }.getOrNull()
+    val vendor = read("vendor")?.removePrefix("0x")?.lowercase()
+    val product = read("device")?.removePrefix("0x")?.lowercase()
+    val driver = read("uevent")?.lineSequence()?.firstOrNull { it.startsWith("DRIVER=") }?.substringAfter('=')
+    val vendorName = when (vendor) {
+        "8086" -> "Intel"
+        "1002" -> "AMD"
+        "10de" -> "NVIDIA"
+        else -> vendor?.let { "PCI vendor $it" } ?: "GPU"
+    }
+    val details = listOfNotNull(driver, if (vendor != null && product != null) "$vendor:$product" else null)
+    return "$vendorName${if (details.isEmpty()) "" else details.joinToString(", ", " (", ")")} · $node"
+}
+
+private const val EGL_DRM_DEVICE_FILE_EXT = 0x3233
+private const val EGL_DRM_RENDER_NODE_FILE_EXT = 0x3377
 
 private fun getPlatformDisplay(platform: Int, nativeDisplay: Long, attributes: IntBuffer?): Long {
     val function = EGL.getCapabilities().eglGetPlatformDisplayEXT

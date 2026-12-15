@@ -19,7 +19,7 @@ class Launcher {
     private lateinit var status: JLabel
 
     private sealed interface Request {
-        class Open(val entry: ExampleEntry, val backend: RendererBackend) : Request
+        class Open(val entry: ExampleEntry, val backend: RendererBackend, val gpu: Int?) : Request
         data object Quit : Request
     }
 
@@ -31,7 +31,7 @@ class Launcher {
             if (request !is Request.Open) break
             setRunning(request.entry)
             try {
-                ExampleWindow(request.entry, request.backend).run()
+                ExampleWindow(request.entry, request.backend, gpu = request.gpu).run()
             } catch (error: Exception) {
                 error.printStackTrace()
                 SwingUtilities.invokeLater { status.text = "No se pudo iniciar el ejemplo: ${error.message}" }
@@ -51,10 +51,21 @@ class Launcher {
             }
         }
         val backends = JComboBox(RendererBackend.entries.toTypedArray())
+        // Only Vulkan can choose a GPU for a window, so the selector appears when it lists more than one.
+        val vulkanGpus = Gpus.list(RendererBackend.Vulkan, headless = false)
+        val gpus = JComboBox(vulkanGpus.toTypedArray()).apply {
+            toolTipText = "GPU con la que dibuja Vulkan"
+        }
+        fun updateGpus() {
+            gpus.isVisible = backends.selectedItem == RendererBackend.Vulkan && vulkanGpus.size > 1
+            gpus.parent?.revalidate()
+        }
+        backends.addActionListener { updateGpus() }
         fun request(entry: ExampleEntry) {
             val backend = backends.selectedItem as RendererBackend
+            val gpu = if (backend == RendererBackend.Vulkan && vulkanGpus.size > 1) (gpus.selectedItem as GpuOption?)?.index else null
             if (backend in entry.backends) {
-                requests.put(Request.Open(entry, backend))
+                requests.put(Request.Open(entry, backend, gpu))
             } else {
                 status.text = "${entry.title} no está disponible con ${backend.title}."
             }
@@ -71,10 +82,12 @@ class Launcher {
         val buttons = JPanel(BorderLayout(8, 0)).apply {
             add(status, BorderLayout.CENTER)
             add(JPanel(BorderLayout(8, 0)).apply {
-                add(backends, BorderLayout.CENTER)
+                add(backends, BorderLayout.WEST)
+                add(gpus, BorderLayout.CENTER)
                 add(open, BorderLayout.EAST)
             }, BorderLayout.EAST)
         }
+        updateGpus()
         frame = JFrame("Ejemplos de Threekt").apply {
             defaultCloseOperation = WindowConstants.DISPOSE_ON_CLOSE
             addWindowListener(object : WindowAdapter() {
@@ -85,7 +98,7 @@ class Launcher {
                 add(JScrollPane(list), BorderLayout.CENTER)
                 add(buttons, BorderLayout.SOUTH)
             }
-            setSize(560, 320)
+            setSize(720, 320)
             setLocationRelativeTo(null)
             isVisible = true
         }

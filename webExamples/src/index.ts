@@ -299,6 +299,12 @@ const examples = new Map<string, () => Promise<ExampleModule>>([
     ['webgl_loader_3ds', () => import('./examples/webgl_loader_3ds')],
     ['webgl_loader_gltf_compressed', () => import('./examples/webgl_loader_gltf_compressed')],
     ['webgl_morphtargets_face', () => import('./examples/webgl_morphtargets_face')],
+    ['benchmark', () => import('./examples/benchmark')],
+    ['benchmark_city', () => import('./examples/benchmark_city')],
+    ['benchmark_shadows', () => import('./examples/benchmark_shadows')],
+    ['benchmark_pbr', () => import('./examples/benchmark_pbr')],
+    ['benchmark_particles', () => import('./examples/benchmark_particles')],
+    ['benchmark_scene_graph', () => import('./examples/benchmark_scene_graph')],
 ]);
 
 const gallery = document.querySelector<HTMLElement>('#gallery')!;

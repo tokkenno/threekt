@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threekt benchmark report</title>
+<!--
+  Benchmark report shared by the web and JVM examples. Both replace the placeholder in #benchmark-result with the
+  JSON result (see BenchmarkResult.toJson in jvmExamples and toJson in webExamples/src/benchmark/result.ts).
+  Set SUBMIT_URL to the endpoint that collects results to enable the send button: it POSTs the JSON there.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1c2026; --muted: #5d6673; --line: #dfe3e8;
+    --accent: #2f6fde; --accent-text: #ffffff; --bar: #2f6fde; --warn: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111418; --panel: #1a1e24; --text: #e6e9ee; --muted: #9aa3ae; --line: #2c323b;
+      --accent: #6e9ff5; --accent-text: #0d1117; --bar: #6e9ff5; --warn: #f2948c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  h3 { font-size: 0.9rem; margin: 16px 0 8px; color: var(--muted); font-weight: 500; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); }
+  #extensions { columns: 2 260px; margin: 8px 0 0; padding-left: 18px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  .muted { color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; }
+  .score { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .score strong { font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+  .bar { height: 6px; border-radius: 3px; background: var(--bar); margin-top: 6px; min-width: 2px; }
+  .table-wrap { overflow-x: auto; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  #status { margin: 8px 0 0; min-height: 1.5em; }
+  .warn { color: var(--warn); }
+  @media (max-width: 560px) { .optional { display: none; } }
+</style>
+</head>
+<body>
+<script id="benchmark-result" type="application/json">{"format":"threekt-benchmark","version":2,"date":"2026-12-15T21:45:35.947223666Z","score":331,"platform":{"platform":"jvm","renderer":"Vulkan","mode":"window","width":1280,"height":720,"os":"Fedora Linux 45 (Workstation Edition) (Linux 7.3.8-300.fc45.x86_64, amd64)","runtime":"Java 21.0.11 (OpenJDK 64-Bit Server VM)","cpu":{"model":"Intel(R) Core(TM) Ultra 7 255H","cores":16,"arch":"amd64"},"memory":{"systemMB":31512,"heapMB":7880,"approximate":false},"gpu":{"vendor":"Mesa","device":"llvmpipe (LLVM 23.1.5, 256 bits)","type":"cpu","api":"Vulkan 1.4.354","shadingLanguage":"SPIR-V","driver":"llvmpipe Mesa 26.2.8 (LLVM 23.1.5) (conformance 1.3.1)","architecture":null,"memoryMB":31512,"memorySource":"Vulkan device-local heaps, shared with the system","limits":{"maxTextureSize":16384,"maxCubeMapSize":32768,"max3DTextureSize":4096,"maxArrayLayers":2048,"maxRenderbufferSize":16384,"maxViewport":[16384,16384],"maxSamples":8,"maxAnisotropy":16.0,"maxTextureUnits":1015808,"maxVertexAttributes":32,"maxUniformBlockSize":65536,"maxDrawBuffers":8},"extensions":["VK_AMDX_shader_enqueue","VK_ANDROID_external_memory_android_hardware_buffer","VK_ARM_rasterization_order_attachment_access","VK_EXT_4444_formats","VK_EXT_attachment_feedback_loop_dynamic_state","VK_EXT_attachment_feedback_loop_layout","VK_EXT_blend_operation_advanced","VK_EXT_border_color_swizzle","VK_EXT_calibrated_timestamps","VK_EXT_color_write_enable","VK_EXT_conditional_rendering","VK_EXT_custom_border_color","VK_EXT_debug_marker","VK_EXT_depth_bias_control","VK_EXT_depth_clip_control","VK_EXT_depth_clip_enable","VK_EXT_depth_range_unrestricted","VK_EXT_descriptor_buffer","VK_EXT_descriptor_heap","VK_EXT_descriptor_indexing","VK_EXT_device_generated_commands","VK_EXT_dynamic_rendering_unused_attachments","VK_EXT_extended_dynamic_state","VK_EXT_extended_dynamic_state2","VK_EXT_extended_dynamic_state3","VK_EXT_external_memory_dma_buf","VK_EXT_external_memory_host","VK_EXT_fragment_shader_interlock","VK_EXT_global_priority","VK_EXT_global_priority_query","VK_EXT_graphics_pipeline_library","VK_EXT_hdr_metadata","VK_EXT_host_image_copy","VK_EXT_host_query_reset","VK_EXT_image_2d_view_of_3d","VK_EXT_image_drm_format_modifier","VK_EXT_image_robustness","VK_EXT_image_sliced_view_of_3d","VK_EXT_image_view_min_lod","VK_EXT_index_type_uint8","VK_EXT_inline_uniform_block","VK_EXT_legacy_vertex_attributes","VK_EXT_line_rasterization","VK_EXT_load_store_op_none","VK_EXT_memory_budget","VK_EXT_memory_priority","VK_EXT_mesh_shader","VK_EXT_multi_draw","VK_EXT_multisampled_render_to_single_sampled","VK_EXT_multisampled_render_to_swapchain","VK_EXT_mutable_descriptor_type","VK_EXT_nested_command_buffer","VK_EXT_non_seamless_cube_map","VK_EXT_pageable_device_local_memory","VK_EXT_pipeline_creation_cache_control","VK_EXT_pipeline_creation_feedback","VK_EXT_pipeline_library_group_handles","VK_EXT_pipeline_protected_access","VK_EXT_pipeline_robustness","VK_EXT_post_depth_coverage","VK_EXT_primitive_restart_index","VK_EXT_primitive_topology_list_restart","VK_EXT_primitives_generated_query","VK_EXT_private_data","VK_EXT_provoking_vertex","VK_EXT_queue_family_foreign","VK_EXT_rasterization_order_attachment_access","VK_EXT_robustness2","VK_EXT_sample_locations","VK_EXT_sampler_filter_minmax","VK_EXT_scalar_block_layout","VK_EXT_separate_stencil_usage","VK_EXT_shader_atomic_float","VK_EXT_shader_atomic_float2","VK_EXT_shader_demote_to_helper_invocation","VK_EXT_shader_image_atomic_int64","VK_EXT_shader_object","VK_EXT_shader_replicated_composites","VK_EXT_shader_stencil_export","VK_EXT_shader_subgroup_ballot","VK_EXT_shader_subgroup_vote","VK_EXT_shader_viewport_index_layer","VK_EXT_subgroup_size_control","VK_EXT_swapchain_maintenance1","VK_EXT_texel_buffer_alignment","VK_EXT_tooling_info","VK_EXT_transform_feedback","VK_EXT_vertex_attribute_divisor","VK_EXT_vertex_input_dynamic_state","VK_EXT_ycbcr_2plane_444_formats","VK_EXT_ycbcr_image_arrays","VK_EXT_zero_initialize_device_memory","VK_GOOGLE_decorate_string","VK_GOOGLE_hlsl_functionality1","VK_GOOGLE_user_type","VK_KHR_16bit_storage","VK_KHR_8bit_storage","VK_KHR_acceleration_structure","VK_KHR_bind_memory2","VK_KHR_buffer_device_address","VK_KHR_compute_shader_derivatives","VK_KHR_cooperative_matrix","VK_KHR_copy_commands2","VK_KHR_copy_memory_indirect","VK_KHR_create_renderpass2","VK_KHR_dedicated_allocation","VK_KHR_deferred_host_operations","VK_KHR_depth_stencil_resolve","VK_KHR_descriptor_update_template","VK_KHR_device_address_commands","VK_KHR_device_group","VK_KHR_draw_indirect_count","VK_KHR_driver_properties","VK_KHR_dynamic_rendering","VK_KHR_dynamic_rendering_local_read","VK_KHR_external_fence","VK_KHR_external_fence_fd","VK_KHR_external_memory","VK_KHR_external_memory_fd","VK_KHR_external_semaphore","VK_KHR_external_semaphore_fd","VK_KHR_format_feature_flags2","VK_KHR_get_memory_requirements2","VK_KHR_global_priority","VK_KHR_image_format_list","VK_KHR_imageless_framebuffer","VK_KHR_incremental_present","VK_KHR_index_type_uint8","VK_KHR_line_rasterization","VK_KHR_load_store_op_none","VK_KHR_maintenance1","VK_KHR_maintenance10","VK_KHR_maintenance11","VK_KHR_maintenance2","VK_KHR_maintenance3","VK_KHR_maintenance4","VK_KHR_maintenance5","VK_KHR_maintenance6","VK_KHR_maintenance7","VK_KHR_maintenance8","VK_KHR_maintenance9","VK_KHR_map_memory2","VK_KHR_multiview","VK_KHR_pipeline_library","VK_KHR_push_descriptor","VK_KHR_ray_query","VK_KHR_ray_tracing_maintenance1","VK_KHR_ray_tracing_pipeline","VK_KHR_ray_tracing_position_fetch","VK_KHR_relaxed_block_layout","VK_KHR_robustness2","VK_KHR_sampler_mirror_clamp_to_edge","VK_KHR_sampler_ycbcr_conversion","VK_KHR_separate_depth_stencil_layouts","VK_KHR_shader_atomic_int64","VK_KHR_shader_clock","VK_KHR_shader_draw_parameters","VK_KHR_shader_expect_assume","VK_KHR_shader_float16_int8","VK_KHR_shader_float_controls","VK_KHR_shader_float_controls2","VK_KHR_shader_integer_dot_product","VK_KHR_shader_maximal_reconvergence","VK_KHR_shader_non_semantic_info","VK_KHR_shader_quad_control","VK_KHR_shader_relaxed_extended_instruction","VK_KHR_shader_subgroup_extended_types","VK_KHR_shader_subgroup_rotate","VK_KHR_shader_terminate_invocation","VK_KHR_shader_untyped_pointers","VK_KHR_spirv_1_4","VK_KHR_storage_buffer_storage_class","VK_KHR_swapchain","VK_KHR_swapchain_maintenance1","VK_KHR_swapchain_mutable_format","VK_KHR_synchronization2","VK_KHR_timeline_semaphore","VK_KHR_unified_image_layouts","VK_KHR_uniform_buffer_standard_layout","VK_KHR_variable_pointers","VK_KHR_vertex_attribute_divisor","VK_KHR_vulkan_memory_model","VK_KHR_workgroup_memory_explicit_layout","VK_KHR_zero_initialize_workgroup_memory","VK_NV_cooperative_matrix2"]},"display":{"width":1920,"height":1200,"pixelRatio":1.0,"refreshRate":60}},"settings":{"warmupFrames":30,"measuredFrames":600,"maxMeasuredSeconds":15.0,"timeStep":0.016666666666666666,"referenceFps":60.0},"tests":[{"id":"benchmark_city","title":"Instanced city","score":406,"fps":24.37,"frames":366,"seconds":15.02,"setupMs":18.7,"complete":false,"frameMs":{"mean":41.038,"p50":40.818,"p95":46.68,"p99":48.698,"max":53.962}},{"id":"benchmark_shadows","title":"Shadows and lights","score":350,"fps":21.01,"frames":316,"seconds":15.042,"setupMs":6.8,"complete":false,"frameMs":{"mean":47.603,"p50":46.865,"p95":54.783,"p99":58.809,"max":62.483}},{"id":"benchmark_pbr","title":"PBR, environment and render to texture","score":431,"fps":25.85,"frames":388,"seconds":15.009,"setupMs":14.4,"complete":false,"frameMs":{"mean":38.684,"p50":38.088,"p95":45.732,"p99":50.728,"max":57.428}},{"id":"benchmark_particles","title":"Particles and dynamic lines","score":289,"fps":17.33,"frames":260,"seconds":15.004,"setupMs":23.0,"complete":false,"frameMs":{"mean":57.708,"p50":54.843,"p95":68.879,"p99":70.869,"max":73.191}},{"id":"benchmark_scene_graph","title":"Scene graph, animation and raycasting","score":224,"fps":13.45,"frames":202,"seconds":15.023,"setupMs":18.5,"complete":false,"frameMs":{"mean":74.373,"p50":73.68,"p95":84.247,"p99":92.483,"max":94.358}}]}</script>
+<main>
+  <h1>Threekt benchmark</h1>
+  <div class="muted" id="date"></div>
+
+  <section class="panel">
+    <div class="score"><strong id="score">–</strong><span class="muted">points · geometric mean of the five scenes</span></div>
+    <p class="muted" style="margin:8px 0 0">A scene drawn at 60 frames per second scores 1000 points.</p>
+  </section>
+
+  <section class="panel table-wrap">
+    <table>
+      <thead><tr>
+        <th>Scene</th><th>Points</th><th>FPS</th><th>Mean ms</th><th class="optional">p95 ms</th><th class="optional">p99 ms</th><th class="optional">Setup ms</th>
+      </tr></thead>
+      <tbody id="tests"></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>System</h2>
+    <dl id="platform"></dl>
+  </section>
+
+  <section class="panel">
+    <h2>GPU</h2>
+    <dl id="gpu"></dl>
+    <h3>Limits</h3>
+    <dl id="limits"></dl>
+    <details id="extensions-panel">
+      <summary id="extensions-title">Extensions</summary>
+      <ul id="extensions"></ul>
+    </details>
+  </section>
+
+
+  <section class="panel">
+    <div class="actions">
+      <button class="primary" id="send">Send result</button>
+      <button id="copy">Copy JSON</button>
+      <button id="download">Download JSON</button>
+    </div>
+    <p id="status" class="muted" role="status"></p>
+  </section>
+</main>
+<script>
+  // Endpoint that collects results. Empty while there is none: the send button then explains it and stays inert.
+  const SUBMIT_URL = '';
+
+  const result = JSON.parse(document.getElementById('benchmark-result').textContent);
+  const json = JSON.stringify(result, null, 2);
+  const status = document.getElementById('status');
+  const setStatus = (text, warn) => { status.textContent = text; status.className = warn ? 'warn' : 'muted'; };
+  const number = (value, digits) => Number(value).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+  document.getElementById('score').textContent = number(result.score, 0);
+  document.getElementById('date').textContent = new Date(result.date).toLocaleString();
+
+  const p = result.platform;
+  const gpu = p.gpu || { device: p.device, limits: {}, extensions: [] };
+  const known = (value) => value !== null && value !== undefined && value !== '';
+  const megabytes = (value) => value >= 1024 ? number(value / 1024, 1) + ' GiB' : number(value, 0) + ' MiB';
+  const cpu = p.cpu || { cores: p.cpuCores };
+  const memory = p.memory || {};
+  const fill = (id, rows) => {
+    const list = document.getElementById(id);
+    for (const [name, value] of rows) {
+      if (!known(value)) continue;
+      const dt = document.createElement('dt'); dt.textContent = name;
+      const dd = document.createElement('dd'); dd.textContent = value;
+      list.append(dt, dd);
+    }
+  };
+
+  fill('platform', [
+    ['Platform', p.platform === 'jvm' ? 'JVM' : 'Web'], ['Renderer', p.renderer], ['Mode', p.mode],
+    ['Resolution', p.width + ' × ' + p.height],
+    ['Operating system', p.os],
+    ['CPU', known(cpu.model) ? cpu.model : (p.platform === 'web' ? 'Not exposed by the browser' : null)],
+    ['CPU threads', cpu.cores], ['Architecture', cpu.arch],
+    ['Memory', known(memory.systemMB) ? (memory.approximate ? '≈ ' : '') + megabytes(memory.systemMB) : null],
+    [p.platform === 'jvm' ? 'JVM heap limit' : 'JS heap limit', known(memory.heapMB) ? megabytes(memory.heapMB) : null],
+    ['Display', p.display ? p.display.width + ' × ' + p.display.height + ' · ' + number(p.display.pixelRatio, 2) + '×' +
+      (known(p.display.refreshRate) ? ' · ' + p.display.refreshRate + ' Hz' : '') : null],
+    ['Runtime', p.runtime],
+  ]);
+
+  const types = { discrete: 'Discrete', integrated: 'Integrated', virtual: 'Virtual', cpu: 'Software (CPU)' };
+  fill('gpu', [
+    ['Device', gpu.device], ['Vendor', gpu.vendor], ['Type', types[gpu.type] || gpu.type],
+    ['Architecture', gpu.architecture],
+    ['Video memory', known(gpu.memoryMB) ? megabytes(gpu.memoryMB) + (gpu.memorySource ? ' (' + gpu.memorySource + ')' : '')
+      : (p.platform === 'web' ? 'Not exposed by the browser' : 'Not reported by the driver')],
+    ['API', gpu.api], ['Shading language', gpu.shadingLanguage], ['Driver', gpu.driver],
+  ]);
+
+  const l = gpu.limits || {};
+  const size = (value) => known(value) ? number(value, 0) + ' px' : null;
+  fill('limits', [
+    ['Texture size', size(l.maxTextureSize)], ['Cube map size', size(l.maxCubeMapSize)],
+    ['3D texture size', size(l.max3DTextureSize)], ['Array layers', known(l.maxArrayLayers) ? number(l.maxArrayLayers, 0) : null],
+    ['Render buffer size', size(l.maxRenderbufferSize)],
+    ['Viewport', l.maxViewport ? l.maxViewport.map(value => number(value, 0)).join(' × ') : null],
+    ['MSAA samples', l.maxSamples], ['Anisotropy', known(l.maxAnisotropy) ? number(l.maxAnisotropy, 0) + '×' : null],
+    ['Texture units per shader', known(l.maxTextureUnits) ? number(l.maxTextureUnits, 0) : null],
+    ['Vertex attributes', l.maxVertexAttributes],
+    ['Uniform block size', known(l.maxUniformBlockSize) ? number(l.maxUniformBlockSize / 1024, 0) + ' KiB' : null],
+    ['Draw buffers', l.maxDrawBuffers],
+  ]);
+
+  const extensions = gpu.extensions || [];
+  if (extensions.length) {
+    document.getElementById('extensions-title').textContent = 'Extensions (' + extensions.length + ')';
+    const list = document.getElementById('extensions');
+    for (const name of extensions) {
+      const item = document.createElement('li'); item.textContent = name; list.append(item);
+    }
+  } else {
+    document.getElementById('extensions-panel').remove();
+  }
+
+  const best = Math.max(1, ...result.tests.map(test => test.score));
+  const body = document.getElementById('tests');
+  for (const test of result.tests) {
+    const row = document.createElement('tr');
+    const name = document.createElement('td');
+    name.textContent = test.title + (test.complete ? '' : ' *');
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.width = (100 * test.score / best) + '%';
+    name.append(bar);
+    row.append(name);
+    const cells = [[number(test.score, 0)], [number(test.fps, 1)], [number(test.frameMs.mean, 2)],
+      [number(test.frameMs.p95, 2), 'optional'], [number(test.frameMs.p99, 2), 'optional'], [number(test.setupMs, 0), 'optional']];
+    for (const [text, className] of cells) {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      if (className) cell.className = className;
+      row.append(cell);
+    }
+    body.append(row);
+  }
+  if (result.tests.some(test => !test.complete)) {
+    const note = document.createElement('p');
+    note.className = 'muted';
+    note.textContent = '* Stopped after ' + result.settings.maxMeasuredSeconds + ' s, before ' + result.settings.measuredFrames + ' frames.';
+    body.closest('section').append(note);
+  }
+
+  document.getElementById('send').addEventListener('click', async (event) => {
+    if (!SUBMIT_URL) {
+      setStatus('Sending is not set up yet. Copy or download the JSON and share it instead.', true);
+      return;
+    }
+    event.target.disabled = true;
+    setStatus('Sending…');
+    try {
+      const response = await fetch(SUBMIT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      setStatus('Result sent. Thank you!');
+    } catch (error) {
+      event.target.disabled = false;
+      setStatus('Could not send the result: ' + error.message, true);
+    }
+  });
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(json);
+      setStatus('JSON copied to the clipboard.');
+    } catch {
+      setStatus('The browser did not allow copying. Use Download JSON instead.', true);
+    }
+  });
+
+  document.getElementById('download').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    link.download = 'threekt-benchmark-' + result.platform.platform + '-' + result.date.replace(/[:.]/g, '-') + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+</script>
+</body>
+</html>

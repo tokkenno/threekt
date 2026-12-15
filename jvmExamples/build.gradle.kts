@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":engine:controls"))
     implementation(project(":engine:geometry"))
     implementation(project(":engine:helpers"))
+    implementation(project(":engine:animation"))
     implementation(project(":engine:loaders:wavefront"))
     implementation(libs.lwjgl)
     implementation(libs.lwjgl.egl)
@@ -50,5 +51,9 @@ tasks.processResources {
     }
     from(rootProject.layout.projectDirectory.file("webExamples/src/examples/assets/square-outline-textured.png")) {
         into("textures")
+    }
+    // The benchmark report is one page for both apps: the JVM fills it with its result as the web app does.
+    from(rootProject.layout.projectDirectory.file("webExamples/src/benchmark/report.html")) {
+        into("benchmark")
     }
 }

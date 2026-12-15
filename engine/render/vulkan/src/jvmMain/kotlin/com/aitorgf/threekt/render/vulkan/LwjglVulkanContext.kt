@@ -34,12 +34,14 @@ import kotlin.math.pow
  * ```
  *
  * [present] then copies the color image to the next swapchain image, scaling it when the window size differs,
- * and presents it with vertical synchronization. The swapchain follows the size of the window surface, or the
+ * and presents it with vertical synchronization, or without it when [vsync] is false and the surface supports
+ * the mailbox or immediate present mode, as benchmarks need. The swapchain follows the size of the window surface, or the
  * size of the color image where the window system leaves it to the application.
  *
  * The device is chosen among those that support Vulkan 1.3 with dynamic rendering, preferring discrete GPUs.
- * Set the system property `threekt.vulkan.device` to part of a device name to choose another one, for example
- * `llvmpipe` for Mesa's software renderer. With [validation], or the system property
+ * Pass the index of a device in [LwjglVulkanDevices.list] as [deviceIndex] to use that one, or set the system property
+ * `threekt.vulkan.device` to part of a device name to prefer it, for example `llvmpipe` for Mesa's software
+ * renderer. With [validation], or the system property
  * `threekt.vulkan.validation=true`, the Khronos validation layer is enabled when it is installed and its
  * messages are logged. Each buffer and image has its own memory allocation, and textures are uploaded and cube
  * targets drawn synchronously. All methods must be called from the thread that created the context.
@@ -50,12 +52,15 @@ class LwjglVulkanContext(
     instanceExtensions: List<String> = emptyList(),
     createSurface: ((VkInstance) -> Long)? = null,
     validation: Boolean = System.getProperty("threekt.vulkan.validation") == "true",
+    private val vsync: Boolean = true,
+    private val deviceIndex: Int? = null,
 ) : VulkanContext, AutoCloseable {
     private val instance: VkInstance
     private var debugMessenger = VK_NULL_HANDLE
     private var debugCallback: VkDebugUtilsMessengerCallbackEXT? = null
     private val surface: Long
-    private val physicalDevice: VkPhysicalDevice
+    /** The physical device the context renders with, for querying its properties, limits and memory heaps. */
+    val physicalDevice: VkPhysicalDevice
     private val device: VkDevice
     private val queue: VkQueue
     private val queueFamily: Int
@@ -254,15 +259,10 @@ class LwjglVulkanContext(
             val properties = VkPhysicalDeviceProperties.malloc(frame)
             vkGetPhysicalDeviceProperties(candidate, properties)
             val name = properties.deviceNameString()
-            val features13 = VkPhysicalDeviceVulkan13Features.calloc(frame).`sType$Default`()
-            val features = VkPhysicalDeviceFeatures2.calloc(frame).`sType$Default`().pNext(features13.address())
-            if (properties.apiVersion() < VK_API_VERSION_1_3) {
-                rejected += "$name (Vulkan ${VK_API_VERSION_MAJOR(properties.apiVersion())}.${VK_API_VERSION_MINOR(properties.apiVersion())})"
-                return@use
-            }
-            VK11.vkGetPhysicalDeviceFeatures2(candidate, features)
-            if (!features13.dynamicRendering() || !features13.synchronization2()) {
-                rejected += "$name (no dynamic rendering)"
+            if (deviceIndex != null && i != deviceIndex) return@use
+            val reason = unsupportedReason(frame, candidate, properties)
+            if (reason != null) {
+                rejected += "$name ($reason)"
                 return@use
             }
             if (surface != VK_NULL_HANDLE && !hasDeviceExtension(candidate, VK_KHR_SWAPCHAIN_EXTENSION_NAME)) {
@@ -284,8 +284,12 @@ class LwjglVulkanContext(
             if (preferred != null && name.lowercase().contains(preferred)) score += 100
             if (best == null || score > best.third) best = Triple(candidate, family, score)
         }
+        require(deviceIndex == null || deviceIndex in 0 until pointers.capacity()) {
+            "There is no Vulkan device $deviceIndex; the driver lists ${pointers.capacity()}."
+        }
         val chosen = best ?: throw IllegalStateException(
-            "No Vulkan 1.3 device with dynamic rendering is available. Rejected: ${rejected.ifEmpty { listOf("none found") }}.",
+            if (deviceIndex != null) "The Vulkan device $deviceIndex cannot be used: ${rejected.joinToString()}."
+            else "No Vulkan 1.3 device with dynamic rendering is available. Rejected: ${rejected.ifEmpty { listOf("none found") }}.",
         )
         return chosen.first to chosen.second
     }
@@ -1507,7 +1511,7 @@ class LwjglVulkanContext(
                 .minImageCount(imageCount).imageFormat(format.format()).imageColorSpace(format.colorSpace())
                 .imageArrayLayers(1).imageUsage(VK_IMAGE_USAGE_TRANSFER_DST_BIT or VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)
                 .imageSharingMode(VK_SHARING_MODE_EXCLUSIVE).preTransform(capabilities.currentTransform())
-                .compositeAlpha(alpha).presentMode(VK_PRESENT_MODE_FIFO_KHR).clipped(true).oldSwapchain(old)
+                .compositeAlpha(alpha).presentMode(presentMode(stack)).clipped(true).oldSwapchain(old)
             info.imageExtent().set(extentWidth, extentHeight)
             val pointer = stack.mallocLong(1)
             check(vkCreateSwapchainKHR(device, info, null, pointer), "vkCreateSwapchainKHR")
@@ -1525,6 +1529,17 @@ class LwjglVulkanContext(
             width = extentWidth
             height = extentHeight
             outdated = false
+        }
+
+        /** FIFO with [vsync]; otherwise mailbox or immediate when the surface supports them. FIFO is always available. */
+        private fun presentMode(stack: MemoryStack): Int {
+            if (vsync) return VK_PRESENT_MODE_FIFO_KHR
+            val count = stack.mallocInt(1)
+            check(vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, count, null), "vkGetPhysicalDeviceSurfacePresentModesKHR")
+            val modes = stack.mallocInt(count[0])
+            check(vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, count, modes), "vkGetPhysicalDeviceSurfacePresentModesKHR")
+            val supported = List(count[0]) { modes[it] }
+            return listOf(VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR).firstOrNull { it in supported } ?: VK_PRESENT_MODE_FIFO_KHR
         }
 
         fun destroy() {

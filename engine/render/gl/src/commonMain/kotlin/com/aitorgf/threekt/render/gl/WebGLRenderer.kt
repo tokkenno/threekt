@@ -90,9 +90,9 @@ class WebGLRenderer(context: GLContext) : Renderer {
     private val shadowViewWorld = Matrix4()
     private var shadowPass = false
 
-    private val programs = mutableMapOf<Pair<String, String>, WebGLProgram>()
-    private val programUsers = mutableMapOf<Pair<String, String>, Int>()
-    private val materialPrograms = mutableMapOf<Material, MutableSet<Pair<String, String>>>()
+    private val programs = mutableMapOf<ProgramKey, WebGLProgram>()
+    private val programUsers = mutableMapOf<ProgramKey, Int>()
+    private val materialPrograms = mutableMapOf<Material, MutableSet<ProgramKey>>()
     private val materialListeners = mutableMapOf<Material, (DispatchedEvent) -> Unit>()
 
     /** Number of cached linked shader programs. */
@@ -968,7 +968,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 add("#define ENVMAP_REFRACTION")
             }
         }
-        var (vertexGlsl, fragmentGlsl) = when (material) {
+        val source = when (material) {
             is MeshBasicMaterial -> {
                 val maps = surfaceDefines(material)
                 val vertex = if (maps.isEmpty() && envDefines.isEmpty()) ShaderLib.basicVertex else ShaderLib.phongVertex
@@ -1077,22 +1077,20 @@ class WebGLRenderer(context: GLContext) : Renderer {
                 surfaceDefines(material) +
                     if (material.sizeAttenuation) listOf("#define USE_SIZEATTENUATION") else emptyList(),
             )
-            is RawShaderMaterial -> {
-                val versionString = material.glslVersion?.let { "#version ${it.version}\n" } ?: ""
-                (versionString + material.vertexShader) to (versionString + material.fragmentShader)
-            }
+            is RawShaderMaterial -> ProgramKey(
+                material.glslVersion?.let { "#version ${it.version}\n" } ?: "", material.vertexShader, material.fragmentShader,
+            )
             is ShaderMaterial -> WebGLProgram.shaderMaterialSource(
                 material, instancing, instancingColor, toneMappingFunction(material),
                 material.clipCullDistance && capabilities.clipCullDistance,
-            )
+            ).let { (vertex, fragment) -> ProgramKey("", vertex, fragment) }
             else -> throw IllegalArgumentException("WebGLRenderer cannot draw ${material::class.simpleName}.")
         }
-        if (batching && capabilities.multiDraw && "#define USE_BATCHING\n" in vertexGlsl) {
+        val key = if (batching && capabilities.multiDraw && ("#define USE_BATCHING\n" in source.prefix || "#define USE_BATCHING\n" in source.vertex)) {
             // gl_DrawID comes from the extension, which only the vertex shader enables, as Three.js does.
-            vertexGlsl = vertexGlsl.replaceFirst("#version 300 es\n", "#version 300 es\n#extension GL_ANGLE_multi_draw : require\n")
-        }
-        val key = vertexGlsl to fragmentGlsl
-        val program = programs.getOrPut(key) { WebGLProgram(gl, vertexGlsl, fragmentGlsl) }
+            ProgramKey(source.prefix, source.vertex, source.fragment, multiDraw = true)
+        } else source
+        val program = programs.getOrPut(key) { WebGLProgram(gl, key.vertexSource(), key.fragmentSource()) }
         val materialKeys = materialPrograms.getOrPut(material) {
             val listener: (DispatchedEvent) -> Unit = { releaseMaterial(material) }
             materialListeners[material] = listener
@@ -1126,7 +1124,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
     private fun builtInSource(
         vertexShader: String, fragmentShader: String, material: Material, map: Texture?, geometry: BufferGeometry,
         morphTargetsCount: Int, fog: SceneFog?, extraDefines: List<String> = emptyList(),
-    ): Pair<String, String> {
+    ): ProgramKey {
         val defines = buildList {
             addAll(extraDefines)
             if (linearOutput) add("#define LINEAR_OUTPUT")
@@ -1160,7 +1158,7 @@ class WebGLRenderer(context: GLContext) : Renderer {
             }
         }
         val prefix = (listOf("#version 300 es") + defines).joinToString("\n", postfix = "\n")
-        return (prefix + vertexShader) to (prefix + fragmentShader)
+        return ProgramKey(prefix, vertexShader, fragmentShader)
     }
 
     /**
@@ -1755,4 +1753,27 @@ class WebGLRenderer(context: GLContext) : Renderer {
         vsm.dispose()
         renderTargets.dispose()
     }
+}
+
+/**
+ * Identifies a shader program by the [prefix] of version and defines that precedes the [vertex] and [fragment]
+ * shaders, without building or hashing the full source on every draw. Built-in programs share their shader
+ * templates, which are constant strings, so only the short prefix and the template lengths are hashed and equal
+ * templates compare by reference first; Kotlin/JS computes string hashes anew on every call, which made hashing
+ * whole sources the main cost of a draw call there. With [multiDraw], the vertex shader enables
+ * `GL_ANGLE_multi_draw` for `gl_DrawID`.
+ */
+private class ProgramKey(val prefix: String, val vertex: String, val fragment: String, val multiDraw: Boolean = false) {
+    private val hash = ((prefix.hashCode() * 31 + vertex.length) * 31 + fragment.length) * 2 + if (multiDraw) 1 else 0
+
+    fun vertexSource(): String = if (multiDraw) {
+        (prefix + vertex).replaceFirst("#version 300 es\n", "#version 300 es\n#extension GL_ANGLE_multi_draw : require\n")
+    } else prefix + vertex
+
+    fun fragmentSource(): String = prefix + fragment
+
+    override fun hashCode() = hash
+
+    override fun equals(other: Any?) = this === other || other is ProgramKey && hash == other.hash &&
+        multiDraw == other.multiDraw && prefix == other.prefix && vertex == other.vertex && fragment == other.fragment
 }

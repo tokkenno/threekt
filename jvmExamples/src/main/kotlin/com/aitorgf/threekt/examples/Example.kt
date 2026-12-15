@@ -11,6 +11,9 @@ interface Example {
     /** Draws a frame. [seconds] is the time since the example started. */
     fun render(seconds: Double)
 
+    /** True once the example has nothing more to show, such as a benchmark that has finished; the window then closes. */
+    val finished: Boolean get() = false
+
     /** Releases the example's GPU resources. */
     fun dispose()
 }

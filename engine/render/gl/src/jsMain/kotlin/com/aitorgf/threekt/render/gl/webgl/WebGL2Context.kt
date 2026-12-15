@@ -7,9 +7,18 @@ package com.aitorgf.threekt.render.gl.webgl
  * to true to request a drawing buffer with a stencil buffer of at least 8 bits, as the Three.js
  * `WebGLRenderer` `stencil` parameter, which defaults to false. Materials with
  * [com.aitorgf.threekt.materials.Material.stencilWrite] need it.
+ *
+ * [powerPreference] asks the browser for a GPU on machines with several: `"high-performance"`, the default,
+ * prefers the dedicated one, `"low-power"` the integrated one, and `"default"` lets the browser choose. It is a
+ * hint: the browser and the operating system may ignore it, and a page cannot list or name GPUs.
  */
 @JsExport
-class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil: Boolean = false) : GLContext {
+class WebGL2Context(
+    private val canvas: dynamic,
+    alpha: Boolean = true,
+    stencil: Boolean = false,
+    powerPreference: String = "high-performance",
+) : GLContext {
     /** The underlying `WebGL2RenderingContext`. */
     val gl: dynamic
 
@@ -17,6 +26,7 @@ class WebGL2Context(private val canvas: dynamic, alpha: Boolean = true, stencil:
         val attributes: dynamic = js("({})")
         attributes.alpha = alpha
         attributes.stencil = stencil
+        attributes.powerPreference = powerPreference
         gl = canvas.getContext("webgl2", attributes) ?: error("WebGL2 is unavailable.")
     }
 

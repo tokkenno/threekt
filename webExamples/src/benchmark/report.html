@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threekt benchmark report</title>
+<!--
+  Benchmark report shared by the web and JVM examples. Both replace the placeholder in #benchmark-result with the
+  JSON result (see BenchmarkResult.toJson in jvmExamples and toJson in webExamples/src/benchmark/result.ts).
+  Set SUBMIT_URL to the endpoint that collects results to enable the send button: it POSTs the JSON there.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1c2026; --muted: #5d6673; --line: #dfe3e8;
+    --accent: #2f6fde; --accent-text: #ffffff; --bar: #2f6fde; --warn: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111418; --panel: #1a1e24; --text: #e6e9ee; --muted: #9aa3ae; --line: #2c323b;
+      --accent: #6e9ff5; --accent-text: #0d1117; --bar: #6e9ff5; --warn: #f2948c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  h3 { font-size: 0.9rem; margin: 16px 0 8px; color: var(--muted); font-weight: 500; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); }
+  #extensions { columns: 2 260px; margin: 8px 0 0; padding-left: 18px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  .muted { color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; }
+  .score { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .score strong { font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+  .bar { height: 6px; border-radius: 3px; background: var(--bar); margin-top: 6px; min-width: 2px; }
+  .table-wrap { overflow-x: auto; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  #status { margin: 8px 0 0; min-height: 1.5em; }
+  .warn { color: var(--warn); }
+  @media (max-width: 560px) { .optional { display: none; } }
+</style>
+</head>
+<body>
+<script id="benchmark-result" type="application/json">__BENCHMARK_RESULT__</script>
+<main>
+  <h1>Threekt benchmark</h1>
+  <div class="muted" id="date"></div>
+
+  <section class="panel">
+    <div class="score"><strong id="score">–</strong><span class="muted">points · geometric mean of the five scenes</span></div>
+    <p class="muted" style="margin:8px 0 0">A scene drawn at 60 frames per second scores 1000 points.</p>
+  </section>
+
+  <section class="panel table-wrap">
+    <table>
+      <thead><tr>
+        <th>Scene</th><th>Points</th><th>FPS</th><th>Mean ms</th><th class="optional">p95 ms</th><th class="optional">p99 ms</th><th class="optional">Setup ms</th>
+      </tr></thead>
+      <tbody id="tests"></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>System</h2>
+    <dl id="platform"></dl>
+  </section>
+
+  <section class="panel">
+    <h2>GPU</h2>
+    <dl id="gpu"></dl>
+    <h3>Limits</h3>
+    <dl id="limits"></dl>
+    <details id="extensions-panel">
+      <summary id="extensions-title">Extensions</summary>
+      <ul id="extensions"></ul>
+    </details>
+  </section>
+
+
+  <section class="panel">
+    <div class="actions">
+      <button class="primary" id="send">Send result</button>
+      <button id="copy">Copy JSON</button>
+      <button id="download">Download JSON</button>
+    </div>
+    <p id="status" class="muted" role="status"></p>
+  </section>
+</main>
+<script>
+  // Endpoint that collects results. Empty while there is none: the send button then explains it and stays inert.
+  const SUBMIT_URL = '';
+
+  const result = JSON.parse(document.getElementById('benchmark-result').textContent);
+  const json = JSON.stringify(result, null, 2);
+  const status = document.getElementById('status');
+  const setStatus = (text, warn) => { status.textContent = text; status.className = warn ? 'warn' : 'muted'; };
+  const number = (value, digits) => Number(value).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+  document.getElementById('score').textContent = number(result.score, 0);
+  document.getElementById('date').textContent = new Date(result.date).toLocaleString();
+
+  const p = result.platform;
+  const gpu = p.gpu || { device: p.device, limits: {}, extensions: [] };
+  const known = (value) => value !== null && value !== undefined && value !== '';
+  const megabytes = (value) => value >= 1024 ? number(value / 1024, 1) + ' GiB' : number(value, 0) + ' MiB';
+  const cpu = p.cpu || { cores: p.cpuCores };
+  const memory = p.memory || {};
+  const fill = (id, rows) => {
+    const list = document.getElementById(id);
+    for (const [name, value] of rows) {
+      if (!known(value)) continue;
+      const dt = document.createElement('dt'); dt.textContent = name;
+      const dd = document.createElement('dd'); dd.textContent = value;
+      list.append(dt, dd);
+    }
+  };
+
+  fill('platform', [
+    ['Platform', p.platform === 'jvm' ? 'JVM' : 'Web'], ['Renderer', p.renderer], ['Mode', p.mode],
+    ['Resolution', p.width + ' × ' + p.height],
+    ['Operating system', p.os],
+    ['CPU', known(cpu.model) ? cpu.model : (p.platform === 'web' ? 'Not exposed by the browser' : null)],
+    ['CPU threads', cpu.cores], ['Architecture', cpu.arch],
+    ['Memory', known(memory.systemMB) ? (memory.approximate ? '≈ ' : '') + megabytes(memory.systemMB) : null],
+    [p.platform === 'jvm' ? 'JVM heap limit' : 'JS heap limit', known(memory.heapMB) ? megabytes(memory.heapMB) : null],
+    ['Display', p.display ? p.display.width + ' × ' + p.display.height + ' · ' + number(p.display.pixelRatio, 2) + '×' +
+      (known(p.display.refreshRate) ? ' · ' + p.display.refreshRate + ' Hz' : '') : null],
+    ['Runtime', p.runtime],
+  ]);
+
+  const types = { discrete: 'Discrete', integrated: 'Integrated', virtual: 'Virtual', cpu: 'Software (CPU)' };
+  fill('gpu', [
+    ['Device', gpu.device], ['Vendor', gpu.vendor], ['Type', types[gpu.type] || gpu.type],
+    ['Architecture', gpu.architecture],
+    ['Video memory', known(gpu.memoryMB) ? megabytes(gpu.memoryMB) + (gpu.memorySource ? ' (' + gpu.memorySource + ')' : '')
+      : (p.platform === 'web' ? 'Not exposed by the browser' : 'Not reported by the driver')],
+    ['API', gpu.api], ['Shading language', gpu.shadingLanguage], ['Driver', gpu.driver],
+    ['Power preference', gpu.powerPreference],
+  ]);
+
+  const l = gpu.limits || {};
+  const size = (value) => known(value) ? number(value, 0) + ' px' : null;
+  fill('limits', [
+    ['Texture size', size(l.maxTextureSize)], ['Cube map size', size(l.maxCubeMapSize)],
+    ['3D texture size', size(l.max3DTextureSize)], ['Array layers', known(l.maxArrayLayers) ? number(l.maxArrayLayers, 0) : null],
+    ['Render buffer size', size(l.maxRenderbufferSize)],
+    ['Viewport', l.maxViewport ? l.maxViewport.map(value => number(value, 0)).join(' × ') : null],
+    ['MSAA samples', l.maxSamples], ['Anisotropy', known(l.maxAnisotropy) ? number(l.maxAnisotropy, 0) + '×' : null],
+    ['Texture units per shader', known(l.maxTextureUnits) ? number(l.maxTextureUnits, 0) : null],
+    ['Vertex attributes', l.maxVertexAttributes],
+    ['Uniform block size', known(l.maxUniformBlockSize) ? number(l.maxUniformBlockSize / 1024, 0) + ' KiB' : null],
+    ['Draw buffers', l.maxDrawBuffers],
+  ]);
+
+  const extensions = gpu.extensions || [];
+  if (extensions.length) {
+    document.getElementById('extensions-title').textContent = 'Extensions (' + extensions.length + ')';
+    const list = document.getElementById('extensions');
+    for (const name of extensions) {
+      const item = document.createElement('li'); item.textContent = name; list.append(item);
+    }
+  } else {
+    document.getElementById('extensions-panel').remove();
+  }
+
+  const best = Math.max(1, ...result.tests.map(test => test.score));
+  const body = document.getElementById('tests');
+  for (const test of result.tests) {
+    const row = document.createElement('tr');
+    const name = document.createElement('td');
+    name.textContent = test.title + (test.complete ? '' : ' *');
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.width = (100 * test.score / best) + '%';
+    name.append(bar);
+    row.append(name);
+    const cells = [[number(test.score, 0)], [number(test.fps, 1)], [number(test.frameMs.mean, 2)],
+      [number(test.frameMs.p95, 2), 'optional'], [number(test.frameMs.p99, 2), 'optional'], [number(test.setupMs, 0), 'optional']];
+    for (const [text, className] of cells) {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      if (className) cell.className = className;
+      row.append(cell);
+    }
+    body.append(row);
+  }
+  if (result.tests.some(test => !test.complete)) {
+    const note = document.createElement('p');
+    note.className = 'muted';
+    note.textContent = '* Stopped after ' + result.settings.maxMeasuredSeconds + ' s, before ' + result.settings.measuredFrames + ' frames.';
+    body.closest('section').append(note);
+  }
+
+  document.getElementById('send').addEventListener('click', async (event) => {
+    if (!SUBMIT_URL) {
+      setStatus('Sending is not set up yet. Copy or download the JSON and share it instead.', true);
+      return;
+    }
+    event.target.disabled = true;
+    setStatus('Sending…');
+    try {
+      const response = await fetch(SUBMIT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      setStatus('Result sent. Thank you!');
+    } catch (error) {
+      event.target.disabled = false;
+      setStatus('Could not send the result: ' + error.message, true);
+    }
+  });
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(json);
+      setStatus('JSON copied to the clipboard.');
+    } catch {
+      setStatus('The browser did not allow copying. Use Download JSON instead.', true);
+    }
+  });
+
+  document.getElementById('download').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    link.download = 'threekt-benchmark-' + result.platform.platform + '-' + result.date.replace(/[:.]/g, '-') + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+</script>
+</body>
+</html>
