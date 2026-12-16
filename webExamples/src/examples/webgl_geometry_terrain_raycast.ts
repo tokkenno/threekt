@@ -1,7 +1,8 @@
 import { Color, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene } from 'threekt';
 import { Vector2, Vector3 } from 'threekt/math';
 import { CylinderGeometry } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { createTerrain } from './createTerrain';
 import { fitPerspective } from './fitPerspective';

@@ -19,13 +19,16 @@ dokka {
 dependencies {
     dokka(project(":engine:math"))
     dokka(project(":engine:core"))
+    dokka(project(":engine:input"))
     dokka(project(":engine:controls"))
     dokka(project(":engine:exporters"))
     dokka(project(":engine:geometry"))
+    dokka(project(":engine:modifiers"))
     dokka(project(":engine:helpers"))
     dokka(project(":engine:loaders:gltf"))
     dokka(project(":engine:loaders:wavefront"))
     dokka(project(":engine:loaders:3mf"))
+    dokka(project(":engine:loaders:3ds"))
     dokka(project(":engine:loaders:ply"))
     dokka(project(":engine:loaders:stl"))
     dokka(project(":engine:loaders:pointcloud"))
@@ -41,4 +44,5 @@ dependencies {
     dokka(project(":engine:serializers:json"))
     dokka(project(":engine:serializers:cbor"))
     dokka(project(":engine:render:gl"))
+    dokka(project(":engine:render:vulkan"))
 }

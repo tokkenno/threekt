@@ -16,7 +16,8 @@ import {
   Scene,
   type Texture,
 } from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {BoxGeometry, DecalGeometry} from 'threekt/geometry';
 import {Euler, Matrix3, Vector2, Vector3} from 'threekt/math';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';

@@ -1,6 +1,7 @@
 import { Color, HemisphereLight, InstancedMesh, MeshPhongMaterial, PerspectiveCamera, Raycaster, Scene } from 'threekt';
 import { Matrix4, Vector3 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { IcosahedronGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { addSliders } from './addSliders';

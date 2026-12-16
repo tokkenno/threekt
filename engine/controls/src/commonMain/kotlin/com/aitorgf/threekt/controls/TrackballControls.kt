@@ -3,6 +3,10 @@ package com.aitorgf.threekt.controls
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
+import com.aitorgf.threekt.input.InputSurface
+import com.aitorgf.threekt.input.PointerInput
+import com.aitorgf.threekt.input.PointerType
+import com.aitorgf.threekt.input.WheelInput
 import com.aitorgf.threekt.math.Quaternion
 import com.aitorgf.threekt.math.Vector2
 import com.aitorgf.threekt.math.Vector3

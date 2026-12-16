@@ -1,5 +1,6 @@
 import {Color, Mesh, OrthographicCamera, PerspectiveCamera, Scene, Side} from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import {OBJLoader} from 'threekt/loaders-wavefront';
 import objectUrl from './assets/ninja/ninjaHead_Low.obj?url';

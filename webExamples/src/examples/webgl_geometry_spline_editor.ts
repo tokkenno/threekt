@@ -4,7 +4,8 @@ import {
 } from 'threekt';
 import { Vector3 } from 'threekt/math';
 import { BoxGeometry } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { GridHelper } from 'threekt/helpers';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { dragMeshes } from './dragMeshes';

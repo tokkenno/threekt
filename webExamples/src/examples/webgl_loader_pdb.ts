@@ -1,7 +1,8 @@
 import {BoxGeometry, IcosahedronGeometry} from 'threekt/geometry';
 import {Color, CoreVector3, DirectionalLight, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene} from 'threekt';
 import {Vector3} from 'threekt/math';
-import {DomInputSurface, TrackballControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {TrackballControls} from 'threekt/controls';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import {PDBLoader} from 'threekt/loaders-pdb';
 import {addSelect, examplePanel} from './exampleControls';

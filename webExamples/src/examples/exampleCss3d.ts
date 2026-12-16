@@ -1,4 +1,5 @@
-import { DomInputSurface, TrackballControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { TrackballControls } from 'threekt/controls';
 import { Object3D, PerspectiveCamera, type Camera } from 'threekt';
 import { Matrix4, Quaternion, Vector3 } from 'threekt/math';
 

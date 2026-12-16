@@ -1,4 +1,5 @@
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {PerspectiveCamera, Points, PointsMaterial, Scene} from 'threekt';
 import {Euler, Vector3} from 'threekt/math';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';

@@ -2,7 +2,8 @@ import {
     BufferGeometry, Color, Float32BufferAttribute, Lut, Mesh, MeshLambertMaterial, PerspectiveCamera, PointLight,
     Scene, Side,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import pressureUrl from './assets/pressure.json?url';
 import { addSelect, examplePanel } from './exampleControls';

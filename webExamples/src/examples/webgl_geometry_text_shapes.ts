@@ -10,7 +10,8 @@ import {
   Scene,
   Side,
 } from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {type Path, ShapeGeometry} from 'threekt/geometry';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import {FontLoader} from 'threekt/loaders-fonts';

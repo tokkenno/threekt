@@ -30,6 +30,7 @@ dependencyResolutionManagement {
 
 include(":engine:math")
 include(":engine:core")
+include(":engine:input")
 include(":engine:controls")
 include(":engine:exporters")
 include(":engine:geometry")

@@ -16,7 +16,8 @@ import {
   PerspectiveCamera,
   Scene,
 } from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {GridHelper} from 'threekt/helpers';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import model from './assets/BoomBox.glb?url';

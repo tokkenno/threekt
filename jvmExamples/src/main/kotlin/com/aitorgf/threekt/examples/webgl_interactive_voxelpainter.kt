@@ -1,12 +1,14 @@
 package com.aitorgf.threekt.examples
 
 import com.aitorgf.threekt.cameras.PerspectiveCamera
-import com.aitorgf.threekt.controls.*
 import com.aitorgf.threekt.core.Intersection
 import com.aitorgf.threekt.core.Raycaster
 import com.aitorgf.threekt.geometries.BoxGeometry
 import com.aitorgf.threekt.geometries.PlaneGeometry
 import com.aitorgf.threekt.helpers.GridHelper
+import com.aitorgf.threekt.input.InputListener
+import com.aitorgf.threekt.input.InputSurface
+import com.aitorgf.threekt.input.PointerInput
 import com.aitorgf.threekt.lights.AmbientLight
 import com.aitorgf.threekt.lights.DirectionalLight
 import com.aitorgf.threekt.materials.MeshBasicMaterial
@@ -96,10 +98,9 @@ class webgl_interactive_voxelpainter(context: ExampleContext, private val input:
         updatePreview(intersect(input))
     }
 
-    override fun onPointerUp(input: PointerInput) = Unit
-    override fun onWheel(input: WheelInput) = false
-    override fun onContextMenu() = false
-    override fun onKeyDown(input: KeyInput) = false
+    override fun onPointerLeave(input: PointerInput) {
+        updatePreview(null)
+    }
 
     private fun intersect(event: PointerInput): Intersection? {
         val x = event.x - input.left

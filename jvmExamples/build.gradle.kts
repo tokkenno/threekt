@@ -20,6 +20,7 @@ val lwjglNatives = run {
 dependencies {
     implementation(project(":engine:render:gl"))
     implementation(project(":engine:render:vulkan"))
+    implementation(project(":engine:input"))
     implementation(project(":engine:controls"))
     implementation(project(":engine:geometry"))
     implementation(project(":engine:helpers"))

@@ -3,7 +3,8 @@ import {
     Scene,
 } from 'threekt';
 import { BoxGeometry } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { addSliders } from './addSliders';
 import { fitPerspective } from './fitPerspective';

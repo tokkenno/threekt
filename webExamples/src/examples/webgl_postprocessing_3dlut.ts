@@ -14,7 +14,8 @@ import {
   Uniform,
   Uniforms,
 } from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {WebGL2Context, WebGLRenderer, WebGLRenderTarget} from 'threekt/render-gl';
 import model from './assets/damaged-helmet/DamagedHelmet.gltf?url';
 import binary from './assets/damaged-helmet/DamagedHelmet.bin?url';

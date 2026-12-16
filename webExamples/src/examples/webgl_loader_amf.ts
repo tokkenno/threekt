@@ -2,7 +2,8 @@ import {
     AmbientLight, BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshPhongMaterial, PerspectiveCamera,
     PointLight, Scene, Side,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { GridHelper } from 'threekt/helpers';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import rook from './assets/amf/rook.amf?url';

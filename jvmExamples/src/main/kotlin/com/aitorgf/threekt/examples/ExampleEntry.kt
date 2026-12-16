@@ -1,6 +1,6 @@
 package com.aitorgf.threekt.examples
 
-import com.aitorgf.threekt.controls.InputSurface
+import com.aitorgf.threekt.input.InputSurface
 
 /**
  * An example in the menu: its upstream Three.js [id], a Spanish [title], the [backends] it can draw with, and its

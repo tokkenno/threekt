@@ -1,7 +1,8 @@
 import {
     BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Side, Uniform,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import modelUrl from './assets/WaltHeadLo_buffergeometry.json?url';
 import { examplePanel } from './exampleControls';

@@ -2,6 +2,8 @@ package com.aitorgf.threekt.controls
 
 import com.aitorgf.threekt.core.EventDispatcher
 import com.aitorgf.threekt.core.Object3D
+import com.aitorgf.threekt.input.InputListener
+import com.aitorgf.threekt.input.InputSurface
 import kotlin.js.JsExport
 import kotlin.js.JsName
 
@@ -55,11 +57,4 @@ abstract class Controls<T : Object3D>(
      * seconds, or null when the update is not tied to a frame clock. Returns whether the object moved.
      */
     open fun update(deltaTime: Double? = null): Boolean = false
-
-    override fun onPointerDown(input: PointerInput) = Unit
-    override fun onPointerMove(input: PointerInput) = Unit
-    override fun onPointerUp(input: PointerInput) = Unit
-    override fun onWheel(input: WheelInput): Boolean = false
-    override fun onContextMenu(): Boolean = false
-    override fun onKeyDown(input: KeyInput): Boolean = false
 }

@@ -2,7 +2,8 @@ import {
     AmbientLight, Color, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight, Scene, Uniform, Uniforms,
 } from 'threekt';
 import { Vector2 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { TorusKnotGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import { addToggle, examplePanel } from './exampleControls';

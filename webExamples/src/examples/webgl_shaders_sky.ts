@@ -1,5 +1,6 @@
 import { BoxGeometry, SphereGeometry } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { Mesh, PerspectiveCamera, Scene, Side, Uniform, Uniforms } from 'threekt';
 import { Vector3 } from 'threekt/math';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';

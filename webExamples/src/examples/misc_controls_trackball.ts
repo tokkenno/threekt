@@ -3,7 +3,8 @@ import {
     OrthographicCamera, PerspectiveCamera, Scene,
 } from 'threekt';
 import { ConeGeometry } from 'threekt/geometry';
-import { DomInputSurface, TrackballControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { TrackballControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { addToggle, examplePanel } from './exampleControls';
 

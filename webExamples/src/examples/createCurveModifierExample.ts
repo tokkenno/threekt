@@ -17,7 +17,8 @@ import {
   Uniforms,
 } from 'threekt';
 import {Vector3} from 'threekt/math';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {ShaderMaterial, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import {FontLoader, TextGeometry} from 'threekt/loaders-fonts';
 import fontUrl from './assets/fonts/helvetiker_regular.typeface.json?url';

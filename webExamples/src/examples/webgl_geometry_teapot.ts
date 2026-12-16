@@ -2,7 +2,8 @@ import {
     AmbientLight, Color, DirectionalLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial,
     PerspectiveCamera, Scene, Side,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { TeapotGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import texture from './assets/uv_grid_opengl.jpg?url';

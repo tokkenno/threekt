@@ -1,6 +1,7 @@
 import { Color, Group, Object3D, PerspectiveCamera, Raycaster, Scene, Sprite, SpriteMaterial } from 'threekt';
 import { Euler, Vector2, Vector3 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';
 import { setPointer } from './raycastPointer';

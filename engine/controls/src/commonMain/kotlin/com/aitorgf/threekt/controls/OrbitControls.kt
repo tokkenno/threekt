@@ -4,6 +4,14 @@ import com.aitorgf.threekt.cameras.CalibratedPerspectiveCamera
 import com.aitorgf.threekt.cameras.Camera
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
+import com.aitorgf.threekt.input.Cursor
+import com.aitorgf.threekt.input.InputListener
+import com.aitorgf.threekt.input.InputSource
+import com.aitorgf.threekt.input.InputSurface
+import com.aitorgf.threekt.input.KeyInput
+import com.aitorgf.threekt.input.PointerInput
+import com.aitorgf.threekt.input.PointerType
+import com.aitorgf.threekt.input.WheelInput
 import com.aitorgf.threekt.math.CoreVector3
 import com.aitorgf.threekt.math.MathUtils
 import com.aitorgf.threekt.math.Plane
@@ -190,11 +198,6 @@ class OrbitControls(camera: Camera, surface: InputSurface? = null) : Controls<Ca
 
     /** Forwards only key presses, so that a key source does not also deliver pointer input. */
     private val keyListener = object : InputListener {
-        override fun onPointerDown(input: PointerInput) = Unit
-        override fun onPointerMove(input: PointerInput) = Unit
-        override fun onPointerUp(input: PointerInput) = Unit
-        override fun onWheel(input: WheelInput): Boolean = false
-        override fun onContextMenu(): Boolean = false
         override fun onKeyDown(input: KeyInput): Boolean = enabled && handleKeyDown(input)
     }
 

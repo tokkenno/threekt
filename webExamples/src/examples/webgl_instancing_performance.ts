@@ -3,7 +3,8 @@ import {
     PerspectiveCamera, Scene,
 } from 'threekt';
 import { Matrix4, Quaternion, Vector3 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import modelUrl from './assets/suzanne_buffergeometry.json?url';
 import { examplePanel } from './exampleControls';

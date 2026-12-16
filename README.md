@@ -34,13 +34,16 @@ To build the examples for production, run `npm run build`.
 |---|---|---|
 | Vectors, matrices, bounding volumes and interpolants | `:engine:math` | `threekt/math` |
 | Core scene, buffer geometry, materials and colors | `:engine:core` | `threekt` or `threekt/core` |
-| Camera controls and DOM input | `:engine:controls` | `threekt/controls` |
+| Keyboard, mouse, touch, wheel and gamepad input, pointer lock and input state, with DOM and GLFW adapters | `:engine:input` | `threekt/input` |
+| Orbit and trackball camera controls | `:engine:controls` | `threekt/controls` |
 | Scene and mesh exporters | `:engine:exporters` | `threekt/exporters` |
 | Procedural geometries, curves and shapes | `:engine:geometry` | `threekt/geometry` |
+| Loop subdivision and meshoptimizer simplification | `:engine:modifiers` | `threekt/modifiers` |
 | Scene and camera visualization helpers | `:engine:helpers` | `threekt/helpers` |
 | glTF and Draco assets | `:engine:loaders:gltf` | `threekt/loaders-gltf` |
 | Wavefront OBJ and MTL | `:engine:loaders:wavefront` | `threekt/loaders-wavefront` |
 | 3MF models and assemblies | `:engine:loaders:3mf` | `threekt/loaders-3mf` |
+| Autodesk 3DS meshes and materials | `:engine:loaders:3ds` | `threekt/loaders-3ds` |
 | PLY geometry | `:engine:loaders:ply` | `threekt/loaders-ply` |
 | STL geometry | `:engine:loaders:stl` | `threekt/loaders-stl` |
 | PCD and XYZ point clouds | `:engine:loaders:pointcloud` | `threekt/loaders-pointcloud` |
@@ -56,6 +59,7 @@ To build the examples for production, run `npm run build`.
 | JSON serialization | `:engine:serializers:json` | `threekt/serializers-json` |
 | CBOR serialization | `:engine:serializers:cbor` | `threekt/serializers-cbor` |
 | WebGL 2 and OpenGL ES 3.0 rendering | `:engine:render:gl` | `threekt/render-gl` |
+| Vulkan 1.3 rendering | `:engine:render:vulkan` | None: JVM only |
 
 `engine/.dist/npm` (`:engine:dist:npm`) links every engine module in a single Kotlin/JS compilation with
 per-module granularity. That way the modules share one copy of the Kotlin runtime instead of each bundling

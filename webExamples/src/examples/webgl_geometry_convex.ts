@@ -5,7 +5,8 @@ import {
 import { Vector3 } from 'threekt/math';
 import { AxesHelper } from 'threekt/helpers';
 import { ConvexGeometry, DodecahedronGeometry } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import disc from './assets/disc.png';
 import { fitPerspective } from './fitPerspective';

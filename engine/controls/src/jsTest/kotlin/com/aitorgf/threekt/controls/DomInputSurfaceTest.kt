@@ -1,6 +1,8 @@
 package com.aitorgf.threekt.controls
 
 import com.aitorgf.threekt.cameras.PerspectiveCamera
+import com.aitorgf.threekt.input.DomInputSource
+import com.aitorgf.threekt.input.DomInputSurface
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.test.AfterTest

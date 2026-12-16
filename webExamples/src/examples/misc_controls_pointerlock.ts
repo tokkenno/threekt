@@ -3,6 +3,7 @@ import {
     Color, Float32BufferAttribute, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhongMaterial,
     PerspectiveCamera, Raycaster, Scene, type BufferGeometry,
 } from 'threekt';
+import { DomInputSource, DomInputSurface, InputCallbacks, InputState } from 'threekt/input';
 import { Euler, Vector3 } from 'threekt/math';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { examplePanel } from './exampleControls';
@@ -56,52 +57,44 @@ export function createExample(canvas: HTMLCanvasElement) {
     });
     scene.updateMatrixWorld(true);
 
-    const events = new AbortController();
-    const { signal } = events;
     const panel = examplePanel(canvas);
     const button = document.createElement('button');
     button.textContent = 'Enter first-person view';
     const instructions = document.createElement('p');
     instructions.textContent = 'WASD or arrows to move, mouse to look, Space to jump, Esc to release.';
     panel.append(instructions, button);
-    const keys = new Set<string>();
-    let locked = false;
     let canJump = false;
     const rotation = new Euler(0, 0, 0, Euler.Order.YXZ);
     const velocity = new Vector3();
     const direction = new Vector3();
     const movement = new Vector3();
     const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 10);
-    button.addEventListener('click', async () => {
-        try {
-            await canvas.requestPointerLock();
-        } catch {
-            instructions.textContent = 'The browser could not capture the pointer. Try again to enter first-person view.';
-        }
-    }, { signal });
-    document.addEventListener('pointerlockchange', () => {
-        locked = document.pointerLockElement === canvas;
-        panel.hidden = locked;
-        keys.clear();
-    }, { signal });
-    document.addEventListener('mousemove', event => {
-        if (!locked) return;
-        rotation.y -= event.movementX * 0.002;
-        rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotation.x - event.movementY * 0.002));
-        camera.quaternion.setFromEuler(rotation);
-    }, { signal });
-    document.addEventListener('keydown', event => {
-        if (!locked || !/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space)$/.test(event.code)) return;
-        event.preventDefault();
-        keys.add(event.code);
-        if (event.code === 'Space' && canJump && !event.repeat) {
+
+    // The surface locks the pointer and reports its movement; the window's key source reports the keys. The state
+    // keeps what is held for the frame loop, and the callbacks react to the events that need it at once.
+    const surface = new DomInputSurface(canvas);
+    const keySource = new DomInputSource(window);
+    const state = new InputState();
+    const callbacks = new InputCallbacks();
+    const gameKey = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space)$/;
+    callbacks.keyDown = input => {
+        if (!state.pointerLocked || !gameKey.test(input.code)) return false;
+        if (input.code === 'Space' && canJump && !input.repeat) {
             velocity.y += 350;
             canJump = false;
         }
-    }, { signal });
-    document.addEventListener('keyup', event => keys.delete(event.code), { signal });
-    window.addEventListener('blur', () => keys.clear(), { signal });
-    const pressed = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
+        return true;
+    };
+    callbacks.pointerLockChange = locked => {
+        panel.hidden = locked;
+        state.reset();
+    };
+    for (const listener of [state, callbacks]) {
+        surface.addInputListener(listener);
+        keySource.addInputListener(listener);
+    }
+    button.addEventListener('click', () => surface.requestPointerLock());
+    const pressed = (a: string, b: string) => Number(state.isKeyDown(a) || state.isKeyDown(b));
     let previous = 0;
     const renderer = new WebGLRenderer(new WebGL2Context(canvas));
     return {
@@ -109,7 +102,10 @@ export function createExample(canvas: HTMLCanvasElement) {
             if (!fitPerspective(canvas, camera, renderer)) return;
             const delta = Math.min(seconds - previous, 0.05);
             previous = seconds;
-            if (locked) {
+            if (state.pointerLocked) {
+                rotation.y -= state.movementX * 0.002;
+                rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotation.x - state.movementY * 0.002));
+                camera.quaternion.setFromEuler(rotation);
                 ray.ray.origin.copyFrom(camera.position);
                 ray.ray.origin.y -= 10;
                 const onBlock = ray.intersectObjects(blocks, false).length > 0;
@@ -133,11 +129,14 @@ export function createExample(canvas: HTMLCanvasElement) {
                     canJump = true;
                 }
             }
+            state.endFrame();
             renderer.render(scene, camera);
         },
         dispose() {
-            events.abort();
-            if (document.pointerLockElement === canvas) document.exitPointerLock();
+            for (const listener of [state, callbacks]) {
+                surface.removeInputListener(listener);
+                keySource.removeInputListener(listener);
+            }
             panel.remove();
             renderer.dispose();
         },

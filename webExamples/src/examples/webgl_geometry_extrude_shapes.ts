@@ -1,7 +1,8 @@
 import { AmbientLight, Color, Mesh, MeshLambertMaterial, PerspectiveCamera, PointLight, Scene } from 'threekt';
 import { Vector2, Vector3 } from 'threekt/math';
 import { CatmullRomCurve3, ExtrudeGeometry, Shape } from 'threekt/geometry';
-import { DomInputSurface, TrackballControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { TrackballControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';
 

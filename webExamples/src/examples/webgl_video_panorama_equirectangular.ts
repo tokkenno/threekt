@@ -1,5 +1,6 @@
 import { Color, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Side, VideoTexture } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { SphereGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import webmUrl from './assets/pano.webm?url';

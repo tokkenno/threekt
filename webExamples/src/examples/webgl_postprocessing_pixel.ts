@@ -4,7 +4,8 @@ import {
 } from 'threekt';
 import { Vector2 } from 'threekt/math';
 import { BoxGeometry, IcosahedronGeometry, PlaneGeometry } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import checkerUrl from './assets/checker.png?url';
 import { addSliders } from './addSliders';

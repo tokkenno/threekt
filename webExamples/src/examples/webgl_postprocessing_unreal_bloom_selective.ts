@@ -3,7 +3,8 @@ import {
     Scene,
 } from 'threekt';
 import { Vector2 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { IcosahedronGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { exampleBloom } from './exampleBloom';

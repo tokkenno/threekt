@@ -6,7 +6,8 @@ import { Matrix4, Plane, Vector3 } from 'threekt/math';
 import {
     CircleGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, SphereGeometry,
 } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import { addToggle, examplePanel } from './exampleControls';
 import { fitPerspective } from './fitPerspective';

@@ -12,7 +12,8 @@ import {
 } from 'threekt';
 import {Box3, Vector3} from 'threekt/math';
 import {AnimationMixer} from 'threekt/animation';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import model from './assets/PrimaryIonDrive.glb?url';
 import {exampleBloom} from './exampleBloom';

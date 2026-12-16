@@ -1,6 +1,7 @@
 import {loadGltf} from './loadGltf';
 import {Color, Mesh, PerspectiveCamera, Scene, Uniform, Uniforms} from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {ShaderMaterial, WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import model from './assets/lee-perry-smith/LeePerrySmith.glb?url';
 import {fitPerspective} from './fitPerspective';

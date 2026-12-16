@@ -2,7 +2,8 @@ import { BoxGeometry } from 'threekt/geometry';
 import {
     Color, Group, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight, Scene, Uniform, Uniforms,
 } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer, WebGLRenderTarget } from 'threekt/render-gl';
 import { addSelect, addToggle, examplePanel } from './exampleControls';
 import { addSliders } from './addSliders';

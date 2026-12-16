@@ -1,8 +1,8 @@
 package com.aitorgf.threekt.examples
 
-import com.aitorgf.threekt.controls.Cursor
-import com.aitorgf.threekt.controls.InputListener
-import com.aitorgf.threekt.controls.InputSurface
+import com.aitorgf.threekt.input.Cursor
+import com.aitorgf.threekt.input.InputListener
+import com.aitorgf.threekt.input.InputSurface
 import com.aitorgf.threekt.render.gl.EglHeadlessContext
 import com.aitorgf.threekt.render.vulkan.LwjglVulkanContext
 import java.awt.image.BufferedImage
@@ -108,7 +108,10 @@ internal class HeadlessExample(
         override val left = 0.0
         override val top = 0.0
         override var cursor = Cursor.Auto
+        override val pointerLocked = false
         override fun addInputListener(listener: InputListener) = Unit
         override fun removeInputListener(listener: InputListener) = Unit
+        override fun requestPointerLock() = Unit
+        override fun exitPointerLock() = Unit
     }
 }

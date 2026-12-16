@@ -12,6 +12,7 @@
     <a class="brand" href="./">Threekt</a>
     <nav aria-label="Main">
         <a href="examples/">Examples</a>
+        <a href="#benchmark-title">Benchmark</a>
         <a href="api/">API reference</a>
         <a href="https://github.com/tokkenno/threekt">GitHub</a>
     </nav>
@@ -19,7 +20,7 @@
 
 <main>
     <section class="hero">
-        <p class="eyebrow">Kotlin Multiplatform · WebGL 2 · OpenGL ES 3.0</p>
+        <p class="eyebrow">Kotlin Multiplatform · WebGL 2 · OpenGL ES 3.0 · Vulkan</p>
         <h1>Three.js, ported to Kotlin.</h1>
         <p class="lede">
             Threekt is a 3D engine that follows Three.js class by class and runs the same scenes in the browser
@@ -38,7 +39,8 @@
     <section class="gallery" aria-labelledby="gallery-title">
         <h2 id="gallery-title">Examples</h2>
         <p class="section-lede">
-            176 of the 621 upstream Three.js examples run on Threekt today, each under its upstream ID.
+            290 Three.js examples run on Threekt today, each under its upstream ID: 287 of the 622 in the
+            current upstream list, and 3 that upstream has since removed.
         </p>
         <ul class="cards">
             <li><a href="examples/?example=webgl_materials_normalmap">
@@ -63,6 +65,35 @@
         <p><a class="more" href="examples/">See all examples →</a></p>
     </section>
 
+    <section class="benchmark" aria-labelledby="benchmark-title">
+        <h2 id="benchmark-title">Benchmark</h2>
+        <p class="section-lede">
+            Five scenes that mix the engine's features run in series in your browser and end with a report: a
+            score for each scene and in total, frame times, and the GPU, system and browser that drew them.
+        </p>
+        <div class="grid">
+            <article>
+                <h3>What it measures</h3>
+                <p>
+                    An instanced city, shadows from every light type, PBR with an environment and render targets,
+                    CPU-updated particles and lines, and an animated scene graph with raycasting. Each scene draws
+                    the same frames at 1280 × 720 on every device; 60 frames per second scores 1000 points.
+                </p>
+            </article>
+            <article>
+                <h3>Before you start</h3>
+                <p>
+                    It takes up to a minute and a half. Keep the tab in the foreground and close other heavy tabs.
+                    From the report you can copy or download the result as JSON; sending it is not available yet.
+                </p>
+            </article>
+        </div>
+        <div class="actions">
+            <a class="button primary" href="examples/?example=benchmark">Run the benchmark</a>
+            <a class="button" href="https://github.com/tokkenno/threekt#benchmark">Run it on the JVM</a>
+        </div>
+    </section>
+
     <section class="features" aria-labelledby="features-title">
         <h2 id="features-title">Design</h2>
         <div class="grid">
@@ -78,7 +109,7 @@
                 <h3>One engine, two platforms</h3>
                 <p>
                     Engine code lives in common Kotlin. The browser build draws with WebGL 2 and ships as ES modules
-                    with TypeScript declarations; the JVM build draws with OpenGL ES 3.0 through LWJGL.
+                    with TypeScript declarations; the JVM build draws with OpenGL ES 3.0 or Vulkan 1.3 through LWJGL.
                 </p>
             </article>
             <article>
@@ -101,19 +132,23 @@
                 <tbody>
                 <tr><td><a href="api/engine/core/index.html">core</a></td><td><code>threekt</code></td><td>Scene graph, objects, cameras, lights, materials, textures, colors</td></tr>
                 <tr><td><a href="api/engine/math/index.html">math</a></td><td><code>threekt/math</code></td><td>Vectors, matrices, quaternions, bounding volumes and interpolants</td></tr>
-                <tr><td><a href="api/engine/render/gl/index.html">render-gl</a></td><td><code>threekt/render-gl</code></td><td>WebGL 2 and OpenGL ES 3.0 renderer</td></tr>
+                <tr><td><a href="api/engine/render/gl/index.html">render/gl</a></td><td><code>threekt/render-gl</code></td><td>WebGL 2 and OpenGL ES 3.0 renderer</td></tr>
+                <tr><td><a href="api/engine/render/vulkan/index.html">render/vulkan</a></td><td>JVM only</td><td>Vulkan 1.3 renderer</td></tr>
                 <tr><td><a href="api/engine/geometry/index.html">geometry</a></td><td><code>threekt/geometry</code></td><td>Primitive and procedural geometries, curves and shapes</td></tr>
+                <tr><td><a href="api/engine/modifiers/index.html">modifiers</a></td><td><code>threekt/modifiers</code></td><td>Loop subdivision and meshoptimizer simplification</td></tr>
                 <tr><td><a href="api/engine/textures/index.html">textures</a></td><td><code>threekt/textures</code></td><td>Image decoding and texture utilities</td></tr>
-                <tr><td><a href="api/engine/controls/index.html">controls</a></td><td><code>threekt/controls</code></td><td>Orbit, fly, drag and other controls</td></tr>
+                <tr><td><a href="api/engine/input/index.html">input</a></td><td><code>threekt/input</code></td><td>Keyboard, mouse, touch, wheel and gamepad input, pointer lock, with DOM and GLFW adapters</td></tr>
+                <tr><td><a href="api/engine/controls/index.html">controls</a></td><td><code>threekt/controls</code></td><td>Orbit and trackball camera controls</td></tr>
                 <tr><td><a href="api/engine/helpers/index.html">helpers</a></td><td><code>threekt/helpers</code></td><td>Debug helpers for cameras, lights and bounds</td></tr>
                 <tr><td><a href="api/engine/exporters/index.html">exporters</a></td><td><code>threekt/exporters</code></td><td>OBJ, PLY and STL exporters</td></tr>
                 <tr><td><a href="api/engine/audio/index.html">audio</a></td><td><code>threekt/audio</code></td><td>Positional and global audio over Web Audio</td></tr>
                 <tr><td><a href="api/engine/animation/index.html">animation</a></td><td><code>threekt/animation</code></td><td>Keyframe tracks, animation clips and the animation mixer</td></tr>
-                <tr><td><a href="api/engine/serializers/json/index.html">serializers-json</a></td><td><code>threekt/serializers-json</code></td><td>JSON writer and reader</td></tr>
-                <tr><td><a href="api/engine/serializers/cbor/index.html">serializers-cbor</a></td><td><code>threekt/serializers-cbor</code></td><td>CBOR writer and reader</td></tr>
+                <tr><td><a href="api/engine/serializers/json/index.html">serializers/json</a></td><td><code>threekt/serializers-json</code></td><td>JSON writer and reader</td></tr>
+                <tr><td><a href="api/engine/serializers/cbor/index.html">serializers/cbor</a></td><td><code>threekt/serializers-cbor</code></td><td>CBOR writer and reader</td></tr>
                 <tr><td><a href="api/engine/loaders/gltf/index.html">loaders/gltf</a></td><td><code>threekt/loaders-gltf</code></td><td>glTF and Draco assets</td></tr>
                 <tr><td><a href="api/engine/loaders/wavefront/index.html">loaders/wavefront</a></td><td><code>threekt/loaders-wavefront</code></td><td>Wavefront OBJ and MTL</td></tr>
                 <tr><td><a href="api/engine/loaders/3mf/index.html">loaders/3mf</a></td><td><code>threekt/loaders-3mf</code></td><td>3MF models and assemblies</td></tr>
+                <tr><td><a href="api/engine/loaders/3ds/index.html">loaders/3ds</a></td><td><code>threekt/loaders-3ds</code></td><td>Autodesk 3DS meshes and materials</td></tr>
                 <tr><td><a href="api/engine/loaders/ply/index.html">loaders/ply</a></td><td><code>threekt/loaders-ply</code></td><td>PLY geometry</td></tr>
                 <tr><td><a href="api/engine/loaders/stl/index.html">loaders/stl</a></td><td><code>threekt/loaders-stl</code></td><td>STL geometry</td></tr>
                 <tr><td><a href="api/engine/loaders/pointcloud/index.html">loaders/pointcloud</a></td><td><code>threekt/loaders-pointcloud</code></td><td>PCD and XYZ point clouds</td></tr>

@@ -13,7 +13,8 @@ import {
   StencilFunc,
   StencilOp
 } from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {PlaneGeometry, TorusKnotGeometry} from 'threekt/geometry';
 import {Plane, Vector3} from 'threekt/math';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';

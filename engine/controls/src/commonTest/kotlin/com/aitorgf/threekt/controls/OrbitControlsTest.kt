@@ -2,6 +2,8 @@ package com.aitorgf.threekt.controls
 
 import com.aitorgf.threekt.cameras.OrthographicCamera
 import com.aitorgf.threekt.cameras.PerspectiveCamera
+import com.aitorgf.threekt.input.Cursor
+import com.aitorgf.threekt.input.PointerType
 import com.aitorgf.threekt.math.Vector3
 import kotlin.math.PI
 import kotlin.test.Test

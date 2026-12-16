@@ -1,5 +1,6 @@
 import {PerspectiveCamera, Scene} from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import {fitPerspective} from './fitPerspective';
 

@@ -1,6 +1,7 @@
 package com.aitorgf.threekt.examples
 
 import com.aitorgf.threekt.examples.benchmark.BenchmarkSettings
+import com.aitorgf.threekt.input.GlfwInputSurface
 import com.aitorgf.threekt.render.gl.webgl.GLES30Context
 import com.aitorgf.threekt.render.vulkan.LwjglVulkanContext
 import org.lwjgl.glfw.GLFW

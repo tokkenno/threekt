@@ -8,6 +8,7 @@ plugins {
 val engineModules = mapOf(
     ":engine:math" to "threekt-math",
     ":engine:core" to "threekt-core",
+    ":engine:input" to "threekt-input",
     ":engine:controls" to "threekt-controls",
     ":engine:exporters" to "threekt-exporters",
     ":engine:geometry" to "threekt-geometry",

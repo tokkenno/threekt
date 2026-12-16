@@ -3,7 +3,8 @@ import {
     Color, HemisphereLight, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene,
 } from 'threekt';
 import { Vector2 } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { cssPanel, exampleCss3d } from './exampleCss3d';
 import { fitPerspective } from './fitPerspective';

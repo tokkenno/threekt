@@ -1,5 +1,6 @@
 import {Color, DirectionalLight, HemisphereLight, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene} from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import {VOXLoader} from 'threekt/loaders-vox';
 import model from './assets/vox/monu10.vox?url';

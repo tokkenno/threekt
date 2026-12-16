@@ -12,7 +12,8 @@ import {
   SpotLight,
   TextureFilter,
 } from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {PlaneGeometry} from 'threekt/geometry';
 import {CameraHelper} from 'threekt/helpers';
 import {PLYLoader} from 'threekt/loaders-ply';

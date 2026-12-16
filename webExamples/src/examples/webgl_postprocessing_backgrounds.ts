@@ -1,5 +1,6 @@
 import { Color, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight, Scene, Side, Uniform, Uniforms } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { SphereGeometry } from 'threekt/geometry';
 import { ShaderMaterial, WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import woodUrl from './assets/hardwood2_diffuse.jpg?url';

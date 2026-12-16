@@ -5,7 +5,8 @@ import {
 import { Euler, Vector3 } from 'threekt/math';
 import { BoxGeometry } from 'threekt/geometry';
 import { BoxHelper } from 'threekt/helpers';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';
 

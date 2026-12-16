@@ -3,7 +3,8 @@ import {
 } from 'threekt';
 import { Vector3 } from 'threekt/math';
 import { AxesHelper } from 'threekt/helpers';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { SphereGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import earthUrl from './assets/planets/earth_atmos_2048.jpg?url';

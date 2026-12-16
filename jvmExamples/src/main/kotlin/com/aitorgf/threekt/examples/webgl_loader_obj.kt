@@ -1,7 +1,7 @@
 package com.aitorgf.threekt.examples
 
 import com.aitorgf.threekt.cameras.PerspectiveCamera
-import com.aitorgf.threekt.controls.InputSurface
+import com.aitorgf.threekt.input.InputSurface
 import com.aitorgf.threekt.controls.OrbitControls
 import com.aitorgf.threekt.lights.AmbientLight
 import com.aitorgf.threekt.lights.DirectionalLight

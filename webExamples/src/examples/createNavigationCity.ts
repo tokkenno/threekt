@@ -2,7 +2,8 @@ import {
     AmbientLight, Color, DirectionalLight, FogExp2, Mesh, MeshPhongMaterial, PerspectiveCamera, Scene,
 } from 'threekt';
 import { BoxGeometry, CylinderGeometry } from 'threekt/geometry';
-import { DomInputSurface, MouseAction, OrbitControls, TouchAction } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { MouseAction, OrbitControls, TouchAction } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { addToggle, examplePanel } from './exampleControls';
 import { fitPerspective } from './fitPerspective';

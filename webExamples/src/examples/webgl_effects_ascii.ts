@@ -1,5 +1,6 @@
 import { Color, Mesh, MeshBasicMaterial, MeshPhongMaterial, PerspectiveCamera, PointLight, Scene } from 'threekt';
-import { DomInputSurface, TrackballControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { TrackballControls } from 'threekt/controls';
 import { PlaneGeometry, SphereGeometry } from 'threekt/geometry';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { fitPerspective } from './fitPerspective';

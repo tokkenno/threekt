@@ -4,7 +4,8 @@ import {
     Uint8BufferAttribute,
 } from 'threekt';
 import { Euler } from 'threekt/math';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { GridHelper } from 'threekt/helpers';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { downloadGeometry } from './downloadGeometry';

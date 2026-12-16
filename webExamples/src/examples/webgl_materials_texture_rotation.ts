@@ -1,6 +1,7 @@
 import { BoxGeometry } from 'threekt/geometry';
 import { Color, ImageTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Wrapping } from 'threekt';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import uvGridUrl from './assets/uv_grid_opengl.jpg?url';
 import { fitPerspective } from './fitPerspective';

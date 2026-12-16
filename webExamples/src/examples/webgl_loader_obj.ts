@@ -1,5 +1,6 @@
 import {AmbientLight, Color, DirectionalLight, PerspectiveCamera, Scene} from 'threekt';
-import {DomInputSurface, OrbitControls} from 'threekt/controls';
+import {DomInputSurface} from 'threekt/input';
+import {OrbitControls} from 'threekt/controls';
 import {WebGL2Context, WebGLRenderer} from 'threekt/render-gl';
 import {MTLLoader, OBJLoader} from 'threekt/loaders-wavefront';
 import materialsUrl from './assets/male02/male02.mtl?url';

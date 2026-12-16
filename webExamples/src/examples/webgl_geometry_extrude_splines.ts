@@ -9,7 +9,8 @@ import {
     DecoratedTorusKnot5c, FigureEightPolynomialKnot, GrannyKnot, HeartCurve, HelixCurve, KnotCurve,
     SphereGeometry, TorusKnot, TrefoilKnot, TrefoilPolynomialKnot, TubeGeometry, VivianiCurve, type Curve,
 } from 'threekt/geometry';
-import { DomInputSurface, OrbitControls } from 'threekt/controls';
+import { DomInputSurface } from 'threekt/input';
+import { OrbitControls } from 'threekt/controls';
 import { WebGL2Context, WebGLRenderer } from 'threekt/render-gl';
 import { examplePanel } from './exampleControls';
 
