@@ -21,6 +21,8 @@ webExamples/dist
 *.nar
 *.ear
 *.zip
+# Zipped example data that the web examples load.
+!webExamples/src/examples/assets/**/*.zip
 *.tar.gz
 *.rar
 

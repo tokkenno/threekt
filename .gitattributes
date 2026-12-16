@@ -47,6 +47,8 @@
 *.[bB][vV][hH] filter=lfs diff=lfs merge=lfs -text
 # JSON geometry and scene files under the example assets (not package or config JSON)
 webExamples/src/examples/assets/**/*.json filter=lfs diff=lfs merge=lfs -text
+# Zipped example data, such as the head scan volume
+webExamples/src/examples/assets/**/*.[zZ][iI][pP] filter=lfs diff=lfs merge=lfs -text
 
 # Video and audio
 *.[mM][pP]4 filter=lfs diff=lfs merge=lfs -text
